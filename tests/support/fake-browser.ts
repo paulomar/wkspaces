@@ -228,6 +228,9 @@ export class FakeBrowser implements BrowserPorts {
     moveToWindow: async (tabId, windowId, index) => {
       this.moveTabToWindow(tabId, windowId, index);
     },
+    ungroup: async (tabIds) => {
+      for (const id of tabIds) this.ungroup(id);
+    },
     group: async (tabIds, { windowId, groupId }) => {
       const first = this.tab(tabIds[0] as number);
       let group: BrowserTabGroup | undefined =

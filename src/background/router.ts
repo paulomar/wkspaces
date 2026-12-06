@@ -3,7 +3,12 @@ import { canMoveSessionTab, moveSessionTab, removeSessionTab } from '../domain/t
 import { isSyncableUrl } from '../domain/url';
 import { editSession, recolorWorkspace, renameWorkspace } from '../domain/workspaces';
 import type { BrowserPorts } from '../ports/browser';
+import { fromSyncDoc, toSyncDoc } from '../domain/sync/document';
+import { mergeDocs } from '../domain/sync/merge';
+import { exportFileName, exportWorkspaces, parseExport } from '../domain/sync/portable';
 import type { ImportService } from './import-service';
+import type { SnapshotStore } from './snapshot-store';
+import type { StateApplier } from './state-applier';
 import type { Clock } from '../shared/env';
 import type { CommandMap, CommandMessage, CommandName, CommandResponse } from '../shared/messages';
 import { ReadOnlyError, type Repository } from '../storage/repository';
@@ -18,6 +23,8 @@ export interface RouterDeps {
   clock: Clock;
   ports: BrowserPorts;
   importer: ImportService;
+  snapshots: SnapshotStore;
+  applier: StateApplier;
 }
 
 type Handlers = {
@@ -31,6 +38,8 @@ export function createHandlers({
   clock,
   ports,
   importer,
+  snapshots,
+  applier,
 }: RouterDeps): Handlers {
   const requireClosed = async (id: string): Promise<void> => {
     if (await binder.isOpen(id)) {
@@ -142,6 +151,36 @@ export function createHandlers({
     'import.open': async ({ windowId }) => {
       await importer.openPage(windowId);
       return null;
+    },
+    'snapshot.list': () => snapshots.list(),
+    'snapshot.create': async () => {
+      const info = await snapshots.add('manual', (await repo.read()).workspaces);
+      return info as NonNullable<typeof info>;
+    },
+    'snapshot.restore': async ({ id }) => {
+      const snapshot = await snapshots.get(id);
+      if (!snapshot) throw new DomainError('not-found', `Backup ${id} not found`);
+      await applier.apply(() => snapshot.workspaces, 'restore');
+      return null;
+    },
+    'data.export': async () => {
+      const now = clock.now();
+      const file = exportWorkspaces((await repo.read()).workspaces, now);
+      return { fileName: exportFileName(now), json: JSON.stringify(file, null, 2) };
+    },
+    'data.import': async ({ json, mode }) => {
+      const now = clock.now();
+      const incoming = parseExport(json, ports.extensionOrigin, now);
+      const { changed } = await applier.apply(
+        (current) =>
+          mode === 'replace'
+            ? incoming
+            : fromSyncDoc(
+                mergeDocs(null, toSyncDoc(current, null, now), toSyncDoc(incoming, null, now)),
+              ),
+        'import',
+      );
+      return { changed, workspaceCount: Object.keys((await repo.read()).workspaces).length };
     },
     'settings.update': async (patch) => {
       const settings = await repo.mutate((s) => {

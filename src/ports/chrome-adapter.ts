@@ -67,6 +67,9 @@ const tabs: TabsPort = {
       tabIds: tabIds as [number, ...number[]],
       ...(groupId !== undefined ? { groupId } : { createProperties: { windowId } }),
     }),
+  ungroup: async (tabIds) => {
+    if (tabIds.length > 0) await chrome.tabs.ungroup(tabIds as [number, ...number[]]);
+  },
 };
 
 const tabGroups: TabGroupsPort = {

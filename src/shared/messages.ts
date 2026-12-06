@@ -60,6 +60,15 @@ export interface ImportView {
   candidates: ImportCandidate[];
 }
 
+export type SnapshotReason = 'manual' | 'sync' | 'import' | 'restore' | 'replace';
+
+export interface SnapshotInfo {
+  id: string;
+  createdAt: number;
+  reason: SnapshotReason;
+  workspaceCount: number;
+}
+
 /** Request/response contract of every command handled by the service worker. */
 export interface CommandMap {
   'view.get': { req: { windowId: number }; res: LauncherView };
@@ -91,6 +100,14 @@ export interface CommandMap {
   'import.watch.start': { req: { ownerTabId: number }; res: null };
   'import.watch.stop': { req: Record<string, never>; res: null };
   'import.open': { req: { windowId: number }; res: null };
+  'snapshot.list': { req: Record<string, never>; res: SnapshotInfo[] };
+  'snapshot.create': { req: Record<string, never>; res: SnapshotInfo };
+  'snapshot.restore': { req: { id: string }; res: null };
+  'data.export': { req: Record<string, never>; res: { fileName: string; json: string } };
+  'data.import': {
+    req: { json: string; mode: 'merge' | 'replace' };
+    res: { changed: boolean; workspaceCount: number };
+  };
 }
 
 export type CommandName = keyof CommandMap;

@@ -5,6 +5,7 @@ import type {
   EditorTab,
   ImportCandidate,
   ImportView,
+  SnapshotInfo,
   LauncherView,
   WorkspaceView,
 } from '../../src/shared/messages';
@@ -61,6 +62,8 @@ export function createFakeUiApi(initial: WorkspaceView[] = []) {
   const failures = new Map<CommandName, string>();
   const tabs = new Map<string, EditorTab[]>();
   const importView: ImportView = { watching: null, candidates: [] };
+  const snapshots: SnapshotInfo[] = [];
+  const data = { workspaceCount: 2, changed: true };
 
   const api: UiApi & {
     view: LauncherView;
@@ -68,6 +71,8 @@ export function createFakeUiApi(initial: WorkspaceView[] = []) {
     failures: typeof failures;
     tabs: typeof tabs;
     importView: ImportView;
+    snapshots: SnapshotInfo[];
+    data: typeof data;
     notify(): void;
   } = {
     view,
@@ -75,6 +80,8 @@ export function createFakeUiApi(initial: WorkspaceView[] = []) {
     failures,
     tabs,
     importView,
+    snapshots,
+    data,
     notify: () => listeners.forEach((l) => l()),
     currentWindowId: vi.fn(async () => 7),
     currentTabId: vi.fn(async () => 70),
@@ -91,7 +98,13 @@ export function createFakeUiApi(initial: WorkspaceView[] = []) {
       if (failure) throw new CommandFailure('internal', failure);
       const result = handle(name, payload as never);
       // Like storage.onChanged: only state-changing commands notify subscribers.
-      if (name !== 'view.get' && name !== 'workspace.tabs.get' && name !== 'import.view.get') {
+      if (
+        name !== 'view.get' &&
+        name !== 'workspace.tabs.get' &&
+        name !== 'import.view.get' &&
+        name !== 'snapshot.list' &&
+        name !== 'data.export'
+      ) {
         queueMicrotask(() => api.notify());
       }
       return result as CommandMap[K]['res'];
@@ -165,6 +178,33 @@ export function createFakeUiApi(initial: WorkspaceView[] = []) {
           (c) => c.windowId !== payload.windowId,
         );
         return name === 'import.window' ? { id: `new-${String(payload.windowId)}` } : null;
+      case 'snapshot.list':
+        return structuredClone(snapshots);
+      case 'snapshot.create': {
+        const info: SnapshotInfo = {
+          id: `s${snapshots.length + 1}`,
+          createdAt: Date.UTC(2026, 11, 6, 12),
+          reason: 'manual',
+          workspaceCount: 2,
+        };
+        snapshots.unshift(info);
+        return info;
+      }
+      case 'snapshot.restore':
+        snapshots.unshift({
+          id: `s${snapshots.length + 1}`,
+          createdAt: 0,
+          reason: 'restore',
+          workspaceCount: 1,
+        });
+        return null;
+      case 'data.export':
+        return {
+          fileName: 'openworkspaces-2026-12-06.json',
+          json: '{"format":"openworkspaces-export"}',
+        };
+      case 'data.import':
+        return { ...data };
       case 'settings.update':
         view.settings = { ...view.settings, ...(payload as object) };
         return view.settings;

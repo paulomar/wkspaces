@@ -55,6 +55,8 @@ export interface TabsPort {
   moveToWindow(tabId: number, windowId: number, index: number): Promise<void>;
   /** Groups tabs (into `groupId` when given) and returns the live group id. */
   group(tabIds: number[], options: { windowId?: number; groupId?: number }): Promise<number>;
+  /** Removes tabs from their groups (empty groups disappear). */
+  ungroup(tabIds: number[]): Promise<void>;
 }
 
 export interface BrowserTabGroup {

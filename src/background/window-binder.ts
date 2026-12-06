@@ -62,6 +62,8 @@ export class WindowBinder {
   private readonly opening = new Set<string>();
   /** Serializes everything that reads/writes the id maps or reshapes bound windows. */
   private readonly tabMutex = new Mutex();
+  /** Windows whose capture is suspended while an external change is applied to them. */
+  private readonly paused = new Set<number>();
 
   constructor(private readonly deps: WindowBinderDeps) {
     this.captures = new Debouncer(deps.captureDelayMs ?? 300);
@@ -432,8 +434,172 @@ export class WindowBinder {
   }
 
   /** Debounced capture of a window's tabs into its bound workspace. */
+  /** Suspends captures of the given windows (an external change is being applied). */
+  pauseCapture(windowIds: number[]): void {
+    for (const id of windowIds) this.paused.add(id);
+  }
+
+  /** Resumes captures and captures each window once. */
+  resumeCapture(windowIds: number[]): void {
+    for (const id of windowIds) {
+      this.paused.delete(id);
+      this.scheduleCapture(id);
+    }
+  }
+
+  /**
+   * Makes a bound window show `target`: pairs live tabs with target tabs (id map, then URL),
+   * closes unpaired web tabs, opens missing ones, navigates changed URLs, then applies order,
+   * pinned state and groups when the shape differs. Pages that are not saved in workspaces are
+   * left alone. Best effort per browser operation.
+   */
+  async applySession(windowId: number, target: WorkspaceSession): Promise<void> {
+    const { ports } = this.deps;
+    const { tabs } = ports;
+    await this.tabMutex.run(async () => {
+      let live: BrowserTab[];
+      try {
+        await ports.windows.get(windowId);
+        live = await tabs.query({ windowId });
+      } catch {
+        return;
+      }
+      const maps = await this.readMaps();
+      const urlOf = (t: BrowserTab) => t.url || t.pendingUrl || '';
+      const syncable = this.webTabs(live).filter((t) =>
+        isSyncableUrl(urlOf(t), ports.extensionOrigin),
+      );
+      const targetIds = new Set(target.tabs.map((t) => t.id));
+
+      const liveBySaved = new Map<string, number>();
+      for (const tab of syncable) {
+        const saved = maps.tabs[String(tab.id)];
+        if (saved && targetIds.has(saved) && !liveBySaved.has(saved))
+          liveBySaved.set(saved, tab.id);
+      }
+      const pairedIds = () => new Set(liveBySaved.values());
+      const restLive = syncable.filter((t) => !pairedIds().has(t.id));
+      const restTargets = target.tabs.filter((t) => !liveBySaved.has(t.id));
+      matchTabs(restTargets, restLive.map(urlOf)).forEach((saved, i) => {
+        if (saved) liveBySaved.set(saved, (restLive[i] as BrowserTab).id);
+      });
+
+      const paired = pairedIds();
+      const toRemove = syncable.filter((t) => !paired.has(t.id)).map((t) => t.id);
+      for (const t of target.tabs) {
+        if (liveBySaved.has(t.id)) continue;
+        try {
+          const created = await tabs.create({ windowId, url: t.url, active: false });
+          liveBySaved.set(t.id, created.id);
+        } catch {
+          // The tab will be missing; the next capture reflects the window.
+        }
+      }
+      if (toRemove.length > 0) {
+        // Never close the last tab (that would close the window).
+        if (toRemove.length === live.length)
+          await tabs.create({ windowId, active: true }).catch(() => undefined);
+        await tabs.remove(toRemove).catch(() => undefined);
+      }
+      for (const id of toRemove) delete maps.tabs[String(id)];
+
+      const urls = new Map(syncable.map((t) => [t.id, urlOf(t)]));
+      for (const t of target.tabs) {
+        const liveId = liveBySaved.get(t.id);
+        if (liveId !== undefined) maps.tabs[String(liveId)] = t.id;
+        if (liveId !== undefined && urls.has(liveId) && urls.get(liveId) !== t.url) {
+          await tabs.update(liveId, { url: t.url }).catch(() => undefined);
+        }
+      }
+
+      await this.applyShape(windowId, target, liveBySaved, maps);
+      await this.writeMaps(maps);
+    });
+  }
+
+  /** Applies order, pinned state and groups of `target` when the window differs from it. */
+  private async applyShape(
+    windowId: number,
+    target: WorkspaceSession,
+    liveBySaved: Map<string, number>,
+    maps: IdMaps,
+  ): Promise<void> {
+    const { tabs, tabGroups } = this.deps.ports;
+    let live: BrowserTab[];
+    let groups: BrowserTabGroup[];
+    try {
+      [live, groups] = await Promise.all([tabs.query({ windowId }), tabGroups.query(windowId)]);
+    } catch {
+      return;
+    }
+    const byId = new Map(live.map((t) => [t.id, t]));
+    const members = target.tabs
+      .map((t) => ({ saved: t, live: byId.get(liveBySaved.get(t.id) ?? -1) }))
+      .filter((m): m is { saved: SavedTab; live: BrowserTab } => m.live !== undefined);
+    const liveOrder = [...members].sort((a, b) => a.live.index - b.live.index);
+    const savedGroupOf = (tab: BrowserTab) =>
+      tab.groupId >= 0 ? (maps.groups[String(tab.groupId)] ?? null) : null;
+    const sameShape =
+      liveOrder.every((m, i) => m === members[i]) &&
+      members.every(
+        (m) => m.live.pinned === m.saved.pinned && savedGroupOf(m.live) === m.saved.groupId,
+      );
+
+    if (!sameShape) {
+      const grouped = members.filter((m) => m.live.groupId >= 0).map((m) => m.live.id);
+      if (grouped.length > 0) await tabs.ungroup(grouped).catch(() => undefined);
+      for (const m of members) {
+        if (m.live.pinned !== m.saved.pinned) {
+          await tabs.update(m.live.id, { pinned: m.saved.pinned }).catch(() => undefined);
+        }
+      }
+      const launcherOffset = live.some((t) => this.isLauncherTab(t) && t.pinned) ? 1 : 0;
+      for (const [i, m] of members.entries()) {
+        await tabs.move(m.live.id, launcherOffset + i).catch(() => undefined);
+      }
+      for (const key of Object.keys(maps.groups)) {
+        if (groups.some((g) => String(g.id) === key)) delete maps.groups[key];
+      }
+      for (const group of target.groups) {
+        const ids = members
+          .filter((m) => m.saved.groupId === group.id && !m.saved.pinned)
+          .map((m) => m.live.id);
+        if (ids.length === 0) continue;
+        try {
+          const liveGroup = await tabs.group(ids, { windowId });
+          await tabGroups.update(liveGroup, {
+            title: group.title,
+            color: group.color,
+            collapsed: group.collapsed,
+          });
+          maps.groups[String(liveGroup)] = group.id;
+        } catch {
+          // Groups unsupported or failed: tabs stay ungrouped.
+        }
+      }
+      return;
+    }
+    for (const group of target.groups) {
+      const liveGroup = groups.find((g) => maps.groups[String(g.id)] === group.id);
+      if (
+        liveGroup &&
+        (liveGroup.title !== group.title ||
+          liveGroup.color !== group.color ||
+          liveGroup.collapsed !== group.collapsed)
+      ) {
+        await tabGroups
+          .update(liveGroup.id, {
+            title: group.title,
+            color: group.color,
+            collapsed: group.collapsed,
+          })
+          .catch(() => undefined);
+      }
+    }
+  }
+
   scheduleCapture(windowId: number): void {
-    if (windowId < 0) return;
+    if (windowId < 0 || this.paused.has(windowId)) return;
     this.captures.schedule(String(windowId), () => this.capture(windowId));
   }
 
@@ -447,6 +613,7 @@ export class WindowBinder {
   }
 
   async capture(windowId: number): Promise<void> {
+    if (this.paused.has(windowId)) return;
     const { ports, repo, clock } = this.deps;
     await this.tabMutex.run(async () => {
       const state = await repo.read();

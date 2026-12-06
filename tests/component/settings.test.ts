@@ -13,7 +13,9 @@ describe('Settings', () => {
     await waitFor(() => expect(toggle.disabled).toBe(false));
     expect(toggle.checked).toBe(true);
     await user.click(toggle);
-    expect(api.calls.filter((c) => c.name !== 'view.get').at(-1)).toEqual({
+    expect(
+      api.calls.filter((c) => c.name !== 'view.get' && c.name !== 'snapshot.list').at(-1),
+    ).toEqual({
       name: 'settings.update',
       payload: { showLauncherTab: false },
     });

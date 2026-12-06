@@ -135,7 +135,7 @@ export class World {
     page: Page,
     name: string,
     payload: unknown,
-  ): Promise<{ ok: boolean; data?: unknown; error?: { code: string } }> {
+  ): Promise<{ ok: boolean; data?: Record<string, unknown>; error?: { code: string } }> {
     return page.evaluate(
       ([n, p]) => chrome.runtime.sendMessage({ channel: 'ow.command', name: n, payload: p }),
       [name, payload] as const,

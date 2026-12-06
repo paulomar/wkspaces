@@ -8,6 +8,9 @@ import { ImportService } from './import-service';
 import { LauncherTabManager } from './launcher-tabs';
 import { createHandlers, dispatch } from './router';
 import { SessionRestorer } from './session-restorer';
+import { SnapshotStore } from './snapshot-store';
+import { StateApplier } from './state-applier';
+import { SyncEngine } from './sync-engine';
 import { WindowBinder } from './window-binder';
 
 export interface BackgroundOptions {
@@ -16,6 +19,7 @@ export interface BackgroundOptions {
   captureDelayMs?: number;
   heuristicDelayMs?: number;
   importSettleMs?: number;
+  syncDebounceMs?: number;
 }
 
 /** Composition root of the service worker: builds services and wires browser events. */
@@ -47,7 +51,25 @@ export function createBackground(ports: BrowserPorts, options: BackgroundOptions
     clock,
     settleMs: options.importSettleMs,
   });
-  const handlers = createHandlers({ repo, binder, launcher, clock, ports, importer });
+  const snapshots = new SnapshotStore({ local: ports.local, clock, ids });
+  const applier = new StateApplier({ repo, binder, snapshots });
+  const sync = new SyncEngine({
+    local: ports.local,
+    repo,
+    applier,
+    clock,
+    debounceMs: options.syncDebounceMs,
+  });
+  const handlers = createHandlers({
+    repo,
+    binder,
+    launcher,
+    clock,
+    ports,
+    importer,
+    snapshots,
+    applier,
+  });
 
   // Event handlers run detached from the browser event; track them so tests can await quiescence.
   const inflight = new Set<Promise<unknown>>();
@@ -116,12 +138,13 @@ export function createBackground(ports: BrowserPorts, options: BackgroundOptions
   events.onWindowFocusChanged((windowId) => safe(() => menus.onFocusChanged(windowId)));
   events.onLocalStorageChanged((keys) => {
     if (keys.includes(KEYS.workspaces) || keys.includes(KEYS.device)) menus.scheduleRebuild();
+    if (keys.includes(KEYS.workspaces)) sync.requestSync();
     if (keys.includes(KEYS.device)) launcher.scheduleMarkerRefresh();
   });
   events.onStartup(() => restorer.onStartup());
   events.onContextMenuClicked((info, tab) => safe(() => menus.onClicked(info.menuItemId, tab)));
 
-  const debounced = [binder, launcher, restorer, menus, importer];
+  const debounced = [binder, launcher, restorer, menus, importer, sync];
 
   return {
     repo,
@@ -130,6 +153,9 @@ export function createBackground(ports: BrowserPorts, options: BackgroundOptions
     restorer,
     menus,
     importer,
+    snapshots,
+    applier,
+    sync,
     handle: (message: CommandMessage): Promise<CommandResponse> => dispatch(handlers, message),
     isCommandMessage,
     /**

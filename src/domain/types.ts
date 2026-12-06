@@ -58,7 +58,8 @@ export type DomainErrorCode =
   | 'invalid-order'
   | 'workspace-open'
   | 'not-syncable'
-  | 'window-unavailable';
+  | 'window-unavailable'
+  | 'invalid-file';
 
 export class DomainError extends Error {
   constructor(

@@ -2,6 +2,8 @@
   import { onMount } from 'svelte';
   import { t } from '../shared/i18n';
   import type { UiApi } from './api';
+  import Backups from './Backups.svelte';
+  import DataTransfer from './DataTransfer.svelte';
 
   let { api }: { api: UiApi } = $props();
 
@@ -70,6 +72,8 @@
     </button>
   </section>
   {#if error}<p class="error" role="alert">{error}</p>{/if}
+  <Backups {api} />
+  <DataTransfer {api} />
 </main>
 
 <style>

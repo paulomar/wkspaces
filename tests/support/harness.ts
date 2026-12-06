@@ -26,15 +26,22 @@ export function steppingClock(start = 1000) {
 
 /** Background service worker running against a simulated browser. */
 export async function createHarness(
-  options: { start?: boolean; browser?: FakeBrowser; clock?: Clock; importSettleMs?: number } = {},
+  options: {
+    start?: boolean;
+    browser?: FakeBrowser;
+    clock?: Clock;
+    importSettleMs?: number;
+    idPrefix?: string;
+  } = {},
 ) {
   const browser = options.browser ?? new FakeBrowser();
   const app = createBackground(browser, {
-    ids: sequentialIds(),
+    ids: sequentialIds(options.idPrefix),
     clock: options.clock ?? steppingClock(),
     captureDelayMs: 5,
     heuristicDelayMs: 5,
     importSettleMs: options.importSettleMs ?? 5,
+    syncDebounceMs: 5,
   });
   if (options.start ?? true) {
     await app.start();

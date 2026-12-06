@@ -238,5 +238,84 @@
         "content": "$1"
       }
     }
+  },
+  "backupsTitle": {
+    "message": "Backups"
+  },
+  "backupsHelp": {
+    "message": "A backup is taken automatically before sync, import or restore changes your workspaces."
+  },
+  "createBackup": {
+    "message": "Create backup"
+  },
+  "noBackups": {
+    "message": "No backups yet."
+  },
+  "restore": {
+    "message": "Restore"
+  },
+  "restoreConfirm": {
+    "message": "Replace all workspaces with this backup?"
+  },
+  "confirm": {
+    "message": "Confirm"
+  },
+  "backupReasonManual": {
+    "message": "Manual"
+  },
+  "backupReasonSync": {
+    "message": "Before sync"
+  },
+  "backupReasonImport": {
+    "message": "Before import"
+  },
+  "backupReasonRestore": {
+    "message": "Before restore"
+  },
+  "backupReasonReplace": {
+    "message": "Before replacing local data"
+  },
+  "backupRestored": {
+    "message": "Backup restored."
+  },
+  "exportImportTitle": {
+    "message": "Export and import"
+  },
+  "exportHelp": {
+    "message": "Save all workspaces to a JSON file, or import a file exported by OpenWorkspaces."
+  },
+  "exportButton": {
+    "message": "Export"
+  },
+  "importFile": {
+    "message": "Import file"
+  },
+  "importModeMerge": {
+    "message": "Merge with my workspaces"
+  },
+  "importModeReplace": {
+    "message": "Replace my workspaces"
+  },
+  "importReplaceConfirm": {
+    "message": "Replace all workspaces with the ones in the file? A backup is taken first."
+  },
+  "importNoChanges": {
+    "message": "Nothing changed: the file matches your workspaces."
+  },
+  "backupWorkspaces": {
+    "message": "Workspaces: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "importDone": {
+    "message": "Import complete. Workspaces: $COUNT$.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   }
 }

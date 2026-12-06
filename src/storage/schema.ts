@@ -8,6 +8,12 @@ export const KEYS = {
   device: 'ow.device',
 } as const;
 
+/** Local keys outside the Repository state (owned by their services). */
+export const AUX_KEYS = {
+  snapshots: 'ow.snapshots',
+  sync: 'ow.sync',
+} as const;
+
 export const SESSION_KEYS = {
   lastActiveTab: 'ow.lastActiveTab',
   tabIdMap: 'ow.tabIdMap',

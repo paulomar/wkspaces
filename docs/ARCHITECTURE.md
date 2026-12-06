@@ -6,11 +6,12 @@ Manifest V3 extension built with WXT, TypeScript (strict) and Svelte 5.
 
 ```
 src/
-  domain/      pure model + operations (no browser APIs)
+  domain/      pure model + operations (no browser APIs); domain/sync: document, merge, JSON
   storage/     schema, migrations, Repository (single writer), Mutex
   ports/       BrowserPorts interfaces + chrome adapter
   background/  service-worker services: WindowBinder, LauncherTabManager, SessionRestorer,
-               ContextMenuManager, ImportService, router, view
+               ContextMenuManager, ImportService, SnapshotStore, StateApplier,
+               SyncEngine, router, view
   shared/      message contracts, i18n, clock/id generators
   ui/          Svelte components (Launcher, TabEditor, ImportWindows, LauncherTab, Settings)
                + UiApi client
@@ -29,10 +30,12 @@ src/
  |    |-- SessionRestorer ---- rebind restored windows (marker/similarity)|
  |    |-- ContextMenuManager - "Move tab to workspace" menu              |
  |    |-- ImportService ------ import candidates, guided watch mode       |
+ |    |-- StateApplier ------- external changes -> storage + open windows  |
+ |    |-- SyncEngine --------- read/merge/apply/write via SyncProvider     |
  |    '-- Repository -------- FIFO mutex: read -> pure op -> write diff  |
  +----------------------------------|------------------------------------+
                                     v
-        chrome.storage.local (ow.meta, ow.workspaces, ow.device)
+        chrome.storage.local (ow.meta, ow.workspaces, ow.device, ow.sync, ow.snapshots)
         chrome.storage.session (ow.tabIdMap, ow.groupIdMap, ow.lastActiveTab, ow.importWatch)
 ```
 
@@ -52,6 +55,8 @@ src/
 | `ow.meta`                  | `{ schemaVersion, deviceId }`                                              | no             |
 | `ow.workspaces`            | `{ [id]: Workspace }` (below)                                              | yes (future)   |
 | `ow.device`                | `{ bindings: { [windowId]: workspaceId }, settings: { showLauncherTab } }` | no             |
+| `ow.sync`                  | engine state: last merged document (base), revision, last sync/error       | no             |
+| `ow.snapshots`             | backups `{ id, createdAt, reason, workspaceCount, workspaces }`            | no             |
 | session `ow.tabIdMap`      | live tab id -> stable saved tab id                                         | no             |
 | session `ow.groupIdMap`    | live group id -> stable saved group id                                     | no             |
 | session `ow.lastActiveTab` | window id -> last non-launcher tab                                         | no             |
@@ -88,14 +93,28 @@ site, similar closed workspace by URL similarity >= 0.8) and imports through `Wi
 storage; the UI subscribes to its changes and polls while watching, because "settled" (no tab
 activity for 1.5 s, or 20 s after appearing) is also computed at read time.
 
+## Sync
+
+- **Document** (format 1): `{ workspaces: { [id]: Workspace & { removedTabs } }, deleted }`; no
+  device data. `toSyncDoc(local, base)` derives tombstones from the base (30-day expiry).
+- **Merge** (`mergeDocs(base, local, remote)`, pure): field-level three-way merge for
+  workspaces, tabs and groups; conflicts -> most recently updated side; tab edit beats removal;
+  deletion wins; order follows the side that reordered; `normalizeSession` keeps invariants.
+- **Engine:** `provider.read()` -> `StateApplier.apply(current => fromSyncDoc(merge(...)))` ->
+  `provider.write(doc, expectedRevision)` (`SyncConflictError` -> retry, 3x) -> store base.
+  Local workspace changes request a debounced sync (skipped when equal to the base).
+- **StateApplier:** flushes and pauses captures of bound windows, mutates storage, backs up the
+  previous workspaces, then `WindowBinder.applySession` reshapes changed open windows (open,
+  close, navigate, pin, order, group) and resumes capture. Shared by sync, JSON import, restore.
+
 ## Testing
 
-| Level       | Tooling                                    | Location            |
-| ----------- | ------------------------------------------ | ------------------- |
-| Unit        | Vitest, fast-check                         | `tests/unit`        |
-| Integration | Vitest + fake browser                      | `tests/integration` |
-| Component   | Vitest + jsdom + Testing Library           | `tests/component`   |
-| E2E         | Playwright loading the real unpacked build | `e2e/`              |
+| Level       | Tooling                                      | Location            |
+| ----------- | -------------------------------------------- | ------------------- |
+| Unit        | Vitest, fast-check                           | `tests/unit`        |
+| Integration | Vitest + fake browser (+ in-memory provider) | `tests/integration` |
+| Component   | Vitest + jsdom + Testing Library             | `tests/component`   |
+| E2E         | Playwright loading the real unpacked build   | `e2e/`              |
 
 - Coverage gate: 85% lines/branches/functions/statements on domain, storage, background, shared.
 - E2E browser: `OW_BROWSER=chromium|msedge|brave` (headless by default; `OW_HEADLESS=0` shows

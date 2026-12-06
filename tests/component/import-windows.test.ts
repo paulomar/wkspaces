@@ -205,7 +205,10 @@ describe('import entry points', () => {
     const user = userEvent.setup();
     render(Settings, { props: { api } });
     await user.click(screen.getByTestId('open-importer'));
-    expect(api.calls.at(-1)).toEqual({ name: 'import.open', payload: { windowId: 7 } });
+    expect(api.calls.filter((c) => c.name !== 'snapshot.list').at(-1)).toEqual({
+      name: 'import.open',
+      payload: { windowId: 7 },
+    });
     api.failures.set('import.open', 'fail');
     await user.click(screen.getByTestId('open-importer'));
     await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('fail'));

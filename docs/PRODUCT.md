@@ -25,6 +25,9 @@ you across browsers and machines through cloud sync (Google Drive first).
 | Session        | Pinned tabs and tab groups (title, color, collapsed) are saved and restored. Windows restored by the browser after a restart are rebound to their workspaces.                                                          |
 | Tabs           | "Move tab to workspace" page context menu. "Edit tabs" view: inspect any workspace; for closed ones remove, reorder or open single tabs.                                                                               |
 | Import         | "Import windows" page (launcher / settings): import any open, unbound windows with suggested names, or update a similar closed workspace; guided capture watches for new windows (e.g. Edge workspaces) one at a time. |
+| Backups        | Automatic backup before sync/import/restore changes (sync at most hourly), manual backups, restore from settings (open windows are updated).                                                                           |
+| Portability    | Export all workspaces to JSON; import merging with or replacing local workspaces.                                                                                                                                      |
+| Sync (core)    | Provider-independent engine: per-tab three-way merge with tombstones, live apply to open windows, first-connect modes. Activated by a provider (Google Drive, next).                                                   |
 | Localization   | English (default) and Portuguese (Brazil).                                                                                                                                                                             |
 
 ## Roadmap to v1.0.0
@@ -34,7 +37,7 @@ you across browsers and machines through cloud sync (Google Drive first).
 | `bootstrap-extension-foundation` (v0.1.0) | Foundation and POC parity.                                                                                                          |
 | `workspace-session-fidelity` (v0.2.0)     | Pinned tabs and tab groups, rebinding after browser restart, "Move tab to workspace", edit tabs of closed workspaces, close & save. |
 | `import-open-windows` (v0.3.0)            | Guided, selective import of open windows (e.g. Edge workspaces).                                                                    |
-| `sync-engine-core`                        | Per-tab three-way merge, tombstones, snapshots, JSON export/import.                                                                 |
+| `sync-engine-core` (v0.4.0)               | Per-tab three-way merge, tombstones, snapshots, JSON export/import.                                                                 |
 | `google-drive-sync`                       | Google Drive provider, first-connect wizard, live apply.                                                                            |
 | `release-v1`                              | Hardening and v1.0.0.                                                                                                               |
 
@@ -51,6 +54,8 @@ you across browsers and machines through cloud sync (Google Drive first).
 | 2026-12-06 | Rebind restored windows via a `#ws=<id>` marker in the launcher tab URL; fallback: URL similarity >= 80%, unique best match, only right after browser startup.            | Window IDs change on restart; the browser restores the launcher tab URL. |
 | 2026-12-06 | Only closed workspaces can be edited in the "Edit tabs" view.                                                                                                             | The open window is the source of truth for an open workspace.            |
 | 2026-12-06 | Edge import = guided capture of the windows Edge opens (watch mode: importable once tabs are idle for 1.5 s, max 20 s); re-imports offer to update the similar workspace. | Edge exposes no workspace API; avoids duplicates on repeated imports.    |
+| 2026-12-06 | Merge rules: one-sided change wins; both changed -> most recently updated workspace; tab edit beats tab removal; workspace deletion always wins; tombstones kept 30 days. | No silent loss of concurrent edits; deletions do not resurrect.          |
+| 2026-12-06 | Tombstones are derived from the last synced base instead of being stored on every local delete.                                                                           | Same result without touching every domain operation or the schema.       |
 
 ## Known browser behaviors
 

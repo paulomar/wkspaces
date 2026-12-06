@@ -238,5 +238,84 @@
         "content": "$1"
       }
     }
+  },
+  "backupsTitle": {
+    "message": "Cópias de segurança"
+  },
+  "backupsHelp": {
+    "message": "Uma cópia é feita automaticamente antes de a sincronização, importação ou restauração alterar seus espaços de trabalho."
+  },
+  "createBackup": {
+    "message": "Criar cópia"
+  },
+  "noBackups": {
+    "message": "Nenhuma cópia ainda."
+  },
+  "restore": {
+    "message": "Restaurar"
+  },
+  "restoreConfirm": {
+    "message": "Substituir todos os espaços de trabalho por esta cópia?"
+  },
+  "confirm": {
+    "message": "Confirmar"
+  },
+  "backupReasonManual": {
+    "message": "Manual"
+  },
+  "backupReasonSync": {
+    "message": "Antes da sincronização"
+  },
+  "backupReasonImport": {
+    "message": "Antes da importação"
+  },
+  "backupReasonRestore": {
+    "message": "Antes da restauração"
+  },
+  "backupReasonReplace": {
+    "message": "Antes de substituir os dados locais"
+  },
+  "backupRestored": {
+    "message": "Cópia restaurada."
+  },
+  "exportImportTitle": {
+    "message": "Exportar e importar"
+  },
+  "exportHelp": {
+    "message": "Salve todos os espaços de trabalho em um arquivo JSON ou importe um arquivo exportado pelo OpenWorkspaces."
+  },
+  "exportButton": {
+    "message": "Exportar"
+  },
+  "importFile": {
+    "message": "Importar arquivo"
+  },
+  "importModeMerge": {
+    "message": "Mesclar com meus espaços de trabalho"
+  },
+  "importModeReplace": {
+    "message": "Substituir meus espaços de trabalho"
+  },
+  "importReplaceConfirm": {
+    "message": "Substituir todos os espaços de trabalho pelos do arquivo? Uma cópia é feita antes."
+  },
+  "importNoChanges": {
+    "message": "Nada mudou: o arquivo corresponde aos seus espaços de trabalho."
+  },
+  "backupWorkspaces": {
+    "message": "Espaços de trabalho: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "importDone": {
+    "message": "Importação concluída. Espaços de trabalho: $COUNT$.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   }
 }
