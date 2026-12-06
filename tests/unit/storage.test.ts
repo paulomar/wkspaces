@@ -51,7 +51,7 @@ describe('Repository', () => {
     const storage = new MemoryStorage();
     const repo = new Repository(storage, ids());
     await expect(repo.init()).resolves.toBe('ok');
-    expect(storage.snapshot(KEYS.meta)).toEqual({ schemaVersion: 1, deviceId: 'id-1' });
+    expect(storage.snapshot(KEYS.meta)).toEqual({ schemaVersion: 2, deviceId: 'id-1' });
     const state = await repo.read();
     expect(state.workspaces).toEqual({});
     expect(state.device).toEqual({ bindings: {}, settings: { showLauncherTab: true } });
@@ -104,7 +104,7 @@ describe('Repository', () => {
 
   it('fills defaults when device state is missing or partial', async () => {
     const storage = new MemoryStorage();
-    await storage.set({ [KEYS.meta]: { schemaVersion: 1, deviceId: 'd' } });
+    await storage.set({ [KEYS.meta]: { schemaVersion: 2, deviceId: 'd' } });
     const repo = new Repository(storage, ids());
     expect((await repo.read()).device).toEqual({
       bindings: {},
@@ -150,6 +150,7 @@ describe('Repository', () => {
                   color: '#000000',
                   sortKey: 'i',
                   tabs: [],
+                  groups: [],
                   createdAt: 0,
                   updatedAt: 0,
                 },

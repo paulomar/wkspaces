@@ -1,6 +1,6 @@
 import type { WorkspaceMap } from '../domain/types';
 
-export const CURRENT_SCHEMA_VERSION = 1;
+export const CURRENT_SCHEMA_VERSION = 2;
 
 export const KEYS = {
   meta: 'ow.meta',
@@ -11,6 +11,7 @@ export const KEYS = {
 export const SESSION_KEYS = {
   lastActiveTab: 'ow.lastActiveTab',
   tabIdMap: 'ow.tabIdMap',
+  groupIdMap: 'ow.groupIdMap',
 } as const;
 
 export interface Meta {

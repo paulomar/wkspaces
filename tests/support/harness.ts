@@ -20,6 +20,7 @@ export async function createHarness(options: { start?: boolean; browser?: FakeBr
     ids: sequentialIds(),
     clock: steppingClock(),
     captureDelayMs: 5,
+    heuristicDelayMs: 5,
   });
   if (options.start ?? true) {
     await app.start();

@@ -28,13 +28,23 @@ export interface TabInfo {
   title: string;
   pinned: boolean;
   active: boolean;
+  groupId: number;
 }
 
 export interface StoredWorkspace {
   id: string;
   name: string;
   color: string;
-  tabs: { id: string; url: string; title: string }[];
+  tabs: { id: string; url: string; title: string; pinned: boolean; groupId: string | null }[];
+  groups: { id: string; title: string; color: string; collapsed: boolean }[];
+}
+
+export interface GroupInfo {
+  id: number;
+  title: string;
+  color: string;
+  collapsed: boolean;
+  tabIndexes: number[];
 }
 
 export class World {
@@ -43,7 +53,15 @@ export class World {
     readonly sw: Worker,
     readonly extensionId: string,
     readonly baseURL: string,
+    private readonly relaunch: () => Promise<World>,
   ) {}
+
+  /** Closes the browser normally and starts it again on the same profile (session restore). */
+  async restart(): Promise<World> {
+    // Chromium persists the session with a delay (~2.5 s): let it catch up, like a real user would.
+    await new Promise((resolve) => setTimeout(resolve, 4000));
+    return this.relaunch();
+  }
 
   url(name: string): string {
     return `${this.baseURL}/${name}`;
@@ -72,8 +90,55 @@ export class World {
             title: t.title ?? '',
             pinned: t.pinned,
             active: t.active,
+            groupId: t.groupId,
           })),
       windowId,
+    );
+  }
+
+  async groupsOf(windowId: number): Promise<GroupInfo[]> {
+    const tabs = await this.tabsOf(windowId);
+    const groups = await this.sw.evaluate(
+      (id) => chrome.tabGroups.query({ windowId: id }),
+      windowId,
+    );
+    return groups.map((g) => ({
+      id: g.id,
+      title: g.title ?? '',
+      color: g.color,
+      collapsed: g.collapsed,
+      tabIndexes: tabs.filter((t) => t.groupId === g.id).map((t) => t.index),
+    }));
+  }
+
+  async pinTab(tabId: number): Promise<void> {
+    await this.sw.evaluate((id) => chrome.tabs.update(id, { pinned: true }), tabId);
+  }
+
+  async groupTabs(
+    tabIds: number[],
+    title: string,
+    color: `${chrome.tabGroups.Color}`,
+  ): Promise<number> {
+    return this.sw.evaluate(
+      async ([ids, t, c]) => {
+        const groupId = await chrome.tabs.group({ tabIds: ids as [number, ...number[]] });
+        await chrome.tabGroups.update(groupId, { title: t, color: c as chrome.tabGroups.Color });
+        return groupId;
+      },
+      [tabIds, title, color] as const,
+    );
+  }
+
+  /** Sends a command to the background as the UI does (from an extension page). */
+  async command(
+    page: Page,
+    name: string,
+    payload: unknown,
+  ): Promise<{ ok: boolean; data?: unknown; error?: { code: string } }> {
+    return page.evaluate(
+      ([n, p]) => chrome.runtime.sendMessage({ channel: 'ow.command', name: n, payload: p }),
+      [name, payload] as const,
     );
   }
 
@@ -139,15 +204,23 @@ export class World {
   /** Activates the launcher tab of a window and returns its Page. */
   async openLauncherTab(windowId: number): Promise<Page> {
     const tab = await this.waitForLauncherTab(windowId);
-    const marker = `#tab-${tab.id}`;
+    // Tag the tab with a unique fragment parameter, keeping the extension's `ws` marker.
+    const hash = new URLSearchParams(
+      tab.url.includes('#') ? tab.url.slice(tab.url.indexOf('#') + 1) : '',
+    );
+    hash.set('e2e', String(tab.id));
     await this.sw.evaluate(([id, url]) => chrome.tabs.update(id, { url, active: true }), [
       tab.id,
-      `${this.launcherUrl}${marker}`,
+      `${this.launcherUrl}#${hash.toString()}`,
     ] as const);
+    const tagged = (url: string) =>
+      new URLSearchParams(new URL(url).hash.slice(1)).get('e2e') === String(tab.id);
     let page: Page | undefined;
     await expect
       .poll(() => {
-        page = this.context.pages().find((p) => p.url().endsWith(marker));
+        page = this.context
+          .pages()
+          .find((p) => p.url().startsWith(this.launcherUrl) && tagged(p.url()));
         return Boolean(page);
       })
       .toBe(true);
@@ -214,25 +287,47 @@ function seedProfile(userDataDir: string): void {
   );
 }
 
+async function launch(userDataDir: string, locale: string | undefined, restoreSession: boolean) {
+  const options = launchOptions();
+  const args = [
+    ...options.args,
+    ...(locale ? [`--lang=${locale}`] : []),
+    // Playwright passes about:blank on the command line, which suppresses session restore.
+    ...(restoreSession ? ['--restore-last-session'] : []),
+  ];
+  const context = await chromium.launchPersistentContext(userDataDir, {
+    ...options,
+    args,
+    timeout: 30_000,
+    ...(locale ? { locale } : {}),
+  });
+  const sw =
+    context.serviceWorkers().find((w) => w.url().startsWith('chrome-extension://')) ??
+    (await context.waitForEvent('serviceworker', { timeout: 15_000 }));
+  return { context, sw, extensionId: new URL(sw.url()).host };
+}
+
 export const test = base.extend<{ world: World }>({
   world: async ({ baseURL, locale }, use) => {
     const userDataDir = mkdtempSync(path.join(tmpdir(), 'ow-e2e-'));
     seedProfile(userDataDir);
-    const context = await chromium.launchPersistentContext(userDataDir, {
-      ...launchOptions(),
-      ...(locale ? { locale, args: [...launchOptions().args, `--lang=${locale}`] } : {}),
-    });
+    let current: BrowserContext | undefined;
+    const start = async (): Promise<World> => {
+      const restarting = Boolean(current);
+      if (current) await current.close();
+      const { context, sw, extensionId } = await launch(userDataDir, locale, restarting);
+      current = context;
+      return new World(context, sw, extensionId, baseURL as string, start);
+    };
     try {
-      const sw =
-        context.serviceWorkers().find((w) => w.url().startsWith('chrome-extension://')) ??
-        (await context.waitForEvent('serviceworker', { timeout: 15_000 }));
-      const extensionId = new URL(sw.url()).host;
-      await use(new World(context, sw, extensionId, baseURL as string));
+      await use(await start());
     } finally {
-      await context.close();
-      rmSync(userDataDir, { recursive: true, force: true });
+      await current?.close();
+      // The browser may release profile files shortly after exiting (Windows).
+      rmSync(userDataDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
     }
   },
 });
 
 export { expect };
+export type { World as WorldType };

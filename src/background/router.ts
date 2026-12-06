@@ -1,5 +1,8 @@
 import { DomainError } from '../domain/types';
-import { recolorWorkspace, renameWorkspace } from '../domain/workspaces';
+import { canMoveSessionTab, moveSessionTab, removeSessionTab } from '../domain/tabs';
+import { isSyncableUrl } from '../domain/url';
+import { editSession, recolorWorkspace, renameWorkspace } from '../domain/workspaces';
+import type { BrowserPorts } from '../ports/browser';
 import type { Clock } from '../shared/env';
 import type { CommandMap, CommandMessage, CommandName, CommandResponse } from '../shared/messages';
 import { ReadOnlyError, type Repository } from '../storage/repository';
@@ -12,13 +15,28 @@ export interface RouterDeps {
   binder: WindowBinder;
   launcher: LauncherTabManager;
   clock: Clock;
+  ports: BrowserPorts;
 }
 
 type Handlers = {
   [K in CommandName]: (payload: CommandMap[K]['req']) => Promise<CommandMap[K]['res']>;
 };
 
-export function createHandlers({ repo, binder, launcher, clock }: RouterDeps): Handlers {
+export function createHandlers({ repo, binder, launcher, clock, ports }: RouterDeps): Handlers {
+  const requireClosed = async (id: string): Promise<void> => {
+    if (await binder.isOpen(id)) {
+      throw new DomainError('workspace-open', 'Close the workspace before editing its saved tabs');
+    }
+  };
+  const editTabs = async (id: string, edit: Parameters<typeof editSession>[2]): Promise<null> => {
+    await requireClosed(id);
+    await repo.mutate((s) => ({
+      ...s,
+      workspaces: editSession(s.workspaces, id, edit, clock.now()),
+    }));
+    return null;
+  };
+
   return {
     'view.get': async ({ windowId }) => {
       const status = await repo.init();
@@ -54,6 +72,48 @@ export function createHandlers({ repo, binder, launcher, clock }: RouterDeps): H
     },
     'launcher.dismiss': async ({ windowId }) => {
       await launcher.dismiss(windowId);
+      return null;
+    },
+    'workspace.close': async ({ id }) => {
+      await binder.closeAndSave(id);
+      return null;
+    },
+    'workspace.tabs.get': async ({ id }) => {
+      const state = await repo.read();
+      const ws = state.workspaces[id];
+      if (!ws) throw new DomainError('not-found', `Workspace ${id} not found`);
+      const editable = !(await binder.isOpen(id));
+      const groups = new Map(ws.groups.map((g) => [g.id, g]));
+      return {
+        id: ws.id,
+        name: ws.name,
+        color: ws.color,
+        editable,
+        tabs: ws.tabs.map((tab) => {
+          const group = tab.groupId ? groups.get(tab.groupId) : undefined;
+          return {
+            id: tab.id,
+            url: tab.url,
+            title: tab.title,
+            pinned: tab.pinned,
+            groupTitle: group ? group.title : null,
+            groupColor: group ? group.color : null,
+            canMoveUp: editable && canMoveSessionTab(ws, tab.id, 'up'),
+            canMoveDown: editable && canMoveSessionTab(ws, tab.id, 'down'),
+          };
+        }),
+      };
+    },
+    'workspace.tabs.remove': ({ id, tabId }) => editTabs(id, (s) => removeSessionTab(s, tabId)),
+    'workspace.tabs.move': ({ id, tabId, direction }) =>
+      editTabs(id, (s) => moveSessionTab(s, tabId, direction)),
+    'tab.openHere': async ({ url, windowId }) => {
+      if (!isSyncableUrl(url, ports.extensionOrigin)) throw new DomainError('not-syncable', url);
+      await ports.tabs.create({ windowId, url, active: true });
+      return null;
+    },
+    'tab.moveToWorkspace': async ({ tabId, workspaceId }) => {
+      await binder.moveTabToWorkspace(tabId, workspaceId);
       return null;
     },
     'settings.update': async (patch) => {

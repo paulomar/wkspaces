@@ -1,5 +1,7 @@
 import type {
   BrowserEvents,
+  ContextMenusPort,
+  TabGroupsPort,
   BrowserPorts,
   BrowserTab,
   BrowserWindow,
@@ -15,6 +17,7 @@ function toTab(tab: chrome.tabs.Tab): BrowserTab {
     id: tab.id ?? -1,
     windowId: tab.windowId,
     index: tab.index,
+    groupId: tab.groupId ?? -1,
     url: tab.url,
     pendingUrl: tab.pendingUrl,
     title: tab.title,
@@ -56,6 +59,42 @@ const tabs: TabsPort = {
   remove: async (ids) => {
     await chrome.tabs.remove(ids as number[]);
   },
+  moveToWindow: async (id, windowId, index) => {
+    await chrome.tabs.move(id, { windowId, index });
+  },
+  group: async (tabIds, { windowId, groupId }) =>
+    chrome.tabs.group({
+      tabIds: tabIds as [number, ...number[]],
+      ...(groupId !== undefined ? { groupId } : { createProperties: { windowId } }),
+    }),
+};
+
+const tabGroups: TabGroupsPort = {
+  query: async (windowId) =>
+    (await chrome.tabGroups.query({ windowId })).map((g) => ({
+      id: g.id,
+      windowId: g.windowId,
+      title: g.title ?? '',
+      color: g.color,
+      collapsed: g.collapsed,
+    })),
+  update: async (groupId, props) => {
+    await chrome.tabGroups.update(groupId, props as chrome.tabGroups.UpdateProperties);
+  },
+};
+
+const contextMenus: ContextMenusPort = {
+  removeAll: () => chrome.contextMenus.removeAll(),
+  create: (item) =>
+    new Promise<void>((resolve) => {
+      chrome.contextMenus.create(item as chrome.contextMenus.CreateProperties, () => {
+        void chrome.runtime.lastError; // duplicate ids after SW restart are harmless
+        resolve();
+      });
+    }),
+  update: async (id, props) => {
+    await chrome.contextMenus.update(id, props).catch(() => undefined);
+  },
 };
 
 const windows: WindowsPort = {
@@ -73,6 +112,9 @@ const windows: WindowsPort = {
   focus: async (id) => {
     await chrome.windows.update(id, { focused: true });
   },
+  remove: async (id) => {
+    await chrome.windows.remove(id);
+  },
 };
 
 const events: BrowserEvents = {
@@ -86,6 +128,23 @@ const events: BrowserEvents = {
   onTabAttached: (cb) => chrome.tabs.onAttached.addListener((id, info) => cb(id, info)),
   onTabDetached: (cb) => chrome.tabs.onDetached.addListener((id, info) => cb(id, info)),
   onTabActivated: (cb) => chrome.tabs.onActivated.addListener(cb),
+  onTabGroupChanged: (cb) => {
+    const forward = (g: chrome.tabGroups.TabGroup) => cb({ id: g.id, windowId: g.windowId });
+    chrome.tabGroups.onCreated.addListener(forward);
+    chrome.tabGroups.onUpdated.addListener(forward);
+    chrome.tabGroups.onRemoved.addListener(forward);
+    chrome.tabGroups.onMoved.addListener(forward);
+  },
+  onWindowFocusChanged: (cb) => chrome.windows.onFocusChanged.addListener(cb),
+  onLocalStorageChanged: (cb) =>
+    chrome.storage.onChanged.addListener((changes, area) => {
+      if (area === 'local') cb(Object.keys(changes));
+    }),
+  onStartup: (cb) => chrome.runtime.onStartup.addListener(cb),
+  onContextMenuClicked: (cb) =>
+    chrome.contextMenus.onClicked.addListener((info, tab) =>
+      cb({ menuItemId: String(info.menuItemId) }, tab ? toTab(tab) : undefined),
+    ),
 };
 
 export function createChromePorts(): BrowserPorts {
@@ -94,6 +153,8 @@ export function createChromePorts(): BrowserPorts {
     session: storageArea(chrome.storage.session),
     tabs,
     windows,
+    tabGroups,
+    contextMenus,
     events,
     launcherUrl: chrome.runtime.getURL('/launcher.html'),
     extensionOrigin: chrome.runtime.getURL('/'),

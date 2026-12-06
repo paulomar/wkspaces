@@ -12,7 +12,7 @@ export default defineConfig({
     default_locale: 'en',
     // Fixed public key: keeps the unpacked extension ID identical on every browser/machine.
     key: extensionKey.key,
-    permissions: ['tabs', 'storage'],
+    permissions: ['tabs', 'tabGroups', 'storage', 'contextMenus'],
     action: {
       default_title: '__MSG_extName__',
     },

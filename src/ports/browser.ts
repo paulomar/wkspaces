@@ -16,6 +16,8 @@ export interface BrowserTab {
   id: number;
   windowId: number;
   index: number;
+  /** Live group id, -1 when not grouped. */
+  groupId: number;
   url?: string;
   pendingUrl?: string;
   title?: string;
@@ -49,6 +51,44 @@ export interface TabsPort {
   ): Promise<BrowserTab>;
   move(tabId: number, index: number): Promise<void>;
   remove(tabIds: number | number[]): Promise<void>;
+  /** Moves a tab to another window (appended at `index`, -1 = end). */
+  moveToWindow(tabId: number, windowId: number, index: number): Promise<void>;
+  /** Groups tabs (into `groupId` when given) and returns the live group id. */
+  group(tabIds: number[], options: { windowId?: number; groupId?: number }): Promise<number>;
+}
+
+export interface BrowserTabGroup {
+  id: number;
+  windowId: number;
+  title: string;
+  color: string;
+  collapsed: boolean;
+}
+
+export interface TabGroupsPort {
+  query(windowId: number): Promise<BrowserTabGroup[]>;
+  update(
+    groupId: number,
+    props: { title?: string; color?: string; collapsed?: boolean },
+  ): Promise<void>;
+}
+
+export interface ContextMenuItem {
+  id: string;
+  title: string;
+  parentId?: string;
+  contexts?: string[];
+  visible?: boolean;
+  enabled?: boolean;
+}
+
+export interface ContextMenusPort {
+  removeAll(): Promise<void>;
+  create(item: ContextMenuItem): Promise<void>;
+  update(
+    id: string,
+    props: { title?: string; visible?: boolean; enabled?: boolean },
+  ): Promise<void>;
 }
 
 export interface WindowsPort {
@@ -56,6 +96,7 @@ export interface WindowsPort {
   getAll(populate?: boolean): Promise<BrowserWindow[]>;
   create(options: { urls?: string[]; focused?: boolean }): Promise<BrowserWindow>;
   focus(windowId: number): Promise<void>;
+  remove(windowId: number): Promise<void>;
 }
 
 export interface TabChangeInfo {
@@ -63,6 +104,7 @@ export interface TabChangeInfo {
   title?: string;
   status?: string;
   pinned?: boolean;
+  groupId?: number;
 }
 
 /** Subscription surface for browser events (subset of chrome.tabs / chrome.windows events). */
@@ -78,6 +120,16 @@ export interface BrowserEvents {
   onTabAttached(cb: (tabId: number, info: { newWindowId: number }) => void): void;
   onTabDetached(cb: (tabId: number, info: { oldWindowId: number }) => void): void;
   onTabActivated(cb: (info: { tabId: number; windowId: number }) => void): void;
+  /** Any create/update/remove/move of a tab group. */
+  onTabGroupChanged(cb: (group: { id: number; windowId: number }) => void): void;
+  onWindowFocusChanged(cb: (windowId: number) => void): void;
+  /** chrome.storage.local changes (keys changed). */
+  onLocalStorageChanged(cb: (keys: string[]) => void): void;
+  /** Browser (profile) startup - not fired on service-worker wake-ups. */
+  onStartup(cb: () => void): void;
+  onContextMenuClicked(
+    cb: (info: { menuItemId: string }, tab: BrowserTab | undefined) => void,
+  ): void;
 }
 
 export interface BrowserPorts {
@@ -85,6 +137,8 @@ export interface BrowserPorts {
   session: StorageArea;
   tabs: TabsPort;
   windows: WindowsPort;
+  tabGroups: TabGroupsPort;
+  contextMenus: ContextMenusPort;
   events: BrowserEvents;
   /** Absolute URL of the launcher page, e.g. chrome-extension://<id>/launcher.html */
   launcherUrl: string;

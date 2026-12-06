@@ -9,9 +9,10 @@ src/
   domain/      pure model + operations (no browser APIs)
   storage/     schema, migrations, Repository (single writer), Mutex
   ports/       BrowserPorts interfaces + chrome adapter
-  background/  service-worker services: WindowBinder, LauncherTabManager, router, view
+  background/  service-worker services: WindowBinder, LauncherTabManager, SessionRestorer,
+               ContextMenuManager, router, view
   shared/      message contracts, i18n, clock/id generators
-  ui/          Svelte components (Launcher, LauncherTab, Settings) + UiApi client
+  ui/          Svelte components (Launcher, TabEditor, LauncherTab, Settings) + UiApi client
   entrypoints/ WXT entrypoints: background, launcher (unlisted page), popup, options
 ```
 
@@ -21,13 +22,16 @@ src/
         v                                           |
  +--------------------------- service worker ---------------------------+
  |  router (typed commands)                                              |
- |    |-- WindowBinder ------ open/focus, bind, debounced tab capture    |
- |    |-- LauncherTabManager - pinned launcher tab invariant, dismiss    |
+ |    |-- WindowBinder ------ open/focus, bind, debounced capture,        |
+ |    |                      pins/groups restore, close & save, move tab|
+ |    |-- LauncherTabManager - pinned launcher tab, #ws= marker, dismiss |
+ |    |-- SessionRestorer ---- rebind restored windows (marker/similarity)|
+ |    |-- ContextMenuManager - "Move tab to workspace" menu              |
  |    '-- Repository -------- FIFO mutex: read -> pure op -> write diff  |
  +----------------------------------|------------------------------------+
                                     v
         chrome.storage.local (ow.meta, ow.workspaces, ow.device)
-        chrome.storage.session (ow.tabIdMap, ow.lastActiveTab)
+        chrome.storage.session (ow.tabIdMap, ow.groupIdMap, ow.lastActiveTab)
 ```
 
 ## Key rules
@@ -39,20 +43,39 @@ src/
 - **MV3 lifetime:** no correctness depends on in-memory state; startup (`app.start`) is idempotent
   and purges stale window bindings.
 
-## Data model (schema v1)
+## Data model (schema v2)
 
-| Key                        | Content                                                                                    | Shared by sync |
-| -------------------------- | ------------------------------------------------------------------------------------------ | -------------- |
-| `ow.meta`                  | `{ schemaVersion, deviceId }`                                                              | no             |
-| `ow.workspaces`            | `{ [id]: { id, name, color, sortKey, tabs: [{ id, url, title }], createdAt, updatedAt } }` | yes (future)   |
-| `ow.device`                | `{ bindings: { [windowId]: workspaceId }, settings: { showLauncherTab } }`                 | no             |
-| session `ow.tabIdMap`      | live tab id -> stable saved tab id                                                         | no             |
-| session `ow.lastActiveTab` | window id -> last non-launcher tab                                                         | no             |
+| Key                        | Content                                                                    | Shared by sync |
+| -------------------------- | -------------------------------------------------------------------------- | -------------- |
+| `ow.meta`                  | `{ schemaVersion, deviceId }`                                              | no             |
+| `ow.workspaces`            | `{ [id]: Workspace }` (below)                                              | yes (future)   |
+| `ow.device`                | `{ bindings: { [windowId]: workspaceId }, settings: { showLauncherTab } }` | no             |
+| session `ow.tabIdMap`      | live tab id -> stable saved tab id                                         | no             |
+| session `ow.groupIdMap`    | live group id -> stable saved group id                                     | no             |
+| session `ow.lastActiveTab` | window id -> last non-launcher tab                                         | no             |
 
-- IDs are UUIDs; saved tab IDs stay stable across navigation and close/reopen.
+```
+Workspace  = { id, name, color, sortKey, tabs: SavedTab[], groups: SavedGroup[], createdAt, updatedAt }
+SavedTab   = { id, url, title, pinned, groupId: string | null }
+SavedGroup = { id, title, color: grey|blue|red|yellow|green|pink|purple|cyan|orange, collapsed }
+```
+
+- IDs are UUIDs; saved tab and group IDs stay stable across navigation, close/reopen and browser
+  restarts (live tabs are matched to saved tabs by URL, in order: `matchTabs`).
+- Saved tab order keeps browser invariants: pinned tabs first, group members contiguous
+  (`normalizeSession`).
 - `sortKey` uses fractional indexing (base-36) so reorders on different devices merge.
 - Captured URLs: `http`, `https`, `file` only; launcher and browser-internal pages are excluded.
-- Migrations run at startup; data from a newer schema puts the extension in read-only mode.
+- Migrations run at startup (v1 -> v2 adds pinned/groupId/groups); data from a newer schema puts
+  the extension in read-only mode.
+
+## Session restore
+
+- Bound windows carry `launcher.html#ws=<workspaceId>` in their launcher tab. The browser restores
+  that URL, so on startup and whenever a launcher tab appears the `SessionRestorer` rebinds the
+  window (unknown markers, or markers of a workspace open elsewhere, are cleared).
+- Fallback on `runtime.onStartup` (and windows created in the next 60 s): bind unbound windows to
+  unbound workspaces with URL similarity >= 0.8 and a unique best match.
 
 ## Testing
 
@@ -66,6 +89,7 @@ src/
 - Coverage gate: 85% lines/branches/functions/statements on domain, storage, background, shared.
 - E2E browser: `OW_BROWSER=chromium|msedge|brave` (headless by default; `OW_HEADLESS=0` shows
   windows). Branded Google Chrome (137+) ignores `--load-extension`, so Chrome coverage comes from
-  Playwright Chromium. The E2E profile disables browser close-confirmation prompts.
+  Playwright Chromium. The E2E profile disables browser close-confirmation prompts; restart
+  scenarios relaunch the same profile with `--restore-last-session`.
 - CI (GitHub Actions): lint, typecheck, unit/integration/component with coverage, build, E2E on
   Chromium.

@@ -2,9 +2,13 @@ import type {
   BrowserEvents,
   BrowserPorts,
   BrowserTab,
+  BrowserTabGroup,
   BrowserWindow,
+  ContextMenuItem,
+  ContextMenusPort,
   CreateTabOptions,
   TabChangeInfo,
+  TabGroupsPort,
   TabsPort,
   WindowType,
   WindowsPort,
@@ -23,9 +27,20 @@ interface WindowRecord {
 
 type Listener = (...args: never[]) => void;
 
+/** Shape of a window for `restartBrowser` (what session restore brings back). */
+export interface RestoredWindow {
+  type?: WindowType;
+  tabs: {
+    url: string;
+    pinned?: boolean;
+    group?: { key: string; title: string; color: string; collapsed?: boolean };
+  }[];
+}
+
 /**
- * Deterministic simulation of the subset of chrome.windows / chrome.tabs used by the extension,
- * including Chrome's rule that pinned tabs always precede unpinned tabs.
+ * Deterministic simulation of the subset of chrome.windows / tabs / tabGroups / contextMenus used
+ * by the extension, including Chrome's invariants: pinned tabs precede unpinned tabs, group members
+ * are contiguous, pinned tabs are never grouped and empty groups disappear.
  */
 export class FakeBrowser implements BrowserPorts {
   readonly local = new MemoryStorage();
@@ -35,10 +50,19 @@ export class FakeBrowser implements BrowserPorts {
 
   private nextWindowId = 1;
   private nextTabId = 100;
+  private nextGroupId = 500;
   private focusedWindowId = -1;
   private readonly windowsById = new Map<number, WindowRecord>();
   private readonly tabsById = new Map<number, BrowserTab>();
-  private readonly listeners = new Map<string, Listener[]>();
+  private readonly groupsById = new Map<number, BrowserTabGroup>();
+  private listeners = new Map<string, Listener[]>();
+  readonly menu = new Map<string, ContextMenuItem>();
+  /** When set, windows.remove resolves but the window stays open (browser close prompt). */
+  blockWindowClose = false;
+
+  constructor() {
+    this.local.onChange((keys) => this.emit('localStorageChanged', keys));
+  }
 
   // ---------- events ----------
   private on(name: string, cb: Listener): void {
@@ -58,6 +82,11 @@ export class FakeBrowser implements BrowserPorts {
     onTabAttached: (cb) => this.on('tabAttached', cb),
     onTabDetached: (cb) => this.on('tabDetached', cb),
     onTabActivated: (cb) => this.on('tabActivated', cb),
+    onTabGroupChanged: (cb) => this.on('tabGroupChanged', cb),
+    onWindowFocusChanged: (cb) => this.on('windowFocusChanged', cb),
+    onLocalStorageChanged: (cb) => this.on('localStorageChanged', cb),
+    onStartup: (cb) => this.on('startup', cb),
+    onContextMenuClicked: (cb) => this.on('contextMenuClicked', cb),
   };
 
   // ---------- internals ----------
@@ -71,13 +100,33 @@ export class FakeBrowser implements BrowserPorts {
     if (!t) throw new Error(`No tab with id: ${id}.`);
     return t;
   }
+  /** Re-establishes invariants: pinned first, group members contiguous; refreshes indexes. */
   private reindex(win: WindowRecord): void {
-    const pinned = win.tabIds.filter((id) => this.tab(id).pinned);
-    const unpinned = win.tabIds.filter((id) => !this.tab(id).pinned);
-    win.tabIds = [...pinned, ...unpinned];
+    const ids = win.tabIds;
+    const pinned = ids.filter((id) => this.tab(id).pinned);
+    const rest: number[] = [];
+    const placed = new Set<number>();
+    for (const id of ids.filter((i) => !this.tab(i).pinned)) {
+      const g = this.tab(id).groupId;
+      if (g === -1) rest.push(id);
+      else if (!placed.has(g)) {
+        placed.add(g);
+        rest.push(...ids.filter((i) => !this.tab(i).pinned && this.tab(i).groupId === g));
+      }
+    }
+    win.tabIds = [...pinned, ...rest];
     win.tabIds.forEach((id, index) => {
       this.tab(id).index = index;
     });
+  }
+  private dropEmptyGroups(): void {
+    for (const group of [...this.groupsById.values()]) {
+      const used = [...this.tabsById.values()].some((t) => t.groupId === group.id);
+      if (!used) {
+        this.groupsById.delete(group.id);
+        this.emit('tabGroupChanged', { id: group.id, windowId: group.windowId });
+      }
+    }
   }
   private clampIndex(
     win: WindowRecord,
@@ -107,6 +156,12 @@ export class FakeBrowser implements BrowserPorts {
     for (const id of win.tabIds) this.tab(id).active = id === tabId;
     this.emit('tabActivated', { tabId, windowId: win.id });
   }
+  private setGroup(tabId: number, groupId: number): void {
+    const t = this.tab(tabId);
+    if (t.groupId === groupId) return;
+    t.groupId = groupId;
+    this.emit('tabUpdated', tabId, { groupId } satisfies TabChangeInfo, this.copyTab(t));
+  }
   private removeTabInternal(tabId: number, isWindowClosing: boolean): void {
     const t = this.tab(tabId);
     const win = this.win(t.windowId);
@@ -115,6 +170,7 @@ export class FakeBrowser implements BrowserPorts {
     this.tabsById.delete(tabId);
     this.reindex(win);
     this.emit('tabRemoved', tabId, { windowId: win.id, isWindowClosing });
+    this.dropEmptyGroups();
     if (isWindowClosing) return;
     if (win.tabIds.length === 0) {
       this.windowsById.delete(win.id);
@@ -122,6 +178,11 @@ export class FakeBrowser implements BrowserPorts {
     } else if (wasActive) {
       this.setActive(win, win.tabIds[Math.min(t.index, win.tabIds.length - 1)] as number);
     }
+  }
+  private focus(windowId: number): void {
+    if (this.focusedWindowId === windowId) return;
+    this.focusedWindowId = windowId;
+    this.emit('windowFocusChanged', windowId);
   }
 
   // ---------- ports ----------
@@ -137,12 +198,13 @@ export class FakeBrowser implements BrowserPorts {
       const t = this.tab(tabId);
       const win = this.win(t.windowId);
       if (props.pinned !== undefined && props.pinned !== t.pinned) {
-        // Chrome moves a newly (un)pinned tab to the boundary between pinned and unpinned tabs.
         win.tabIds = win.tabIds.filter((id) => id !== tabId);
         t.pinned = props.pinned;
+        if (props.pinned) this.setGroup(tabId, -1);
         const boundary = win.tabIds.filter((id) => this.tab(id).pinned).length;
-        win.tabIds.splice(props.pinned ? boundary : boundary, 0, tabId);
+        win.tabIds.splice(boundary, 0, tabId);
         this.reindex(win);
+        this.dropEmptyGroups();
         this.emit('tabUpdated', tabId, { pinned: props.pinned }, this.copyTab(t));
       }
       if (props.url !== undefined) this.navigate(tabId, props.url);
@@ -163,6 +225,62 @@ export class FakeBrowser implements BrowserPorts {
         if (this.tabsById.has(id)) this.removeTabInternal(id, false);
       }
     },
+    moveToWindow: async (tabId, windowId, index) => {
+      this.moveTabToWindow(tabId, windowId, index);
+    },
+    group: async (tabIds, { windowId, groupId }) => {
+      const first = this.tab(tabIds[0] as number);
+      let group: BrowserTabGroup | undefined =
+        groupId !== undefined ? this.groupsById.get(groupId) : undefined;
+      if (groupId !== undefined && !group) throw new Error(`No group with id: ${groupId}.`);
+      if (!group) {
+        group = {
+          id: this.nextGroupId++,
+          windowId: windowId ?? first.windowId,
+          title: '',
+          color: 'grey',
+          collapsed: false,
+        };
+        this.groupsById.set(group.id, group);
+        this.emit('tabGroupChanged', { id: group.id, windowId: group.windowId });
+      }
+      for (const id of tabIds) {
+        const t = this.tab(id);
+        if (t.pinned) throw new Error('Cannot group pinned tabs');
+        if (t.windowId !== group.windowId) this.moveTabToWindow(id, group.windowId);
+        this.setGroup(id, group.id);
+      }
+      this.reindex(this.win(group.windowId));
+      this.dropEmptyGroups();
+      return group.id;
+    },
+  };
+
+  readonly tabGroups: TabGroupsPort = {
+    query: async (windowId) =>
+      [...this.groupsById.values()].filter((g) => g.windowId === windowId).map((g) => ({ ...g })),
+    update: async (groupId, props) => {
+      const group = this.groupsById.get(groupId);
+      if (!group) throw new Error(`No group with id: ${groupId}.`);
+      Object.assign(group, props);
+      this.emit('tabGroupChanged', { id: group.id, windowId: group.windowId });
+    },
+  };
+
+  readonly contextMenus: ContextMenusPort = {
+    removeAll: async () => {
+      this.menu.clear();
+    },
+    create: async (item) => {
+      if (this.menu.has(item.id)) throw new Error(`Duplicate menu id ${item.id}`);
+      if (item.parentId && !this.menu.has(item.parentId))
+        throw new Error(`No parent ${item.parentId}`);
+      this.menu.set(item.id, { visible: true, enabled: true, ...item });
+    },
+    update: async (id, props) => {
+      const item = this.menu.get(id);
+      if (item) this.menu.set(id, { ...item, ...props });
+    },
   };
 
   readonly windows: WindowsPort = {
@@ -173,7 +291,11 @@ export class FakeBrowser implements BrowserPorts {
       this.copyWindow(this.createWindow(urls ?? [], 'normal', focused), false),
     focus: async (windowId) => {
       this.win(windowId);
-      this.focusedWindowId = windowId;
+      this.focus(windowId);
+    },
+    remove: async (windowId) => {
+      this.win(windowId);
+      if (!this.blockWindowClose) this.closeWindow(windowId);
     },
   };
 
@@ -181,8 +303,8 @@ export class FakeBrowser implements BrowserPorts {
   createWindow(urls: string[], type: WindowType = 'normal', focused = true): WindowRecord {
     const win: WindowRecord = { id: this.nextWindowId++, type, tabIds: [] };
     this.windowsById.set(win.id, win);
-    if (focused) this.focusedWindowId = win.id;
     this.emit('windowCreated', this.copyWindow(win, false));
+    if (focused) this.focus(win.id);
     const list = urls.length > 0 ? urls : [NEW_TAB_URL];
     list.forEach((url, i) => this.createTab({ windowId: win.id, url, active: i === 0 }));
     return win;
@@ -196,6 +318,7 @@ export class FakeBrowser implements BrowserPorts {
       id: this.nextTabId++,
       windowId: win.id,
       index: 0,
+      groupId: -1,
       url,
       title: url.startsWith('http') ? `Title of ${url}` : url,
       pinned,
@@ -233,6 +356,11 @@ export class FakeBrowser implements BrowserPorts {
     this.setActive(this.win(t.windowId), tabId);
   }
 
+  focusWindow(windowId: number): void {
+    this.win(windowId);
+    this.focus(windowId);
+  }
+
   closeTab(tabId: number): void {
     this.removeTabInternal(tabId, false);
   }
@@ -244,12 +372,20 @@ export class FakeBrowser implements BrowserPorts {
     this.emit('windowRemoved', windowId);
   }
 
-  /** Moves a tab to another window (detach + attach events). */
+  ungroup(tabId: number): void {
+    this.setGroup(tabId, -1);
+    this.reindex(this.win(this.tab(tabId).windowId));
+    this.dropEmptyGroups();
+  }
+
+  /** Moves a tab to another window (detach + attach events). A moved tab leaves its group. */
   moveTabToWindow(tabId: number, windowId: number, index = -1): void {
     const t = this.tab(tabId);
     const from = this.win(t.windowId);
     const to = this.win(windowId);
+    if (from.id === to.id) return;
     from.tabIds = from.tabIds.filter((id) => id !== tabId);
+    t.groupId = -1;
     this.reindex(from);
     this.emit('tabDetached', tabId, { oldWindowId: from.id });
     t.windowId = to.id;
@@ -257,6 +393,80 @@ export class FakeBrowser implements BrowserPorts {
     to.tabIds.splice(this.clampIndex(to, t.pinned, index), 0, tabId);
     this.reindex(to);
     this.emit('tabAttached', tabId, { newWindowId: to.id });
+    this.dropEmptyGroups();
+  }
+
+  clickMenu(menuItemId: string, tabId: number): void {
+    this.emit('contextMenuClicked', { menuItemId }, this.copyTab(this.tab(tabId)));
+  }
+
+  /**
+   * Simulates a browser restart with session restore: every window, tab and group disappears
+   * without events (the service worker is gone), session storage and listeners are cleared, the
+   * given windows are restored with new ids (firing creation events) and onStartup fires.
+   * Call before creating the new background instance; then call `emitStartup()`.
+   */
+  restartBrowser(restored: RestoredWindow[]): number[] {
+    this.listeners = new Map();
+    this.windowsById.clear();
+    this.tabsById.clear();
+    this.groupsById.clear();
+    this.menu.clear();
+    this.session.clear();
+    this.focusedWindowId = -1;
+    this.nextWindowId += 1000;
+    this.local.onChange((keys) => this.emit('localStorageChanged', keys));
+    this.pendingRestore = restored;
+    return [];
+  }
+
+  private pendingRestore: RestoredWindow[] = [];
+
+  /** Restores the windows given to `restartBrowser` (events fire) and returns their ids. */
+  restoreSession(): number[] {
+    const ids: number[] = [];
+    for (const spec of this.pendingRestore) {
+      const win: WindowRecord = {
+        id: this.nextWindowId++,
+        type: spec.type ?? 'normal',
+        tabIds: [],
+      };
+      this.windowsById.set(win.id, win);
+      this.emit('windowCreated', this.copyWindow(win, false));
+      this.focus(win.id);
+      const groups = new Map<string, number>();
+      spec.tabs.forEach((t, i) => {
+        const tab = this.createTab({
+          windowId: win.id,
+          url: t.url,
+          pinned: t.pinned ?? false,
+          active: i === spec.tabs.length - 1,
+        });
+        if (t.group) {
+          let gid = groups.get(t.group.key);
+          if (gid === undefined) {
+            gid = this.nextGroupId++;
+            groups.set(t.group.key, gid);
+            this.groupsById.set(gid, {
+              id: gid,
+              windowId: win.id,
+              title: t.group.title,
+              color: t.group.color,
+              collapsed: t.group.collapsed ?? false,
+            });
+          }
+          this.setGroup(tab.id, gid);
+        }
+      });
+      this.reindex(win);
+      ids.push(win.id);
+    }
+    this.pendingRestore = [];
+    return ids;
+  }
+
+  emitStartup(): void {
+    this.emit('startup');
   }
 
   // ---------- inspection ----------
@@ -265,8 +475,13 @@ export class FakeBrowser implements BrowserPorts {
   }
   urlsOf(windowId: number, includeLauncher = false): string[] {
     return this.tabsOf(windowId)
-      .filter((t) => includeLauncher || t.url !== LAUNCHER_URL)
+      .filter((t) => includeLauncher || !t.url?.startsWith(LAUNCHER_URL))
       .map((t) => t.url ?? '');
+  }
+  groupsOf(windowId: number): BrowserTabGroup[] {
+    return [...this.groupsById.values()]
+      .filter((g) => g.windowId === windowId)
+      .map((g) => ({ ...g }));
   }
   windowIds(): number[] {
     return [...this.windowsById.keys()];

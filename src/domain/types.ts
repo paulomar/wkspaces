@@ -1,31 +1,74 @@
+/** Tab group colors supported by every Chromium browser. */
+export const GROUP_COLORS = [
+  'grey',
+  'blue',
+  'red',
+  'yellow',
+  'green',
+  'pink',
+  'purple',
+  'cyan',
+  'orange',
+] as const;
+
+export type GroupColor = (typeof GROUP_COLORS)[number];
+
 /** A tab saved inside a workspace. `id` is stable for the lifetime of the tab entry. */
 export interface SavedTab {
   id: string;
   url: string;
   title: string;
+  pinned: boolean;
+  /** Saved group id, or null when the tab is not grouped. */
+  groupId: string | null;
+}
+
+/** A saved tab group. Membership is defined by `SavedTab.groupId`. */
+export interface SavedGroup {
+  id: string;
+  title: string;
+  color: GroupColor;
+  collapsed: boolean;
+}
+
+/** The tabs and groups of a workspace: what a window looks like. */
+export interface WorkspaceSession {
+  tabs: SavedTab[];
+  groups: SavedGroup[];
 }
 
 /** Shared workspace content. Contains no device-specific data (e.g. window IDs). */
-export interface Workspace {
+export interface Workspace extends WorkspaceSession {
   id: string;
   name: string;
   /** `#RRGGBB` */
   color: string;
   /** Fractional-index key that defines list order. */
   sortKey: string;
-  tabs: SavedTab[];
   createdAt: number;
   updatedAt: number;
 }
 
 export type WorkspaceMap = Readonly<Record<string, Workspace>>;
 
+export type DomainErrorCode =
+  | 'invalid-name'
+  | 'invalid-color'
+  | 'not-found'
+  | 'invalid-order'
+  | 'workspace-open'
+  | 'not-syncable';
+
 export class DomainError extends Error {
   constructor(
-    public readonly code: 'invalid-name' | 'invalid-color' | 'not-found' | 'invalid-order',
+    public readonly code: DomainErrorCode,
     message?: string,
   ) {
     super(message ?? code);
     this.name = 'DomainError';
   }
+}
+
+export function isGroupColor(value: unknown): value is GroupColor {
+  return typeof value === 'string' && (GROUP_COLORS as readonly string[]).includes(value);
 }

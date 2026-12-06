@@ -1,3 +1,4 @@
+import type { GroupColor } from '../domain/types';
 import type { Settings } from '../storage/schema';
 
 export type WorkspaceStatus = 'current' | 'open' | 'closed';
@@ -17,6 +18,26 @@ export interface LauncherView {
   settings: Settings;
 }
 
+export interface EditorTab {
+  id: string;
+  url: string;
+  title: string;
+  pinned: boolean;
+  groupTitle: string | null;
+  groupColor: GroupColor | null;
+  canMoveUp: boolean;
+  canMoveDown: boolean;
+}
+
+export interface WorkspaceTabsView {
+  id: string;
+  name: string;
+  color: string;
+  /** False when the workspace is open: its window is the source of truth. */
+  editable: boolean;
+  tabs: EditorTab[];
+}
+
 /** Request/response contract of every command handled by the service worker. */
 export interface CommandMap {
   'view.get': { req: { windowId: number }; res: LauncherView };
@@ -27,6 +48,15 @@ export interface CommandMap {
   'workspace.open': { req: { id: string; windowId: number; fromLauncherTab: boolean }; res: null };
   'launcher.dismiss': { req: { windowId: number }; res: null };
   'settings.update': { req: Partial<Settings>; res: Settings };
+  'workspace.close': { req: { id: string }; res: null };
+  'workspace.tabs.get': { req: { id: string }; res: WorkspaceTabsView };
+  'workspace.tabs.remove': { req: { id: string; tabId: string }; res: null };
+  'workspace.tabs.move': {
+    req: { id: string; tabId: string; direction: 'up' | 'down' };
+    res: null;
+  };
+  'tab.openHere': { req: { url: string; windowId: number }; res: null };
+  'tab.moveToWorkspace': { req: { tabId: number; workspaceId: string }; res: null };
 }
 
 export type CommandName = keyof CommandMap;

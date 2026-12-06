@@ -189,7 +189,7 @@ describe('window binding', () => {
     const { id } = await h.call('workspace.create', { name: 'W', windowId: win.id });
     h.browser.createTab({ windowId: win.id, url: 'edge://settings' });
     await h.idle();
-    expect(h.browser.urlsOf(win.id, true)).toContain(LAUNCHER_URL);
+    expect(h.browser.urlsOf(win.id, true)).toContain(`${LAUNCHER_URL}#ws=${id}`);
     expect(h.stored().workspaces[id]?.tabs.map((t) => t.url)).toEqual(['https://a.test/']);
   });
 

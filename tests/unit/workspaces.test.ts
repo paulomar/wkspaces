@@ -9,11 +9,17 @@ import {
   normalizeName,
   recolorWorkspace,
   renameWorkspace,
-  replaceTabs,
+  replaceSession,
   sortedWorkspaces,
 } from '../../src/domain/workspaces';
 
-const tab = (id: string, url = `https://${id}.test/`) => ({ id, url, title: id });
+const tab = (id: string, url = `https://${id}.test/`) => ({
+  id,
+  url,
+  title: id,
+  pinned: false,
+  groupId: null,
+});
 
 function seed(): WorkspaceMap {
   let map: WorkspaceMap = {};
@@ -107,21 +113,23 @@ describe('rename / recolor / delete', () => {
   });
 });
 
-describe('replaceTabs', () => {
+describe('replaceSession', () => {
   it('replaces tabs and bumps updatedAt', () => {
-    const map = replaceTabs(seed(), 'a', [tab('t2'), tab('t3')], 9);
+    const map = replaceSession(seed(), 'a', { tabs: [tab('t2'), tab('t3')], groups: [] }, 9);
     expect(map.a?.tabs.map((t) => t.id)).toEqual(['t2', 't3']);
     expect(map.a?.updatedAt).toBe(9);
   });
 
   it('returns the same map when nothing changed', () => {
     const map = seed();
-    expect(replaceTabs(map, 'a', [tab('t1')], 9)).toBe(map);
+    expect(replaceSession(map, 'a', { tabs: [tab('t1')], groups: [] }, 9)).toBe(map);
   });
 
   it('detects a title-only change', () => {
     const map = seed();
-    expect(replaceTabs(map, 'a', [{ ...tab('t1'), title: 'New' }], 9)).not.toBe(map);
+    expect(
+      replaceSession(map, 'a', { tabs: [{ ...tab('t1'), title: 'New' }], groups: [] }, 9),
+    ).not.toBe(map);
   });
 });
 

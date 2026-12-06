@@ -108,5 +108,38 @@
   },
   "errorInvalidName": {
     "message": "Informe um nome para o espaço de trabalho."
+  },
+  "menuMoveTab": {
+    "message": "Mover aba para o espaço de trabalho"
+  },
+  "editTabs": {
+    "message": "Editar abas"
+  },
+  "closeWorkspace": {
+    "message": "Fechar espaço de trabalho"
+  },
+  "back": {
+    "message": "Voltar"
+  },
+  "openHere": {
+    "message": "Abrir aqui"
+  },
+  "removeTab": {
+    "message": "Remover aba"
+  },
+  "moveUp": {
+    "message": "Mover para cima"
+  },
+  "moveDown": {
+    "message": "Mover para baixo"
+  },
+  "pinnedLabel": {
+    "message": "Fixada"
+  },
+  "readOnlyTabs": {
+    "message": "Este espaço de trabalho está aberto: altere as abas na janela dele."
+  },
+  "noTabs": {
+    "message": "Este espaço de trabalho não tem abas."
   }
 }

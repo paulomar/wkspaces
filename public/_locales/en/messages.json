@@ -108,5 +108,38 @@
   },
   "errorInvalidName": {
     "message": "Enter a workspace name."
+  },
+  "menuMoveTab": {
+    "message": "Move tab to workspace"
+  },
+  "editTabs": {
+    "message": "Edit tabs"
+  },
+  "closeWorkspace": {
+    "message": "Close workspace"
+  },
+  "back": {
+    "message": "Back"
+  },
+  "openHere": {
+    "message": "Open here"
+  },
+  "removeTab": {
+    "message": "Remove tab"
+  },
+  "moveUp": {
+    "message": "Move up"
+  },
+  "moveDown": {
+    "message": "Move down"
+  },
+  "pinnedLabel": {
+    "message": "Pinned"
+  },
+  "readOnlyTabs": {
+    "message": "This workspace is open: change its tabs in its window."
+  },
+  "noTabs": {
+    "message": "This workspace has no tabs."
   }
 }

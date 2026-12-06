@@ -1,6 +1,14 @@
 import { defaultColorFor, normalizeColor } from './colors';
 import { keyBetween } from './sort-key';
-import { DomainError, type SavedTab, type Workspace, type WorkspaceMap } from './types';
+import { normalizeSession, sameSession } from './tabs';
+import {
+  DomainError,
+  type SavedGroup,
+  type SavedTab,
+  type Workspace,
+  type WorkspaceMap,
+  type WorkspaceSession,
+} from './types';
 
 export const MAX_NAME_LENGTH = 100;
 
@@ -36,6 +44,7 @@ export interface CreateWorkspaceInput {
   id: string;
   name: string;
   tabs: SavedTab[];
+  groups?: SavedGroup[];
   now: number;
   color?: string;
 }
@@ -54,7 +63,7 @@ export function createWorkspace(map: WorkspaceMap, input: CreateWorkspaceInput):
     name,
     color,
     sortKey: keyBetween(last?.sortKey ?? null, null),
-    tabs: input.tabs.map((t) => ({ ...t })),
+    ...normalizeSession({ tabs: input.tabs, groups: input.groups ?? [] }),
     createdAt: input.now,
     updatedAt: input.now,
   };
@@ -94,23 +103,31 @@ export function deleteWorkspace(map: WorkspaceMap, id: string): WorkspaceMap {
   return next;
 }
 
-function sameTabs(a: readonly SavedTab[], b: readonly SavedTab[]): boolean {
-  return (
-    a.length === b.length &&
-    a.every((t, i) => t.id === b[i]?.id && t.url === b[i]?.url && t.title === b[i]?.title)
-  );
-}
-
-/** Replaces the saved tabs. Returns the same map when nothing changed (avoids needless writes). */
-export function replaceTabs(
+/**
+ * Replaces the saved tabs and groups (normalized). Returns the same map when nothing changed,
+ * so that no storage write happens.
+ */
+export function replaceSession(
   map: WorkspaceMap,
   id: string,
-  tabs: SavedTab[],
+  session: WorkspaceSession,
   now: number,
 ): WorkspaceMap {
   const ws = requireWorkspace(map, id);
-  if (sameTabs(ws.tabs, tabs)) return map;
-  return { ...map, [id]: { ...ws, tabs: tabs.map((t) => ({ ...t })), updatedAt: now } };
+  const next = normalizeSession(session);
+  if (sameSession(ws, next)) return map;
+  return { ...map, [id]: { ...ws, ...next, updatedAt: now } };
+}
+
+/** Applies a session edit (pure function of the current session) to a workspace. */
+export function editSession(
+  map: WorkspaceMap,
+  id: string,
+  edit: (session: WorkspaceSession) => WorkspaceSession,
+  now: number,
+): WorkspaceMap {
+  const ws = requireWorkspace(map, id);
+  return replaceSession(map, id, edit({ tabs: ws.tabs, groups: ws.groups }), now);
 }
 
 /**

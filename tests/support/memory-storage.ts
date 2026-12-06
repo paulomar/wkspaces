@@ -4,6 +4,11 @@ import type { StorageArea } from '../../src/ports/browser';
 export class MemoryStorage implements StorageArea {
   readonly data = new Map<string, unknown>();
   writes = 0;
+  private readonly listeners: ((keys: string[]) => void)[] = [];
+
+  onChange(listener: (keys: string[]) => void): void {
+    this.listeners.push(listener);
+  }
 
   async get(keys: string[]): Promise<Record<string, unknown>> {
     const out: Record<string, unknown> = {};
@@ -16,10 +21,16 @@ export class MemoryStorage implements StorageArea {
   async set(items: Record<string, unknown>): Promise<void> {
     this.writes++;
     for (const [key, value] of Object.entries(items)) this.data.set(key, structuredClone(value));
+    const keys = Object.keys(items);
+    for (const listener of this.listeners) listener(keys);
   }
 
   async remove(keys: string[]): Promise<void> {
     for (const key of keys) this.data.delete(key);
+  }
+
+  clear(): void {
+    this.data.clear();
   }
 
   snapshot(key: string): unknown {

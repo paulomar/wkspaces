@@ -5,6 +5,7 @@
   import { t, tabCountLabel } from '../shared/i18n';
   import type { LauncherView, WorkspaceView } from '../shared/messages';
   import type { UiApi } from './api';
+  import TabEditor from './TabEditor.svelte';
   import WorkspaceIcon from './WorkspaceIcon.svelte';
 
   interface Props {
@@ -30,6 +31,7 @@
   let confirmingDelete = $state(false);
   let editingId = $state<string | null>(null);
   let editValue = $state('');
+  let tabsFor = $state<string | null>(null);
 
   let root: HTMLElement | undefined = $state();
   let filterInput: HTMLInputElement | undefined = $state();
@@ -180,6 +182,24 @@
     if (close) closeMenu();
   }
 
+  function openTabEditor(): void {
+    if (!menuFor) return;
+    tabsFor = menuFor.id;
+    closeMenu();
+  }
+
+  async function closeWorkspace(): Promise<void> {
+    if (!menuFor) return;
+    const id = menuFor.id;
+    closeMenu();
+    await run(() => api.call('workspace.close', { id }));
+  }
+
+  function closeTabEditor(): void {
+    tabsFor = null;
+    void tick().then(focusFilter);
+  }
+
   async function confirmDelete(): Promise<void> {
     if (!menuFor) return;
     const id = menuFor.id;
@@ -190,6 +210,7 @@
   function onWindowKeydown(event: KeyboardEvent): void {
     if (event.key !== 'Escape') return;
     if (menuFor) closeMenu();
+    else if (tabsFor) closeTabEditor();
     else if (creating) creating = false;
     else onClose();
   }
@@ -245,100 +266,104 @@
     <p class="banner error" role="alert" data-testid="future-version">{t('errorFutureVersion')}</p>
   {/if}
 
-  {#if creating}
-    <form class="new-form" onsubmit={submitCreate}>
-      <input
-        bind:this={newNameInput}
-        bind:value={newName}
-        placeholder={t('newWorkspacePlaceholder')}
-        aria-label={t('newWorkspacePlaceholder')}
-        maxlength="100"
-        data-testid="new-name"
-      />
-      <button class="primary" type="submit" data-testid="create">{t('create')}</button>
-    </form>
-    {#if createError}<p class="field-error" role="alert">{createError}</p>{/if}
-  {/if}
+  {#if tabsFor}
+    <TabEditor {api} workspaceId={tabsFor} {windowId} onBack={closeTabEditor} />
+  {:else}
+    {#if creating}
+      <form class="new-form" onsubmit={submitCreate}>
+        <input
+          bind:this={newNameInput}
+          bind:value={newName}
+          placeholder={t('newWorkspacePlaceholder')}
+          aria-label={t('newWorkspacePlaceholder')}
+          maxlength="100"
+          data-testid="new-name"
+        />
+        <button class="primary" type="submit" data-testid="create">{t('create')}</button>
+      </form>
+      {#if createError}<p class="field-error" role="alert">{createError}</p>{/if}
+    {/if}
 
-  <input
-    class="filter"
-    bind:this={filterInput}
-    bind:value={filter}
-    oninput={() => (selected = -1)}
-    onkeydown={onFilterKeydown}
-    placeholder={t('filterPlaceholder')}
-    aria-label={t('filterPlaceholder')}
-    data-testid="filter"
-  />
+    <input
+      class="filter"
+      bind:this={filterInput}
+      bind:value={filter}
+      oninput={() => (selected = -1)}
+      onkeydown={onFilterKeydown}
+      placeholder={t('filterPlaceholder')}
+      aria-label={t('filterPlaceholder')}
+      data-testid="filter"
+    />
 
-  {#if error}<p class="banner error" role="alert" data-testid="error">{error}</p>{/if}
+    {#if error}<p class="banner error" role="alert" data-testid="error">{error}</p>{/if}
 
-  {#if view && view.workspaces.length === 0}
-    <p class="empty" data-testid="empty">{t('emptyState')}</p>
-  {:else if view && visible.length === 0}
-    <p class="empty" data-testid="no-matches">{t('noMatches')}</p>
-  {/if}
+    {#if view && view.workspaces.length === 0}
+      <p class="empty" data-testid="empty">{t('emptyState')}</p>
+    {:else if view && visible.length === 0}
+      <p class="empty" data-testid="no-matches">{t('noMatches')}</p>
+    {/if}
 
-  <ul class="list" role="list">
-    {#each visible as ws, index (ws.id)}
-      <li
-        class="row"
-        class:current={ws.status === 'current'}
-        class:selected={index === selected}
-        class:menu-open={menuFor?.id === ws.id}
-        data-testid="workspace-row"
-        data-workspace-id={ws.id}
-        data-status={ws.status}
-      >
-        {#if editingId === ws.id}
-          <div class="main editing">
-            <WorkspaceIcon color={ws.color} />
-            <input
-              class="rename"
-              bind:this={renameInput}
-              bind:value={editValue}
-              onkeydown={onRenameKeydown}
-              onblur={commitRename}
-              maxlength="100"
-              aria-label={t('rename')}
-              data-testid="rename-input"
-            />
-          </div>
-        {:else}
-          <button
-            class="main"
-            type="button"
-            onclick={() => openWorkspace(ws)}
-            data-testid="open-workspace"
-          >
-            <WorkspaceIcon color={ws.color} />
-            <span class="info">
-              <span class="name" data-testid="workspace-name">{ws.name}</span>
-              <span class="meta">{tabCountLabel(ws.tabCount)}</span>
-            </span>
-            {#if ws.status === 'current'}
-              <span class="pill current" data-testid="pill-current">{t('statusCurrent')}</span>
-            {:else if ws.status === 'open'}
-              <span class="pill open" data-testid="pill-open">{t('statusOpen')}</span>
-            {/if}
-          </button>
-          {#if !readOnly}
+    <ul class="list" role="list">
+      {#each visible as ws, index (ws.id)}
+        <li
+          class="row"
+          class:current={ws.status === 'current'}
+          class:selected={index === selected}
+          class:menu-open={menuFor?.id === ws.id}
+          data-testid="workspace-row"
+          data-workspace-id={ws.id}
+          data-status={ws.status}
+        >
+          {#if editingId === ws.id}
+            <div class="main editing">
+              <WorkspaceIcon color={ws.color} />
+              <input
+                class="rename"
+                bind:this={renameInput}
+                bind:value={editValue}
+                onkeydown={onRenameKeydown}
+                onblur={commitRename}
+                maxlength="100"
+                aria-label={t('rename')}
+                data-testid="rename-input"
+              />
+            </div>
+          {:else}
             <button
-              class="more"
+              class="main"
               type="button"
-              aria-label={t('moreOptions', ws.name)}
-              aria-haspopup="menu"
-              aria-expanded={menuFor?.id === ws.id}
-              onclick={(e) => openMenu(e, ws)}
-              data-testid="more"
+              onclick={() => openWorkspace(ws)}
+              data-testid="open-workspace"
             >
-              •••
+              <WorkspaceIcon color={ws.color} />
+              <span class="info">
+                <span class="name" data-testid="workspace-name">{ws.name}</span>
+                <span class="meta">{tabCountLabel(ws.tabCount)}</span>
+              </span>
+              {#if ws.status === 'current'}
+                <span class="pill current" data-testid="pill-current">{t('statusCurrent')}</span>
+              {:else if ws.status === 'open'}
+                <span class="pill open" data-testid="pill-open">{t('statusOpen')}</span>
+              {/if}
             </button>
+            {#if !readOnly}
+              <button
+                class="more"
+                type="button"
+                aria-label={t('moreOptions', ws.name)}
+                aria-haspopup="menu"
+                aria-expanded={menuFor?.id === ws.id}
+                onclick={(e) => openMenu(e, ws)}
+                data-testid="more"
+              >
+                •••
+              </button>
+            {/if}
           {/if}
-        {/if}
-      </li>
-    {/each}
-  </ul>
+        </li>
+      {/each}
+    </ul>
+  {/if}
 
   {#if mode === 'tab'}<p class="hint">{t('dismissHint')}</p>{/if}
 
@@ -415,6 +440,26 @@
               data-testid="custom-color"
             />
           </label>
+        {/if}
+        <button
+          class="item"
+          role="menuitem"
+          type="button"
+          onclick={openTabEditor}
+          data-testid="menu-edit-tabs"
+        >
+          {t('editTabs')}
+        </button>
+        {#if menuFor.status !== 'closed'}
+          <button
+            class="item"
+            role="menuitem"
+            type="button"
+            onclick={closeWorkspace}
+            data-testid="menu-close-workspace"
+          >
+            {t('closeWorkspace')}
+          </button>
         {/if}
         <button
           class="item danger"
