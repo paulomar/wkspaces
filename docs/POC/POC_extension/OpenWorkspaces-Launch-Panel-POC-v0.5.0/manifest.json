@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "OpenWorkspaces Launch Panel POC",
+  "version": "0.5.0",
+  "description": "OpenWorkspaces — Window-isolated browser workspaces with a pinned launch panel and quick popup.",
+  "permissions": ["tabs", "tabGroups", "storage"],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "OpenWorkspaces"
+  },
+  "commands": {
+    "_execute_action": {
+      "suggested_key": {
+        "default": "Alt+W"
+      },
+      "description": "Open OpenWorkspaces quick popup"
+    }
+  },
+  "background": {
+    "service_worker": "background.js"
+  }
+}

@@ -1,0 +1,30 @@
+# Dependencies
+node_modules/
+
+# Build output
+.output/
+.wxt/
+dist/
+*.zip
+!docs/POC/**/*.zip
+
+# Tests
+coverage/
+playwright-report/
+test-results/
+e2e/.profiles/
+
+# Secrets and local config
+.env
+.env.*
+!.env.example
+.keys/
+*.pem
+.claude/settings.local.json
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/

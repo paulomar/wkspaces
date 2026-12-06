@@ -1,0 +1,34 @@
+schema: spec-driven
+
+context: |
+  Product: OpenWorkspaces - a Manifest V3 browser extension that brings Edge-style
+  window-isolated workspaces (1 workspace = 1 browser window) to any Chromium browser,
+  with local-first storage and cloud sync (Google Drive first; provider is pluggable).
+  Target browsers for v1: Google Chrome, Microsoft Edge, Brave (Windows primary dev OS).
+  Firefox is out of scope for v1. Distribution for v1 is unpacked (fixed manifest "key"
+  so the extension ID is identical across browsers).
+  The POC in docs/POC is reference material only (validates UX); it is not reused as code.
+  Language: ALL artifacts, code, comments and docs are written in English, regardless of
+  the language used in chat. UI strings use chrome.i18n with en (default) and pt-BR.
+  Stack: TypeScript (strict), WXT, Svelte 5, pnpm, Vitest (+ fast-check for property
+  tests), Playwright for end-to-end tests that load the real extension, ESLint + Prettier.
+  Quality gates: unit + integration + E2E tests are mandatory for every behavior change;
+  coverage >= 85% lines/branches on domain, storage and sync layers; CI (GitHub Actions)
+  must be green before merging.
+  Git: private repo github.com/paulomar/wkspaces; one branch per OpenSpec change
+  (feat/<change-name>), Conventional Commits, PR, squash-merge to main after green CI,
+  annotated SemVer tag per merged change (0.x until v1.0.0).
+  Docs: keep docs/PRODUCT.md (product overview + decisions) and docs/ARCHITECTURE.md
+  (current architecture) minimal and updated by every change that affects them.
+
+rules:
+  proposal:
+    - State explicitly what is out of scope
+    - Name the change that must be merged before this one, if any
+  design:
+    - Record decisions with rationale and rejected alternatives
+    - Describe test strategy (unit, integration, E2E) for the change
+  tasks:
+    - Every implementation task group ends with its tests
+    - Include tasks to update docs/PRODUCT.md and docs/ARCHITECTURE.md when affected
+    - Final task group covers CI green, PR, merge, tag and archive of the change
