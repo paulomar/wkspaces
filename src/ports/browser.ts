@@ -109,6 +109,18 @@ export interface TabChangeInfo {
   groupId?: number;
 }
 
+export interface IdentityPort {
+  /** Redirect URL registered for the OAuth client (https://<id>.chromiumapp.org/). */
+  readonly redirectUrl: string;
+  /** Runs a web auth flow and resolves with the final redirect URL. */
+  launchWebAuthFlow(url: string, interactive: boolean): Promise<string>;
+}
+
+export interface AlarmsPort {
+  create(name: string, periodInMinutes: number): Promise<void>;
+  clear(name: string): Promise<void>;
+}
+
 /** Subscription surface for browser events (subset of chrome.tabs / chrome.windows events). */
 export interface BrowserEvents {
   onWindowCreated(cb: (win: BrowserWindow) => void): void;
@@ -132,6 +144,7 @@ export interface BrowserEvents {
   onContextMenuClicked(
     cb: (info: { menuItemId: string }, tab: BrowserTab | undefined) => void,
   ): void;
+  onAlarm(cb: (name: string) => void): void;
 }
 
 export interface BrowserPorts {
@@ -141,6 +154,10 @@ export interface BrowserPorts {
   windows: WindowsPort;
   tabGroups: TabGroupsPort;
   contextMenus: ContextMenusPort;
+  identity: IdentityPort;
+  alarms: AlarmsPort;
+  /** fetch for network providers (injectable for tests). */
+  fetch: typeof fetch;
   events: BrowserEvents;
   /** Absolute URL of the launcher page, e.g. chrome-extension://<id>/launcher.html */
   launcherUrl: string;

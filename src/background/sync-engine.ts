@@ -1,10 +1,13 @@
 import { fromSyncDoc, pruneDoc, sameDoc, toSyncDoc, type SyncDoc } from '../domain/sync/document';
 import { mergeDocs } from '../domain/sync/merge';
+import { sameSession } from '../domain/tabs';
+import type { WorkspaceMap } from '../domain/types';
 import type { StorageArea } from '../ports/browser';
 import type { Clock } from '../shared/env';
 import { Mutex } from '../storage/mutex';
 import type { Repository } from '../storage/repository';
 import { AUX_KEYS } from '../storage/schema';
+import type { FirstSyncMode } from '../shared/messages';
 import { Debouncer } from './debouncer';
 import type { StateApplier } from './state-applier';
 
@@ -25,7 +28,7 @@ export interface SyncProvider {
 }
 
 /** First connection (no base): merge both sides, take the remote, or push the local data. */
-export type FirstSyncMode = 'merge' | 'replace-local' | 'upload-local';
+export type { FirstSyncMode };
 
 export interface SyncState {
   base: SyncDoc | null;
@@ -33,6 +36,10 @@ export interface SyncState {
   lastSyncAt: number | null;
   lastError: string | null;
   lastErrorAt: number | null;
+  /** Error class name of the last failure (e.g. AuthRequiredError). */
+  lastErrorCode: string | null;
+  /** Open workspaces whose remote changes wait for confirmation. */
+  pending: string[];
 }
 
 export type SyncResult =
@@ -48,6 +55,8 @@ const EMPTY_STATE: SyncState = {
   lastSyncAt: null,
   lastError: null,
   lastErrorAt: null,
+  lastErrorCode: null,
+  pending: [],
 };
 
 export interface SyncEngineDeps {
@@ -61,6 +70,7 @@ export interface SyncEngineDeps {
 /** Synchronizes local workspaces with a provider through three-way merges. */
 export class SyncEngine {
   private provider: SyncProvider | null = null;
+  private deferOpen = false;
   private readonly mutex = new Mutex();
   private readonly requests: Debouncer;
 
@@ -74,6 +84,11 @@ export class SyncEngine {
 
   setProvider(provider: SyncProvider | null): void {
     this.provider = provider;
+  }
+
+  /** When true, remote changes to open workspaces wait for `applyPending`. */
+  setDeferOpen(defer: boolean): void {
+    this.deferOpen = defer;
   }
 
   async readState(): Promise<SyncState> {
@@ -97,7 +112,7 @@ export class SyncEngine {
     this.requests.schedule('sync', async () => {
       const [state, current] = await Promise.all([this.readState(), this.deps.repo.read()]);
       const local = toSyncDoc(current.workspaces, state.base, this.deps.clock.now());
-      if (state.base && sameDoc(local, state.base)) return;
+      if (state.base && sameDoc(local, state.base) && state.pending.length === 0) return;
       await this.sync();
     });
   }
@@ -110,8 +125,25 @@ export class SyncEngine {
     return this.requests.flush();
   }
 
+  /** Records a failure in the sync state (also used for failed remote checks). */
+  async recordError(error: unknown): Promise<{ status: 'error'; message: string }> {
+    const message = error instanceof Error ? error.message : String(error);
+    const code = error instanceof Error ? error.name : 'Error';
+    await this.writeState({
+      lastError: message,
+      lastErrorAt: this.deps.clock.now(),
+      lastErrorCode: code,
+    });
+    return { status: 'error', message };
+  }
+
+  /** Applies the waiting remote changes of an open workspace. */
+  applyPending(workspaceId: string): Promise<SyncResult> {
+    return this.sync({ force: [workspaceId] });
+  }
+
   /** One full cycle: read, merge, apply locally, write back (retrying on conflicts). */
-  sync(options: { mode?: FirstSyncMode } = {}): Promise<SyncResult> {
+  sync(options: { mode?: FirstSyncMode; force?: string[] } = {}): Promise<SyncResult> {
     return this.mutex.run(async () => {
       const provider = this.provider;
       if (!provider) return { status: 'disconnected' };
@@ -124,13 +156,40 @@ export class SyncEngine {
           const remote = await provider.read();
           const now = clock.now();
           let merged: SyncDoc | null = null;
+          let base: SyncDoc | null = null;
+          let pending: string[] = [];
           const result = await applier.apply(
-            (current) => {
+            (current, open) => {
               const local = toSyncDoc(current, state.base, now);
               if (mode === 'upload-local' || !remote.doc) merged = local;
               else if (mode === 'replace-local') merged = pruneDoc(remote.doc, now);
               else merged = pruneDoc(mergeDocs(state.base, local, remote.doc), now);
-              return fromSyncDoc(merged);
+              const next: Record<string, WorkspaceMap[string]> = { ...fromSyncDoc(merged) };
+              base = merged;
+              pending = [];
+              if (!this.deferOpen || mode !== 'merge') return next;
+              // Open workspaces keep their tabs; the base records them as seen so the
+              // unapplied remote edits are not mistaken for local reversions next time.
+              const baseWorkspaces = { ...merged.workspaces };
+              for (const id of open) {
+                const mine = current[id];
+                const theirs = next[id];
+                const localEntry = local.workspaces[id];
+                const mergedEntry = merged.workspaces[id];
+                if (!mine || !theirs || !localEntry || !mergedEntry || options.force?.includes(id))
+                  continue;
+                if (sameSession(mine, theirs)) continue;
+                next[id] = { ...theirs, tabs: mine.tabs, groups: mine.groups };
+                baseWorkspaces[id] = {
+                  ...mergedEntry,
+                  tabs: localEntry.tabs,
+                  groups: localEntry.groups,
+                  removedTabs: localEntry.removedTabs,
+                };
+                pending.push(id);
+              }
+              base = { ...merged, workspaces: baseWorkspaces };
+              return next;
             },
             mode === 'replace-local' ? 'replace' : 'sync',
           );
@@ -138,22 +197,26 @@ export class SyncEngine {
           const doc = merged as unknown as SyncDoc;
           if (remote.doc && sameDoc(doc, remote.doc)) {
             await this.writeState({
-              base: doc,
+              base,
+              pending,
               revision: remote.revision,
               lastSyncAt: now,
               lastError: null,
               lastErrorAt: null,
+              lastErrorCode: null,
             });
             return { status: 'ok', changedLocal, pushed: false };
           }
           try {
             const { revision } = await provider.write(doc, remote.revision);
             await this.writeState({
-              base: doc,
+              base,
+              pending,
               revision,
               lastSyncAt: now,
               lastError: null,
               lastErrorAt: null,
+              lastErrorCode: null,
             });
             return { status: 'ok', changedLocal, pushed: true };
           } catch (error) {
@@ -162,9 +225,7 @@ export class SyncEngine {
         }
         throw new Error('The remote document keeps changing; try again later');
       } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        await this.writeState({ lastError: message, lastErrorAt: clock.now() });
-        return { status: 'error', message };
+        return this.recordError(error);
       }
     });
   }

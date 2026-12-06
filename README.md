@@ -18,6 +18,8 @@ Open `chrome://extensions` (or `edge://extensions`, `brave://extensions`), enabl
 **Developer mode**, click **Load unpacked** and select `.output/chrome-mv3`.
 The extension ID is always `bblpicoebkcelbigkaebbggeonbpogan`.
 
+To sync through Google Drive, follow [docs/SETUP.md](docs/SETUP.md) once.
+
 ## Development
 
 | Command                        | Purpose                                                                                 |

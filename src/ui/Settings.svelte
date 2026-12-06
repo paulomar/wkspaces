@@ -4,6 +4,7 @@
   import type { UiApi } from './api';
   import Backups from './Backups.svelte';
   import DataTransfer from './DataTransfer.svelte';
+  import SyncSettings from './SyncSettings.svelte';
 
   let { api }: { api: UiApi } = $props();
 
@@ -72,6 +73,7 @@
     </button>
   </section>
   {#if error}<p class="error" role="alert">{error}</p>{/if}
+  <SyncSettings {api} />
   <Backups {api} />
   <DataTransfer {api} />
 </main>

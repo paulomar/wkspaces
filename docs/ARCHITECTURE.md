@@ -9,9 +9,10 @@ src/
   domain/      pure model + operations (no browser APIs); domain/sync: document, merge, JSON
   storage/     schema, migrations, Repository (single writer), Mutex
   ports/       BrowserPorts interfaces + chrome adapter
+  sync/google/ Google auth (launchWebAuthFlow), Drive REST client, GoogleDriveProvider
   background/  service-worker services: WindowBinder, LauncherTabManager, SessionRestorer,
                ContextMenuManager, ImportService, SnapshotStore, StateApplier,
-               SyncEngine, router, view
+               SyncEngine, SyncController, router, view
   shared/      message contracts, i18n, clock/id generators
   ui/          Svelte components (Launcher, TabEditor, ImportWindows, LauncherTab, Settings)
                + UiApi client
@@ -32,11 +33,14 @@ src/
  |    |-- ImportService ------ import candidates, guided watch mode       |
  |    |-- StateApplier ------- external changes -> storage + open windows  |
  |    |-- SyncEngine --------- read/merge/apply/write via SyncProvider     |
+ |    |-- SyncController ----- Drive connection, wizard, alarms/focus checks|
  |    '-- Repository -------- FIFO mutex: read -> pure op -> write diff  |
  +----------------------------------|------------------------------------+
                                     v
-        chrome.storage.local (ow.meta, ow.workspaces, ow.device, ow.sync, ow.snapshots)
-        chrome.storage.session (ow.tabIdMap, ow.groupIdMap, ow.lastActiveTab, ow.importWatch)
+        chrome.storage.local (ow.meta, ow.workspaces, ow.device, ow.sync, ow.syncConfig,
+                              ow.snapshots)
+        chrome.storage.session (ow.tabIdMap, ow.groupIdMap, ow.lastActiveTab, ow.importWatch,
+                                ow.syncToken)
 ```
 
 ## Key rules
@@ -106,20 +110,36 @@ activity for 1.5 s, or 20 s after appearing) is also computed at read time.
 - **StateApplier:** flushes and pauses captures of bound windows, mutates storage, backs up the
   previous workspaces, then `WindowBinder.applySession` reshapes changed open windows (open,
   close, navigate, pin, order, group) and resumes capture. Shared by sync, JSON import, restore.
+- **Deferred apply** (confirm-before-apply): open workspaces whose merged tabs differ keep their
+  local tabs and are listed in `ow.sync.pending`; the base records their local version so the
+  unapplied remote edits are not taken as local reversions. `applyPending(id)` re-syncs with that
+  workspace live; closing its window releases it on the next sync.
+- **Google Drive:** OAuth implicit flow via `identity.launchWebAuthFlow` (`drive.file` scope,
+  token in session storage, silent renewal with `prompt=none`, `AuthRequiredError` -> "sign in
+  again"). `GoogleDriveProvider` stores one JSON file in the `OpenWorkspaces` folder; the Drive
+  file `version` is the revision (checked right before each upload; a lost race is merged on the
+  next cycle).
+- **Latency/cost:** push = 2 s debounce + metadata + upload (~1-2 s). Pull = alarm every 30 s,
+  browser startup, window focus (throttled to 10 s): one metadata request, a full sync only when
+  the version changed. Idle cost ~2 small requests per minute per browser.
+- **Test endpoint:** `ow.syncConfig.endpoint` may point the Drive client at a loopback fake Drive
+  (static token, no Google sign-in); non-loopback URLs are rejected.
 
 ## Testing
 
-| Level       | Tooling                                      | Location            |
-| ----------- | -------------------------------------------- | ------------------- |
-| Unit        | Vitest, fast-check                           | `tests/unit`        |
-| Integration | Vitest + fake browser (+ in-memory provider) | `tests/integration` |
-| Component   | Vitest + jsdom + Testing Library             | `tests/component`   |
-| E2E         | Playwright loading the real unpacked build   | `e2e/`              |
+| Level       | Tooling                                                  | Location            |
+| ----------- | -------------------------------------------------------- | ------------------- |
+| Unit        | Vitest, fast-check                                       | `tests/unit`        |
+| Integration | Vitest + fake browser (+ in-memory provider, fake Drive) | `tests/integration` |
+| Component   | Vitest + jsdom + Testing Library                         | `tests/component`   |
+| E2E         | Playwright loading the real unpacked build               | `e2e/`              |
 
-- Coverage gate: 85% lines/branches/functions/statements on domain, storage, background, shared.
+- Coverage gate: 85% lines/branches/functions/statements on domain, storage, background, shared, sync.
 - E2E browser: `OW_BROWSER=chromium|msedge|brave` (headless by default; `OW_HEADLESS=0` shows
   windows). Branded Google Chrome (137+) ignores `--load-extension`, so Chrome coverage comes from
   Playwright Chromium. The E2E profile disables browser close-confirmation prompts; restart
-  scenarios relaunch the same profile with `--restore-last-session`.
+  scenarios relaunch the same profile with `--restore-last-session`. Multi-device scenarios start
+  a second profile (`newDevice` fixture) and sync through the fake Drive served by
+  `e2e/support/server.mjs` (`/drive-api/<namespace>`, shared with unit tests).
 - CI (GitHub Actions): lint, typecheck, unit/integration/component with coverage, build, E2E on
   Chromium.

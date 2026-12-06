@@ -10,6 +10,7 @@ import { createHandlers, dispatch } from './router';
 import { SessionRestorer } from './session-restorer';
 import { SnapshotStore } from './snapshot-store';
 import { StateApplier } from './state-applier';
+import { SyncController } from './sync-controller';
 import { SyncEngine } from './sync-engine';
 import { WindowBinder } from './window-binder';
 
@@ -20,6 +21,8 @@ export interface BackgroundOptions {
   heuristicDelayMs?: number;
   importSettleMs?: number;
   syncDebounceMs?: number;
+  /** OAuth client ID baked into the build. */
+  googleClientId?: string | null;
 }
 
 /** Composition root of the service worker: builds services and wires browser events. */
@@ -60,6 +63,13 @@ export function createBackground(ports: BrowserPorts, options: BackgroundOptions
     clock,
     debounceMs: options.syncDebounceMs,
   });
+  const syncController = new SyncController({
+    ports,
+    repo,
+    engine: sync,
+    clock,
+    buildClientId: options.googleClientId ?? null,
+  });
   const handlers = createHandlers({
     repo,
     binder,
@@ -69,6 +79,7 @@ export function createBackground(ports: BrowserPorts, options: BackgroundOptions
     importer,
     snapshots,
     applier,
+    sync: syncController,
   });
 
   // Event handlers run detached from the browser event; track them so tests can await quiescence.
@@ -135,13 +146,21 @@ export function createBackground(ports: BrowserPorts, options: BackgroundOptions
   events.onTabDetached((_id, info) => binder.scheduleCapture(info.oldWindowId));
   events.onTabActivated((info) => safe(() => launcher.onTabActivated(info)));
   events.onTabGroupChanged((group) => binder.scheduleCapture(group.windowId));
-  events.onWindowFocusChanged((windowId) => safe(() => menus.onFocusChanged(windowId)));
+  events.onWindowFocusChanged((windowId) => {
+    safe(() => menus.onFocusChanged(windowId));
+    safe(() => syncController.onFocusChanged(windowId));
+  });
   events.onLocalStorageChanged((keys) => {
     if (keys.includes(KEYS.workspaces) || keys.includes(KEYS.device)) menus.scheduleRebuild();
-    if (keys.includes(KEYS.workspaces)) sync.requestSync();
+    // Device changes (e.g. a window closed) may release a pending update.
+    if (keys.includes(KEYS.workspaces) || keys.includes(KEYS.device)) sync.requestSync();
     if (keys.includes(KEYS.device)) launcher.scheduleMarkerRefresh();
   });
-  events.onStartup(() => restorer.onStartup());
+  events.onStartup(() => {
+    restorer.onStartup();
+    safe(() => syncController.checkRemote());
+  });
+  events.onAlarm((name) => safe(() => syncController.onAlarm(name)));
   events.onContextMenuClicked((info, tab) => safe(() => menus.onClicked(info.menuItemId, tab)));
 
   const debounced = [binder, launcher, restorer, menus, importer, sync];
@@ -156,6 +175,7 @@ export function createBackground(ports: BrowserPorts, options: BackgroundOptions
     snapshots,
     applier,
     sync,
+    syncController,
     handle: (message: CommandMessage): Promise<CommandResponse> => dispatch(handlers, message),
     isCommandMessage,
     /**
@@ -188,6 +208,7 @@ export function createBackground(ports: BrowserPorts, options: BackgroundOptions
       await launcher.refreshMarkers();
       await menus.initFocus();
       await menus.rebuild();
+      await syncController.start();
     },
   };
 }

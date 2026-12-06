@@ -59,7 +59,9 @@ export type DomainErrorCode =
   | 'workspace-open'
   | 'not-syncable'
   | 'window-unavailable'
-  | 'invalid-file';
+  | 'invalid-file'
+  | 'invalid-input'
+  | 'sync-failed';
 
 export class DomainError extends Error {
   constructor(

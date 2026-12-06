@@ -317,5 +317,98 @@
         "content": "$1"
       }
     }
+  },
+  "syncTitle": {
+    "message": "Sincronização"
+  },
+  "syncIntro": {
+    "message": "Guarde seus espaços de trabalho em uma pasta do seu Google Drive e use-os no Chrome, Edge e Brave em qualquer computador."
+  },
+  "syncNeedsClientId": {
+    "message": "O login do Google precisa de um ID de cliente OAuth do seu projeto Google Cloud. Veja docs/SETUP.md."
+  },
+  "syncClientId": {
+    "message": "ID de cliente OAuth"
+  },
+  "save": {
+    "message": "Salvar"
+  },
+  "syncConnect": {
+    "message": "Conectar ao Google Drive"
+  },
+  "syncChoiceTitle": {
+    "message": "Seu Drive já tem espaços de trabalho"
+  },
+  "syncChoiceIntro": {
+    "message": "Este navegador também tem espaços de trabalho. Como combiná-los?"
+  },
+  "syncChoiceMerge": {
+    "message": "Mesclar os dois (recomendado)"
+  },
+  "syncChoiceMergeHelp": {
+    "message": "Mantém todos os espaços de trabalho dos dois lados."
+  },
+  "syncChoiceRemote": {
+    "message": "Manter os dados do Drive"
+  },
+  "syncChoiceRemoteHelp": {
+    "message": "Substitui os espaços de trabalho deste navegador (uma cópia é feita antes)."
+  },
+  "syncChoiceLocal": {
+    "message": "Manter os dados deste navegador"
+  },
+  "syncChoiceLocalHelp": {
+    "message": "Substitui os espaços de trabalho guardados no Drive."
+  },
+  "syncNow": {
+    "message": "Sincronizar agora"
+  },
+  "syncDisconnect": {
+    "message": "Desconectar"
+  },
+  "syncNever": {
+    "message": "Ainda não sincronizado"
+  },
+  "syncAuthRequired": {
+    "message": "Sua sessão do Google expirou."
+  },
+  "syncSignInAgain": {
+    "message": "Entrar novamente"
+  },
+  "syncLiveApply": {
+    "message": "Aplicar automaticamente as mudanças de outros dispositivos aos espaços de trabalho abertos"
+  },
+  "syncLiveApplyHelp": {
+    "message": "Quando desligado, os espaços de trabalho abertos mostram “Atualização disponível” e aguardam você aplicar."
+  },
+  "updateAvailable": {
+    "message": "Atualização disponível"
+  },
+  "applyUpdate": {
+    "message": "Aplicar"
+  },
+  "syncAccount": {
+    "message": "Conectado como $EMAIL$",
+    "placeholders": {
+      "email": {
+        "content": "$1"
+      }
+    }
+  },
+  "syncLast": {
+    "message": "Última sincronização: $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "syncError": {
+    "message": "Problema na sincronização: $MESSAGE$",
+    "placeholders": {
+      "message": {
+        "content": "$1"
+      }
+    }
   }
 }

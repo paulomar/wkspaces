@@ -360,6 +360,18 @@
                 <span class="pill open" data-testid="pill-open">{t('statusOpen')}</span>
               {/if}
             </button>
+            {#if ws.updateAvailable && !readOnly}
+              <button
+                class="apply"
+                type="button"
+                title={t('updateAvailable')}
+                aria-label={`${t('updateAvailable')}: ${t('applyUpdate')}`}
+                onclick={() => run(() => api.call('sync.applyPending', { id: ws.id }))}
+                data-testid="apply-update"
+              >
+                {t('applyUpdate')}
+              </button>
+            {/if}
             {#if !readOnly}
               <button
                 class="more"
@@ -630,6 +642,18 @@
   .pill.open {
     background: var(--open-bg);
     color: var(--accent);
+  }
+  .apply {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    margin-right: 4px;
+    border-radius: 10px;
+    border: 1px solid var(--accent);
+    background: transparent;
+    color: var(--accent);
+    cursor: pointer;
+    flex-shrink: 0;
   }
   .more {
     visibility: hidden;

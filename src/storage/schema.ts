@@ -12,6 +12,7 @@ export const KEYS = {
 export const AUX_KEYS = {
   snapshots: 'ow.snapshots',
   sync: 'ow.sync',
+  syncConfig: 'ow.syncConfig',
 } as const;
 
 export const SESSION_KEYS = {
@@ -19,6 +20,7 @@ export const SESSION_KEYS = {
   tabIdMap: 'ow.tabIdMap',
   groupIdMap: 'ow.groupIdMap',
   importWatch: 'ow.importWatch',
+  syncToken: 'ow.syncToken',
 } as const;
 
 export interface Meta {

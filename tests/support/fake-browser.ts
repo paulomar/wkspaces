@@ -1,4 +1,6 @@
 import type {
+  AlarmsPort,
+  IdentityPort,
   BrowserEvents,
   BrowserPorts,
   BrowserTab,
@@ -87,7 +89,36 @@ export class FakeBrowser implements BrowserPorts {
     onLocalStorageChanged: (cb) => this.on('localStorageChanged', cb),
     onStartup: (cb) => this.on('startup', cb),
     onContextMenuClicked: (cb) => this.on('contextMenuClicked', cb),
+    onAlarm: (cb) => this.on('alarm', cb),
   };
+
+  /** Answers web auth flows: (url, interactive) -> redirect URL, or throws. */
+  authHandler: (url: string, interactive: boolean) => string = () => {
+    throw new Error('No auth handler');
+  };
+  readonly authRequests: { url: string; interactive: boolean }[] = [];
+  readonly identity: IdentityPort = {
+    redirectUrl: 'https://testextensionid.chromiumapp.org/',
+    launchWebAuthFlow: async (url, interactive) => {
+      this.authRequests.push({ url, interactive });
+      return this.authHandler(url, interactive);
+    },
+  };
+  readonly alarmsSet = new Map<string, number>();
+  readonly alarms: AlarmsPort = {
+    create: async (name, period) => {
+      this.alarmsSet.set(name, period);
+    },
+    clear: async (name) => {
+      this.alarmsSet.delete(name);
+    },
+  };
+  /** Network for providers; tests replace it (e.g. with the fake Drive). */
+  fetch: typeof fetch = () => Promise.reject(new Error('No network in tests'));
+
+  fireAlarm(name: string): void {
+    this.emit('alarm', name);
+  }
 
   // ---------- internals ----------
   private win(id: number): WindowRecord {

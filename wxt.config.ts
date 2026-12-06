@@ -12,7 +12,8 @@ export default defineConfig({
     default_locale: 'en',
     // Fixed public key: keeps the unpacked extension ID identical on every browser/machine.
     key: extensionKey.key,
-    permissions: ['tabs', 'tabGroups', 'storage', 'contextMenus'],
+    permissions: ['tabs', 'tabGroups', 'storage', 'contextMenus', 'identity', 'alarms'],
+    host_permissions: ['https://www.googleapis.com/*'],
     action: {
       default_title: '__MSG_extName__',
     },

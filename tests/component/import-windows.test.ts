@@ -205,7 +205,9 @@ describe('import entry points', () => {
     const user = userEvent.setup();
     render(Settings, { props: { api } });
     await user.click(screen.getByTestId('open-importer'));
-    expect(api.calls.filter((c) => c.name !== 'snapshot.list').at(-1)).toEqual({
+    expect(
+      api.calls.filter((c) => c.name !== 'snapshot.list' && c.name !== 'sync.status.get').at(-1),
+    ).toEqual({
       name: 'import.open',
       payload: { windowId: 7 },
     });

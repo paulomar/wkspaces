@@ -8,6 +8,7 @@ export function buildView(
   windowId: number,
   liveWindowIds: ReadonlySet<number>,
   status: LauncherView['status'] = 'ok',
+  pending: ReadonlySet<string> = new Set(),
 ): LauncherView {
   const openWindowByWs = new Map<string, number>();
   for (const [winId, wsId] of Object.entries(state.device.bindings)) {
@@ -30,6 +31,7 @@ export function buildView(
         color: ws.color,
         tabCount: ws.tabs.length,
         status: wsStatus,
+        updateAvailable: pending.has(ws.id) && openIn !== undefined,
       };
     }),
   };

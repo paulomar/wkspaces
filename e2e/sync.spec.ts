@@ -1,0 +1,116 @@
+import { randomUUID } from 'node:crypto';
+import type { Page } from '@playwright/test';
+import { expect, test, type WorldType as World } from './support/fixtures';
+
+async function workspace(world: World, name: string, pages: string[]) {
+  const windowId = await world.createWindow(pages.map((p) => world.url(p)));
+  await expect.poll(() => world.webUrlsOf(windowId)).toHaveLength(pages.length);
+  const launcher = await world.openLauncherTab(windowId);
+  await launcher.getByTestId('new-workspace').click();
+  await launcher.getByTestId('new-name').fill(name);
+  await launcher.getByTestId('new-name').press('Enter');
+  await expect
+    .poll(async () => (await world.workspaceByName(name))?.tabs.length)
+    .toBe(pages.length);
+  return { id: (await world.workspaceByName(name))!.id, windowId, launcher };
+}
+
+/** Opens the settings page and points sync at this test's fake Drive. */
+async function syncSettings(world: World, endpoint: string): Promise<Page> {
+  const options = await world.openExtensionPage('options.html', await world.firstWindowId());
+  await world.command(options, 'sync.config.set', { endpoint });
+  await expect(options.getByTestId('sync-connect')).toBeEnabled();
+  return options;
+}
+
+const names = async (world: World) =>
+  Object.values(await world.workspaces())
+    .map((w) => w.name)
+    .sort();
+
+test.describe('Google Drive sync (fake Drive)', () => {
+  test('two devices connect, merge and keep each other up to date', async ({
+    world: a,
+    newDevice,
+    baseURL,
+  }) => {
+    test.setTimeout(120_000);
+    const endpoint = `${baseURL}/drive-api/${randomUUID()}`;
+    await workspace(a, 'Shared', ['s1', 's2']);
+    const aOptions = await syncSettings(a, endpoint);
+    await aOptions.getByTestId('sync-connect').click();
+    await expect(aOptions.getByTestId('sync-account')).toHaveText(
+      'Connected as tester@example.com',
+    );
+    await expect(aOptions.getByTestId('sync-last')).toContainText('Last sync:');
+
+    const b = await newDevice();
+    await workspace(b, 'Laptop', ['l1']);
+    const bOptions = await syncSettings(b, endpoint);
+    await bOptions.getByTestId('sync-connect').click();
+    await expect(bOptions.getByTestId('sync-wizard')).toBeVisible();
+    await bOptions.getByTestId('sync-choice-merge').click();
+    await expect(bOptions.getByTestId('sync-account')).toBeVisible();
+    expect(await names(b)).toEqual(['Laptop', 'Shared']);
+    expect((await b.workspaceByName('Shared'))?.tabs.map((t) => t.url)).toEqual([
+      a.url('s1'),
+      a.url('s2'),
+    ]);
+
+    await aOptions.bringToFront();
+    await aOptions.getByTestId('sync-now').click();
+    await expect.poll(() => names(a)).toEqual(['Laptop', 'Shared']);
+
+    // A rename on B reaches A by itself (push after a short debounce, pull by the periodic check).
+    const laptop = (await b.workspaceByName('Laptop'))!;
+    await b.command(bOptions, 'workspace.rename', { id: laptop.id, name: 'Laptop 2' });
+    await expect
+      .poll(() => names(a), { timeout: 60_000, intervals: [1000] })
+      .toEqual(['Laptop 2', 'Shared']);
+  });
+
+  test('confirm-before-apply waits for Apply in the launcher', async ({
+    world: a,
+    newDevice,
+    baseURL,
+  }) => {
+    test.setTimeout(120_000);
+    const endpoint = `${baseURL}/drive-api/${randomUUID()}`;
+    const work = await workspace(a, 'Work', ['w1']);
+    const aOptions = await syncSettings(a, endpoint);
+    await aOptions.getByTestId('sync-connect').click();
+    await expect(aOptions.getByTestId('sync-account')).toBeVisible();
+
+    const b = await newDevice();
+    const bOptions = await syncSettings(b, endpoint);
+    await bOptions.getByTestId('sync-connect').click();
+    await expect(bOptions.getByTestId('sync-account')).toBeVisible();
+    await bOptions.getByTestId('sync-live-apply').uncheck();
+    await expect(bOptions.getByTestId('sync-live-apply')).not.toBeChecked();
+
+    // Open the workspace on B.
+    const bWindow = await b.createWindow([b.url('blank')]);
+    const bLauncher = await b.openLauncherTab(bWindow);
+    await bLauncher.getByTestId('open-workspace').first().click();
+    await expect.poll(async () => Object.values(await b.bindings())).toContain(work.id);
+    const bWorkWindow = Number(
+      Object.entries(await b.bindings()).find(([, id]) => id === work.id)![0],
+    );
+    await expect.poll(() => b.webUrlsOf(bWorkWindow)).toEqual([a.url('w1')]);
+
+    // A adds a tab; B syncs but keeps its window until Apply.
+    await a.createTab(work.windowId, a.url('w2'), false);
+    await expect.poll(async () => (await a.workspaces())[work.id]?.tabs.length).toBe(2);
+    await aOptions.bringToFront();
+    await aOptions.getByTestId('sync-now').click();
+    await bOptions.bringToFront();
+    await bOptions.getByTestId('sync-now').click();
+    const launcher = await b.openLauncherTab(bWorkWindow);
+    await expect(launcher.getByTestId('apply-update')).toBeVisible();
+    expect(await b.webUrlsOf(bWorkWindow)).toEqual([a.url('w1')]);
+
+    await launcher.getByTestId('apply-update').click();
+    await expect.poll(() => b.webUrlsOf(bWorkWindow)).toEqual([a.url('w1'), a.url('w2')]);
+    await expect(launcher.getByTestId('apply-update')).toHaveCount(0);
+  });
+});

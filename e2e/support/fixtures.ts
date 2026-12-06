@@ -307,24 +307,54 @@ async function launch(userDataDir: string, locale: string | undefined, restoreSe
   return { context, sw, extensionId: new URL(sw.url()).host };
 }
 
-export const test = base.extend<{ world: World }>({
+/** Starts a browser on a fresh profile; `dispose` closes it and deletes the profile. */
+async function startDevice(
+  baseURL: string,
+  locale: string | undefined,
+): Promise<{ world: World; dispose: () => Promise<void> }> {
+  const userDataDir = mkdtempSync(path.join(tmpdir(), 'ow-e2e-'));
+  seedProfile(userDataDir);
+  let current: BrowserContext | undefined;
+  const start = async (): Promise<World> => {
+    const restarting = Boolean(current);
+    if (current) await current.close();
+    const { context, sw, extensionId } = await launch(userDataDir, locale, restarting);
+    current = context;
+    return new World(context, sw, extensionId, baseURL, start);
+  };
+  const dispose = async () => {
+    await current?.close();
+    // The browser may release profile files shortly after exiting (Windows).
+    rmSync(userDataDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+  };
+  try {
+    return { world: await start(), dispose };
+  } catch (error) {
+    await dispose();
+    throw error;
+  }
+}
+
+export const test = base.extend<{ world: World; newDevice: () => Promise<World> }>({
   world: async ({ baseURL, locale }, use) => {
-    const userDataDir = mkdtempSync(path.join(tmpdir(), 'ow-e2e-'));
-    seedProfile(userDataDir);
-    let current: BrowserContext | undefined;
-    const start = async (): Promise<World> => {
-      const restarting = Boolean(current);
-      if (current) await current.close();
-      const { context, sw, extensionId } = await launch(userDataDir, locale, restarting);
-      current = context;
-      return new World(context, sw, extensionId, baseURL as string, start);
-    };
+    const device = await startDevice(baseURL as string, locale);
     try {
-      await use(await start());
+      await use(device.world);
     } finally {
-      await current?.close();
-      // The browser may release profile files shortly after exiting (Windows).
-      rmSync(userDataDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+      await device.dispose();
+    }
+  },
+  /** Another browser profile ("device") for multi-device scenarios. */
+  newDevice: async ({ baseURL, locale }, use) => {
+    const devices: { dispose: () => Promise<void> }[] = [];
+    try {
+      await use(async () => {
+        const device = await startDevice(baseURL as string, locale);
+        devices.push(device);
+        return device.world;
+      });
+    } finally {
+      for (const device of devices) await device.dispose();
     }
   },
 });

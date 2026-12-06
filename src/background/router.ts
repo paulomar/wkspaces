@@ -7,6 +7,8 @@ import { fromSyncDoc, toSyncDoc } from '../domain/sync/document';
 import { mergeDocs } from '../domain/sync/merge';
 import { exportFileName, exportWorkspaces, parseExport } from '../domain/sync/portable';
 import type { ImportService } from './import-service';
+import type { SyncController } from './sync-controller';
+import { AuthRequiredError } from '../sync/google/auth';
 import type { SnapshotStore } from './snapshot-store';
 import type { StateApplier } from './state-applier';
 import type { Clock } from '../shared/env';
@@ -25,6 +27,7 @@ export interface RouterDeps {
   importer: ImportService;
   snapshots: SnapshotStore;
   applier: StateApplier;
+  sync: SyncController;
 }
 
 type Handlers = {
@@ -40,6 +43,7 @@ export function createHandlers({
   importer,
   snapshots,
   applier,
+  sync,
 }: RouterDeps): Handlers {
   const requireClosed = async (id: string): Promise<void> => {
     if (await binder.isOpen(id)) {
@@ -59,8 +63,12 @@ export function createHandlers({
     'view.get': async ({ windowId }) => {
       const status = await repo.init();
       if (status === 'ok') await binder.purgeStaleBindings();
-      const [state, live] = await Promise.all([repo.read(), binder.liveWindowIds()]);
-      return buildView(state, windowId, live, status);
+      const [state, live, syncStatus] = await Promise.all([
+        repo.read(),
+        binder.liveWindowIds(),
+        sync.status(),
+      ]);
+      return buildView(state, windowId, live, status, new Set(syncStatus.pending));
     },
     'workspace.create': async ({ name, windowId }) => ({
       id: await binder.createFromWindow(name, windowId),
@@ -152,6 +160,29 @@ export function createHandlers({
       await importer.openPage(windowId);
       return null;
     },
+    'sync.status.get': () => sync.status(),
+    'sync.config.set': (input) => sync.configure(input),
+    'sync.connect': () => sync.connect(),
+    'sync.connect.complete': async ({ mode }) => {
+      await sync.completeConnect(mode);
+      return null;
+    },
+    'sync.now': async () => {
+      await sync.syncNow();
+      return null;
+    },
+    'sync.disconnect': async () => {
+      await sync.disconnect();
+      return null;
+    },
+    'sync.reauthorize': async () => {
+      await sync.reauthorize();
+      return null;
+    },
+    'sync.applyPending': async ({ id }) => {
+      await sync.applyPending(id);
+      return null;
+    },
     'snapshot.list': () => snapshots.list(),
     'snapshot.create': async () => {
       const info = await snapshots.add('manual', (await repo.read()).workspaces);
@@ -196,6 +227,7 @@ export function createHandlers({
 function toError(error: unknown): { code: string; message: string } {
   if (error instanceof DomainError) return { code: error.code, message: error.message };
   if (error instanceof ReadOnlyError) return { code: 'read-only', message: error.message };
+  if (error instanceof AuthRequiredError) return { code: 'auth-required', message: error.message };
   return { code: 'internal', message: error instanceof Error ? error.message : String(error) };
 }
 

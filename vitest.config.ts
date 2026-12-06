@@ -5,7 +5,13 @@ export default defineConfig({
   test: {
     coverage: {
       provider: 'v8',
-      include: ['src/domain/**', 'src/storage/**', 'src/background/**', 'src/shared/**'],
+      include: [
+        'src/domain/**',
+        'src/storage/**',
+        'src/background/**',
+        'src/shared/**',
+        'src/sync/**',
+      ],
       reporter: ['text-summary', 'text', 'html', 'json-summary'],
       thresholds: { lines: 85, branches: 85, functions: 85, statements: 85 },
     },

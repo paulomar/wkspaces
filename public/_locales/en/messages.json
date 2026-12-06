@@ -317,5 +317,98 @@
         "content": "$1"
       }
     }
+  },
+  "syncTitle": {
+    "message": "Sync"
+  },
+  "syncIntro": {
+    "message": "Keep your workspaces in a folder of your Google Drive and use them in Chrome, Edge and Brave on any computer."
+  },
+  "syncNeedsClientId": {
+    "message": "Google sign-in needs an OAuth client ID from your Google Cloud project. See docs/SETUP.md."
+  },
+  "syncClientId": {
+    "message": "OAuth client ID"
+  },
+  "save": {
+    "message": "Save"
+  },
+  "syncConnect": {
+    "message": "Connect Google Drive"
+  },
+  "syncChoiceTitle": {
+    "message": "Your Drive already has workspaces"
+  },
+  "syncChoiceIntro": {
+    "message": "This browser has workspaces too. How should they be combined?"
+  },
+  "syncChoiceMerge": {
+    "message": "Merge both (recommended)"
+  },
+  "syncChoiceMergeHelp": {
+    "message": "Keeps every workspace from both sides."
+  },
+  "syncChoiceRemote": {
+    "message": "Keep the Drive data"
+  },
+  "syncChoiceRemoteHelp": {
+    "message": "Replaces this browser's workspaces (a backup is taken first)."
+  },
+  "syncChoiceLocal": {
+    "message": "Keep this browser's data"
+  },
+  "syncChoiceLocalHelp": {
+    "message": "Replaces the workspaces stored in Drive."
+  },
+  "syncNow": {
+    "message": "Sync now"
+  },
+  "syncDisconnect": {
+    "message": "Disconnect"
+  },
+  "syncNever": {
+    "message": "Not synced yet"
+  },
+  "syncAuthRequired": {
+    "message": "Your Google session expired."
+  },
+  "syncSignInAgain": {
+    "message": "Sign in again"
+  },
+  "syncLiveApply": {
+    "message": "Apply changes from other devices to open workspaces automatically"
+  },
+  "syncLiveApplyHelp": {
+    "message": "When off, open workspaces show “Update available” and wait for you to apply."
+  },
+  "updateAvailable": {
+    "message": "Update available"
+  },
+  "applyUpdate": {
+    "message": "Apply"
+  },
+  "syncAccount": {
+    "message": "Connected as $EMAIL$",
+    "placeholders": {
+      "email": {
+        "content": "$1"
+      }
+    }
+  },
+  "syncLast": {
+    "message": "Last sync: $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "syncError": {
+    "message": "Sync problem: $MESSAGE$",
+    "placeholders": {
+      "message": {
+        "content": "$1"
+      }
+    }
   }
 }

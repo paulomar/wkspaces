@@ -9,6 +9,8 @@ export interface WorkspaceView {
   color: string;
   tabCount: number;
   status: WorkspaceStatus;
+  /** Remote changes wait for confirmation (confirm-before-apply mode). */
+  updateAvailable: boolean;
 }
 
 export interface LauncherView {
@@ -69,6 +71,24 @@ export interface SnapshotInfo {
   workspaceCount: number;
 }
 
+export type FirstSyncMode = 'merge' | 'replace-local' | 'upload-local';
+
+export interface SyncStatus {
+  /** A client ID is available (from the build or settings). */
+  clientIdAvailable: boolean;
+  /** Client ID entered in settings (the build's own is not exposed). */
+  clientId: string | null;
+  connected: boolean;
+  /** Signed in, waiting for the first-connect choice. */
+  awaitingChoice: boolean;
+  account: { email: string; name: string } | null;
+  lastSyncAt: number | null;
+  lastError: string | null;
+  authRequired: boolean;
+  liveApply: boolean;
+  pending: string[];
+}
+
 /** Request/response contract of every command handled by the service worker. */
 export interface CommandMap {
   'view.get': { req: { windowId: number }; res: LauncherView };
@@ -108,6 +128,17 @@ export interface CommandMap {
     req: { json: string; mode: 'merge' | 'replace' };
     res: { changed: boolean; workspaceCount: number };
   };
+  'sync.status.get': { req: Record<string, never>; res: SyncStatus };
+  'sync.config.set': {
+    req: { clientId?: string | null; endpoint?: string | null; liveApply?: boolean };
+    res: SyncStatus;
+  };
+  'sync.connect': { req: Record<string, never>; res: { needsChoice: boolean } };
+  'sync.connect.complete': { req: { mode: FirstSyncMode }; res: null };
+  'sync.now': { req: Record<string, never>; res: null };
+  'sync.disconnect': { req: Record<string, never>; res: null };
+  'sync.reauthorize': { req: Record<string, never>; res: null };
+  'sync.applyPending': { req: { id: string }; res: null };
 }
 
 export type CommandName = keyof CommandMap;

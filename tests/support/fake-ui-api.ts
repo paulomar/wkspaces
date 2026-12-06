@@ -6,6 +6,7 @@ import type {
   ImportCandidate,
   ImportView,
   SnapshotInfo,
+  SyncStatus,
   LauncherView,
   WorkspaceView,
 } from '../../src/shared/messages';
@@ -46,7 +47,7 @@ export function candidate(windowId: number, extra: Partial<ImportCandidate> = {}
 export function workspace(
   partial: Partial<WorkspaceView> & { id: string; name: string },
 ): WorkspaceView {
-  return { color: '#0078D4', tabCount: 2, status: 'closed', ...partial };
+  return { color: '#0078D4', tabCount: 2, status: 'closed', updateAvailable: false, ...partial };
 }
 
 /** In-memory UiApi that records calls and lets tests mutate the view. */
@@ -64,6 +65,19 @@ export function createFakeUiApi(initial: WorkspaceView[] = []) {
   const importView: ImportView = { watching: null, candidates: [] };
   const snapshots: SnapshotInfo[] = [];
   const data = { workspaceCount: 2, changed: true };
+  const sync: SyncStatus & { needsChoice: boolean } = {
+    clientIdAvailable: false,
+    clientId: null,
+    connected: false,
+    awaitingChoice: false,
+    account: null,
+    lastSyncAt: null,
+    lastError: null,
+    authRequired: false,
+    liveApply: true,
+    pending: [],
+    needsChoice: false,
+  };
 
   const api: UiApi & {
     view: LauncherView;
@@ -73,6 +87,7 @@ export function createFakeUiApi(initial: WorkspaceView[] = []) {
     importView: ImportView;
     snapshots: SnapshotInfo[];
     data: typeof data;
+    sync: typeof sync;
     notify(): void;
   } = {
     view,
@@ -82,6 +97,7 @@ export function createFakeUiApi(initial: WorkspaceView[] = []) {
     importView,
     snapshots,
     data,
+    sync,
     notify: () => listeners.forEach((l) => l()),
     currentWindowId: vi.fn(async () => 7),
     currentTabId: vi.fn(async () => 70),
@@ -103,7 +119,8 @@ export function createFakeUiApi(initial: WorkspaceView[] = []) {
         name !== 'workspace.tabs.get' &&
         name !== 'import.view.get' &&
         name !== 'snapshot.list' &&
-        name !== 'data.export'
+        name !== 'data.export' &&
+        name !== 'sync.status.get'
       ) {
         queueMicrotask(() => api.notify());
       }
@@ -205,6 +222,52 @@ export function createFakeUiApi(initial: WorkspaceView[] = []) {
         };
       case 'data.import':
         return { ...data };
+      case 'sync.status.get': {
+        const { needsChoice: _ignored, ...status } = sync;
+        return structuredClone(status);
+      }
+      case 'sync.config.set': {
+        const input = payload as { clientId?: string | null; liveApply?: boolean };
+        if (input.clientId !== undefined) {
+          sync.clientId = input.clientId || null;
+          sync.clientIdAvailable = Boolean(input.clientId);
+        }
+        if (input.liveApply !== undefined) sync.liveApply = input.liveApply;
+        return structuredClone(sync);
+      }
+      case 'sync.connect':
+        sync.account = { email: 'me@example.com', name: 'Me' };
+        if (sync.needsChoice) sync.awaitingChoice = true;
+        else Object.assign(sync, { connected: true, lastSyncAt: Date.UTC(2026, 11, 6) });
+        return { needsChoice: sync.needsChoice };
+      case 'sync.connect.complete':
+        Object.assign(sync, {
+          awaitingChoice: false,
+          connected: true,
+          lastSyncAt: Date.UTC(2026, 11, 6),
+        });
+        return null;
+      case 'sync.now':
+      case 'sync.reauthorize':
+        Object.assign(sync, {
+          lastSyncAt: Date.UTC(2026, 11, 7),
+          lastError: null,
+          authRequired: false,
+        });
+        return null;
+      case 'sync.disconnect':
+        Object.assign(sync, {
+          connected: false,
+          awaitingChoice: false,
+          account: null,
+          lastSyncAt: null,
+        });
+        return null;
+      case 'sync.applyPending': {
+        const ws = find(payload.id);
+        if (ws) ws.updateAvailable = false;
+        return null;
+      }
       case 'settings.update':
         view.settings = { ...view.settings, ...(payload as object) };
         return view.settings;

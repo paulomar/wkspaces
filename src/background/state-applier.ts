@@ -20,7 +20,7 @@ export class StateApplier {
    * bound windows are flushed, then paused until their windows reflect the result.
    */
   async apply(
-    transform: (current: WorkspaceMap) => WorkspaceMap,
+    transform: (current: WorkspaceMap, open: ReadonlySet<string>) => WorkspaceMap,
     reason: SnapshotReason,
   ): Promise<{ changed: boolean }> {
     const { repo, binder, snapshots } = this.deps;
@@ -33,7 +33,7 @@ export class StateApplier {
       let after: WorkspaceMap = {};
       await repo.mutate((s) => {
         before = s.workspaces;
-        after = transform(s.workspaces);
+        after = transform(s.workspaces, new Set(open.keys()));
         if (sameWorkspaces(before, after)) return s;
         const bindings = Object.fromEntries(
           Object.entries(s.device.bindings).filter(([, id]) => after[id]),

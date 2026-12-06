@@ -289,3 +289,90 @@ describe('live apply of remote changes', () => {
     expect(b.browser.hasWindow(bWindow)).toBe(true);
   });
 });
+
+describe('deferred apply of remote changes', () => {
+  async function openOn(h: Harness, id: string): Promise<number> {
+    const other = h.browser.createWindow(['https://other.test/']);
+    await h.idle();
+    await h.call('workspace.open', { id, windowId: other.id, fromLauncherTab: false });
+    return Number(
+      Object.keys(h.stored().device.bindings).find((w) => h.stored().device.bindings[w] === id),
+    );
+  }
+
+  it('keeps open windows unchanged until the update is applied', async () => {
+    const provider = new MemoryProvider();
+    const a = await device(provider);
+    const b = await device(provider);
+    const work = await workspaceIn(a, 'Work', ['https://1.test/', 'https://2.test/']);
+    const notes = await workspaceIn(a, 'Notes', ['https://n.test/']);
+    await a.idle();
+    await b.app.sync.sync();
+    const bWork = await openOn(b, work.id);
+    b.app.sync.setDeferOpen(true);
+
+    a.browser.createTab({ windowId: work.windowId, url: 'https://3.test/' });
+    a.browser.createTab({ windowId: notes.windowId, url: 'https://n2.test/' });
+    await a.idle();
+    await a.call('workspace.rename', { id: work.id, name: 'Work 2' });
+    await a.app.sync.sync();
+    const remote = structuredClone(provider.doc);
+
+    expect(await b.app.sync.sync()).toMatchObject({ status: 'ok', pushed: false });
+    await b.idle();
+    expect(webUrls(b, bWork)).toEqual(['https://1.test/', 'https://2.test/']);
+    expect(b.stored().workspaces[work.id]!.name).toBe('Work 2');
+    expect(b.stored().workspaces[notes.id]!.tabs.map((t) => t.url)).toEqual([
+      'https://n.test/',
+      'https://n2.test/',
+    ]);
+    expect((await b.app.sync.readState()).pending).toEqual([work.id]);
+    expect(provider.doc).toEqual(remote);
+
+    // Later syncs neither revert the remote change nor write.
+    const writes = provider.writes;
+    await b.app.sync.sync();
+    expect(provider.writes).toBe(writes);
+    expect(provider.doc).toEqual(remote);
+
+    await b.app.sync.applyPending(work.id);
+    await b.idle();
+    expect(webUrls(b, bWork)).toEqual(['https://1.test/', 'https://2.test/', 'https://3.test/']);
+    expect((await b.app.sync.readState()).pending).toEqual([]);
+    expect(provider.writes).toBe(writes);
+  });
+
+  it('merges local edits made while an update is pending', async () => {
+    const provider = new MemoryProvider();
+    const a = await device(provider);
+    const b = await device(provider);
+    const work = await workspaceIn(a, 'Work', ['https://1.test/']);
+    await a.idle();
+    await b.app.sync.sync();
+    const bWork = await openOn(b, work.id);
+    b.app.sync.setDeferOpen(true);
+
+    a.browser.createTab({ windowId: work.windowId, url: 'https://from-a.test/' });
+    await a.idle();
+    await a.app.sync.sync();
+    await b.app.sync.sync();
+    b.browser.createTab({ windowId: bWork, url: 'https://from-b.test/' });
+    await b.idle();
+    await b.app.sync.sync();
+    const urls = provider.doc!.workspaces[work.id]!.tabs.map((t) => t.url).sort();
+    expect(urls).toEqual(['https://1.test/', 'https://from-a.test/', 'https://from-b.test/']);
+    expect((await b.app.sync.readState()).pending).toEqual([work.id]);
+
+    // Closing the window applies the pending update on the next sync.
+    b.browser.closeWindow(bWork);
+    await b.idle();
+    await b.app.sync.sync();
+    expect(
+      b
+        .stored()
+        .workspaces[work.id]!.tabs.map((t) => t.url)
+        .sort(),
+    ).toEqual(urls);
+    expect((await b.app.sync.readState()).pending).toEqual([]);
+  });
+});

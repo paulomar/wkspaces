@@ -4,7 +4,9 @@ import { createChromePorts } from '../ports/chrome-adapter';
 export default defineBackground({
   type: 'module',
   main() {
-    const app = createBackground(createChromePorts());
+    const app = createBackground(createChromePorts(), {
+      googleClientId: (import.meta.env.WXT_GOOGLE_CLIENT_ID as string | undefined) || null,
+    });
 
     chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       if (!app.isCommandMessage(message)) return false;

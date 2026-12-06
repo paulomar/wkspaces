@@ -1,5 +1,7 @@
 import type {
+  AlarmsPort,
   BrowserEvents,
+  IdentityPort,
   ContextMenusPort,
   TabGroupsPort,
   BrowserPorts,
@@ -144,10 +146,29 @@ const events: BrowserEvents = {
       if (area === 'local') cb(Object.keys(changes));
     }),
   onStartup: (cb) => chrome.runtime.onStartup.addListener(cb),
+  onAlarm: (cb) => chrome.alarms.onAlarm.addListener((alarm) => cb(alarm.name)),
   onContextMenuClicked: (cb) =>
     chrome.contextMenus.onClicked.addListener((info, tab) =>
       cb({ menuItemId: String(info.menuItemId) }, tab ? toTab(tab) : undefined),
     ),
+};
+
+const identity: IdentityPort = {
+  get redirectUrl() {
+    return chrome.identity.getRedirectURL();
+  },
+  launchWebAuthFlow: async (url, interactive) => {
+    const result = await chrome.identity.launchWebAuthFlow({ url, interactive });
+    if (!result) throw new Error('Authorization was cancelled');
+    return result;
+  },
+};
+
+const alarms: AlarmsPort = {
+  create: (name, periodInMinutes) => chrome.alarms.create(name, { periodInMinutes }),
+  clear: async (name) => {
+    await chrome.alarms.clear(name);
+  },
 };
 
 export function createChromePorts(): BrowserPorts {
@@ -158,6 +179,9 @@ export function createChromePorts(): BrowserPorts {
     windows,
     tabGroups,
     contextMenus,
+    identity,
+    alarms,
+    fetch: (input, init) => fetch(input, init),
     events,
     launcherUrl: chrome.runtime.getURL('/launcher.html'),
     extensionOrigin: chrome.runtime.getURL('/'),
