@@ -141,5 +141,102 @@
   },
   "noTabs": {
     "message": "This workspace has no tabs."
+  },
+  "importButton": {
+    "message": "Import"
+  },
+  "importTitle": {
+    "message": "Import windows"
+  },
+  "importIntro": {
+    "message": "Turn open windows into workspaces: pick windows, adjust names and import."
+  },
+  "importGuideTitle": {
+    "message": "Import one window at a time"
+  },
+  "importGuideGeneric": {
+    "message": "Start watching, then open the windows you want to import. Each new window appears below when its tabs finish loading."
+  },
+  "importGuideEdge": {
+    "message": "Start watching, then open an Edge workspace (Workspaces button at the top-left of an Edge window). It appears below when its tabs finish loading: import it and repeat with the next one."
+  },
+  "startWatching": {
+    "message": "Start watching"
+  },
+  "stopWatching": {
+    "message": "Stop watching"
+  },
+  "watchingStatus": {
+    "message": "Watching for new windows…"
+  },
+  "newWindows": {
+    "message": "New windows"
+  },
+  "openWindows": {
+    "message": "Open windows"
+  },
+  "noCandidates": {
+    "message": "No other windows to import."
+  },
+  "noNewWindows": {
+    "message": "Open a window or an Edge workspace now."
+  },
+  "loadingTabs": {
+    "message": "Loading tabs…"
+  },
+  "thisWindow": {
+    "message": "This window"
+  },
+  "notImportable": {
+    "message": "No web pages to import"
+  },
+  "workspaceName": {
+    "message": "Workspace name"
+  },
+  "workspaceColor": {
+    "message": "Workspace color"
+  },
+  "closeAfterImport": {
+    "message": "Close window after import"
+  },
+  "moreTabs": {
+    "message": "+$COUNT$ more",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "similarTo": {
+    "message": "Looks like \"$NAME$\".",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "updateExisting": {
+    "message": "Update \"$NAME$\" instead of creating a new workspace",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "importSelected": {
+    "message": "Import selected ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "importedAs": {
+    "message": "Imported \"$NAME$\".",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
   }
 }

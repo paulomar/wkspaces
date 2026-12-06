@@ -12,6 +12,7 @@ export const SESSION_KEYS = {
   lastActiveTab: 'ow.lastActiveTab',
   tabIdMap: 'ow.tabIdMap',
   groupIdMap: 'ow.groupIdMap',
+  importWatch: 'ow.importWatch',
 } as const;
 
 export interface Meta {

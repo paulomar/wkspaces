@@ -182,6 +182,11 @@
     if (close) closeMenu();
   }
 
+  async function openImporter(): Promise<void> {
+    await run(() => api.call('import.open', { windowId }));
+    if (mode === 'popup') onClose();
+  }
+
   function openTabEditor(): void {
     if (!menuFor) return;
     tabsFor = menuFor.id;
@@ -237,6 +242,15 @@
     <h1>{t('launcherTitle')}</h1>
     <div class="header-actions">
       {#if !readOnly}
+        <button
+          class="ghost"
+          type="button"
+          title={t('importTitle')}
+          onclick={openImporter}
+          data-testid="import-windows"
+        >
+          {t('importButton')}
+        </button>
         <button
           class="primary"
           type="button"

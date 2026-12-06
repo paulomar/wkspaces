@@ -4,6 +4,7 @@ import { isCommandMessage, type CommandMessage, type CommandResponse } from '../
 import { Repository } from '../storage/repository';
 import { KEYS } from '../storage/schema';
 import { ContextMenuManager } from './context-menus';
+import { ImportService } from './import-service';
 import { LauncherTabManager } from './launcher-tabs';
 import { createHandlers, dispatch } from './router';
 import { SessionRestorer } from './session-restorer';
@@ -14,6 +15,7 @@ export interface BackgroundOptions {
   ids?: IdGenerator;
   captureDelayMs?: number;
   heuristicDelayMs?: number;
+  importSettleMs?: number;
 }
 
 /** Composition root of the service worker: builds services and wires browser events. */
@@ -38,7 +40,14 @@ export function createBackground(ports: BrowserPorts, options: BackgroundOptions
     heuristicDelayMs: options.heuristicDelayMs,
   });
   const menus = new ContextMenuManager({ repo, ports, binder });
-  const handlers = createHandlers({ repo, binder, launcher, clock, ports });
+  const importer = new ImportService({
+    repo,
+    ports,
+    binder,
+    clock,
+    settleMs: options.importSettleMs,
+  });
+  const handlers = createHandlers({ repo, binder, launcher, clock, ports, importer });
 
   // Event handlers run detached from the browser event; track them so tests can await quiescence.
   const inflight = new Set<Promise<unknown>>();
@@ -52,11 +61,16 @@ export function createBackground(ports: BrowserPorts, options: BackgroundOptions
   events.onWindowCreated((win) => {
     if (win.type !== 'normal') return;
     safe(() => launcher.ensure(win.id));
+    safe(() => importer.onWindowCreated(win));
     restorer.onWindowCreated();
   });
-  events.onWindowRemoved((windowId) => safe(() => binder.onWindowRemoved(windowId)));
+  events.onWindowRemoved((windowId) => {
+    safe(() => binder.onWindowRemoved(windowId));
+    safe(() => importer.onWindowRemoved(windowId));
+  });
   events.onTabCreated((tab) => {
     binder.scheduleCapture(tab.windowId);
+    safe(() => importer.onTabActivity(tab.windowId));
     if (launcher.isLauncherTab(tab)) {
       // A restored launcher tab may carry a workspace marker, and may duplicate ours.
       safe(async () => {
@@ -66,6 +80,9 @@ export function createBackground(ports: BrowserPorts, options: BackgroundOptions
     }
   });
   events.onTabUpdated((_id, change, tab) => {
+    if (change.url !== undefined || change.status !== undefined) {
+      safe(() => importer.onTabActivity(tab.windowId));
+    }
     if (change.url?.startsWith(ports.launcherUrl)) {
       safe(async () => {
         await restorer.rebindByMarkers([tab.windowId]);
@@ -85,9 +102,14 @@ export function createBackground(ports: BrowserPorts, options: BackgroundOptions
   events.onTabRemoved((tabId, info) => {
     safe(() => binder.onTabRemoved(tabId, info));
     safe(() => launcher.onTabRemoved(tabId, info));
+    if (!info.isWindowClosing) safe(() => importer.onTabRemoved(tabId, info.windowId));
+    else safe(() => importer.onTabRemoved(tabId, -1));
   });
   events.onTabMoved((_id, info) => binder.scheduleCapture(info.windowId));
-  events.onTabAttached((_id, info) => binder.scheduleCapture(info.newWindowId));
+  events.onTabAttached((_id, info) => {
+    binder.scheduleCapture(info.newWindowId);
+    safe(() => importer.onTabActivity(info.newWindowId));
+  });
   events.onTabDetached((_id, info) => binder.scheduleCapture(info.oldWindowId));
   events.onTabActivated((info) => safe(() => launcher.onTabActivated(info)));
   events.onTabGroupChanged((group) => binder.scheduleCapture(group.windowId));
@@ -99,7 +121,7 @@ export function createBackground(ports: BrowserPorts, options: BackgroundOptions
   events.onStartup(() => restorer.onStartup());
   events.onContextMenuClicked((info, tab) => safe(() => menus.onClicked(info.menuItemId, tab)));
 
-  const debounced = [binder, launcher, restorer, menus];
+  const debounced = [binder, launcher, restorer, menus, importer];
 
   return {
     repo,
@@ -107,17 +129,21 @@ export function createBackground(ports: BrowserPorts, options: BackgroundOptions
     launcher,
     restorer,
     menus,
+    importer,
     handle: (message: CommandMessage): Promise<CommandResponse> => dispatch(handlers, message),
     isCommandMessage,
-    /** Resolves once all event-driven work (handlers and debounced tasks) has settled. */
-    async idle(): Promise<void> {
+    /**
+     * Resolves once all event-driven work has settled: in-flight handlers and, unless
+     * `flushDebounced` is false, debounced tasks (run immediately).
+     */
+    async idle(flushDebounced = true): Promise<void> {
       for (let round = 0; round < 200; round++) {
         await new Promise((resolve) => setTimeout(resolve, 0));
         if (inflight.size > 0) {
           await Promise.allSettled([...inflight]);
           continue;
         }
-        const busy = debounced.filter((d) => d.hasPendingWork());
+        const busy = flushDebounced ? debounced.filter((d) => d.hasPendingWork()) : [];
         if (busy.length > 0) {
           await Promise.all(busy.map((d) => d.flush()));
           continue;

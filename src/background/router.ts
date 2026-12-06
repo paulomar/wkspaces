@@ -3,6 +3,7 @@ import { canMoveSessionTab, moveSessionTab, removeSessionTab } from '../domain/t
 import { isSyncableUrl } from '../domain/url';
 import { editSession, recolorWorkspace, renameWorkspace } from '../domain/workspaces';
 import type { BrowserPorts } from '../ports/browser';
+import type { ImportService } from './import-service';
 import type { Clock } from '../shared/env';
 import type { CommandMap, CommandMessage, CommandName, CommandResponse } from '../shared/messages';
 import { ReadOnlyError, type Repository } from '../storage/repository';
@@ -16,13 +17,21 @@ export interface RouterDeps {
   launcher: LauncherTabManager;
   clock: Clock;
   ports: BrowserPorts;
+  importer: ImportService;
 }
 
 type Handlers = {
   [K in CommandName]: (payload: CommandMap[K]['req']) => Promise<CommandMap[K]['res']>;
 };
 
-export function createHandlers({ repo, binder, launcher, clock, ports }: RouterDeps): Handlers {
+export function createHandlers({
+  repo,
+  binder,
+  launcher,
+  clock,
+  ports,
+  importer,
+}: RouterDeps): Handlers {
   const requireClosed = async (id: string): Promise<void> => {
     if (await binder.isOpen(id)) {
       throw new DomainError('workspace-open', 'Close the workspace before editing its saved tabs');
@@ -114,6 +123,24 @@ export function createHandlers({ repo, binder, launcher, clock, ports }: RouterD
     },
     'tab.moveToWorkspace': async ({ tabId, workspaceId }) => {
       await binder.moveTabToWorkspace(tabId, workspaceId);
+      return null;
+    },
+    'import.view.get': ({ windowId }) => importer.view(windowId),
+    'import.window': async (input) => ({ id: await importer.importWindow(input) }),
+    'import.update': async (input) => {
+      await importer.updateFromWindow(input);
+      return null;
+    },
+    'import.watch.start': async ({ ownerTabId }) => {
+      await importer.startWatch(ownerTabId);
+      return null;
+    },
+    'import.watch.stop': async () => {
+      await importer.stopWatch();
+      return null;
+    },
+    'import.open': async ({ windowId }) => {
+      await importer.openPage(windowId);
       return null;
     },
     'settings.update': async (patch) => {

@@ -17,14 +17,15 @@ you across browsers and machines through cloud sync (Google Drive first).
 
 ## Feature set (current)
 
-| Area           | Behavior                                                                                                                                                      |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Launcher       | Pinned launcher tab in every normal window (can be disabled in settings) and toolbar popup (`Alt+W`). Filter, keyboard navigation, `Current` / `Open` status. |
-| Workspaces     | Create from the current window (captures its tabs), rename, recolor (12 presets + custom), delete with confirmation (window stays open).                      |
-| Window binding | Open/focus, automatic capture of tab changes in bound windows, workspace keeps its tabs when its window closes. Close & save from the launcher menu.          |
-| Session        | Pinned tabs and tab groups (title, color, collapsed) are saved and restored. Windows restored by the browser after a restart are rebound to their workspaces. |
-| Tabs           | "Move tab to workspace" page context menu. "Edit tabs" view: inspect any workspace; for closed ones remove, reorder or open single tabs.                      |
-| Localization   | English (default) and Portuguese (Brazil).                                                                                                                    |
+| Area           | Behavior                                                                                                                                                                                                               |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Launcher       | Pinned launcher tab in every normal window (can be disabled in settings) and toolbar popup (`Alt+W`). Filter, keyboard navigation, `Current` / `Open` status.                                                          |
+| Workspaces     | Create from the current window (captures its tabs), rename, recolor (12 presets + custom), delete with confirmation (window stays open).                                                                               |
+| Window binding | Open/focus, automatic capture of tab changes in bound windows, workspace keeps its tabs when its window closes. Close & save from the launcher menu.                                                                   |
+| Session        | Pinned tabs and tab groups (title, color, collapsed) are saved and restored. Windows restored by the browser after a restart are rebound to their workspaces.                                                          |
+| Tabs           | "Move tab to workspace" page context menu. "Edit tabs" view: inspect any workspace; for closed ones remove, reorder or open single tabs.                                                                               |
+| Import         | "Import windows" page (launcher / settings): import any open, unbound windows with suggested names, or update a similar closed workspace; guided capture watches for new windows (e.g. Edge workspaces) one at a time. |
+| Localization   | English (default) and Portuguese (Brazil).                                                                                                                                                                             |
 
 ## Roadmap to v1.0.0
 
@@ -32,25 +33,29 @@ you across browsers and machines through cloud sync (Google Drive first).
 | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | `bootstrap-extension-foundation` (v0.1.0) | Foundation and POC parity.                                                                                                          |
 | `workspace-session-fidelity` (v0.2.0)     | Pinned tabs and tab groups, rebinding after browser restart, "Move tab to workspace", edit tabs of closed workspaces, close & save. |
-| `import-open-windows`                     | Guided, selective import of open windows (e.g. Edge workspaces).                                                                    |
+| `import-open-windows` (v0.3.0)            | Guided, selective import of open windows (e.g. Edge workspaces).                                                                    |
 | `sync-engine-core`                        | Per-tab three-way merge, tombstones, snapshots, JSON export/import.                                                                 |
 | `google-drive-sync`                       | Google Drive provider, first-connect wizard, live apply.                                                                            |
 | `release-v1`                              | Hardening and v1.0.0.                                                                                                               |
 
 ## Decisions log
 
-| Date       | Decision                                                                                                                                                       | Rationale                                                                |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| 2026-12-06 | Rewrite from scratch; the POC (docs/POC) is UX reference only.                                                                                                 | POC lacked types/tests and had data-loss and XSS defects.                |
-| 2026-12-06 | Keep the dual launcher: left-pinned tab + toolbar popup.                                                                                                       | Validated by the POC; user preference.                                   |
-| 2026-12-06 | Edge import works from open windows (no access to Edge's workspace store).                                                                                     | Edge exposes no API; its local cache is empty, data lives in OneDrive.   |
-| 2026-12-06 | Sync: Google Drive visible folder (`drive.file`), per-tab 3-way merge, remote changes applied live by default (banner mode optional), no encryption in v1.     | Confirmed with the product owner.                                        |
-| 2026-12-06 | v1 is distributed unpacked with a fixed manifest key (stable ID `bblpicoebkcelbigkaebbggeonbpogan`).                                                           | Same ID on every browser - required by the OAuth redirect URI.           |
-| 2026-12-06 | Firefox out of scope for v1.                                                                                                                                   | Focus on Chromium browsers.                                              |
-| 2026-12-06 | Rebind restored windows via a `#ws=<id>` marker in the launcher tab URL; fallback: URL similarity >= 80%, unique best match, only right after browser startup. | Window IDs change on restart; the browser restores the launcher tab URL. |
-| 2026-12-06 | Only closed workspaces can be edited in the "Edit tabs" view.                                                                                                  | The open window is the source of truth for an open workspace.            |
+| Date       | Decision                                                                                                                                                                  | Rationale                                                                |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| 2026-12-06 | Rewrite from scratch; the POC (docs/POC) is UX reference only.                                                                                                            | POC lacked types/tests and had data-loss and XSS defects.                |
+| 2026-12-06 | Keep the dual launcher: left-pinned tab + toolbar popup.                                                                                                                  | Validated by the POC; user preference.                                   |
+| 2026-12-06 | Edge import works from open windows (no access to Edge's workspace store).                                                                                                | Edge exposes no API; its local cache is empty, data lives in OneDrive.   |
+| 2026-12-06 | Sync: Google Drive visible folder (`drive.file`), per-tab 3-way merge, remote changes applied live by default (banner mode optional), no encryption in v1.                | Confirmed with the product owner.                                        |
+| 2026-12-06 | v1 is distributed unpacked with a fixed manifest key (stable ID `bblpicoebkcelbigkaebbggeonbpogan`).                                                                      | Same ID on every browser - required by the OAuth redirect URI.           |
+| 2026-12-06 | Firefox out of scope for v1.                                                                                                                                              | Focus on Chromium browsers.                                              |
+| 2026-12-06 | Rebind restored windows via a `#ws=<id>` marker in the launcher tab URL; fallback: URL similarity >= 80%, unique best match, only right after browser startup.            | Window IDs change on restart; the browser restores the launcher tab URL. |
+| 2026-12-06 | Only closed workspaces can be edited in the "Edit tabs" view.                                                                                                             | The open window is the source of truth for an open workspace.            |
+| 2026-12-06 | Edge import = guided capture of the windows Edge opens (watch mode: importable once tabs are idle for 1.5 s, max 20 s); re-imports offer to update the similar workspace. | Edge exposes no workspace API; avoids duplicates on repeated imports.    |
 
 ## Known browser behaviors
+
+- **Edge** saves the launcher tab into its own workspaces while they are open. Disable the
+  launcher tab during a migration if that matters.
 
 - Rebinding after restart needs the browser to restore the previous session ("Continue where
   you left off"). Without the launcher tab, rebinding falls back to matching tab URLs.

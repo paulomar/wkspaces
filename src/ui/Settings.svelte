@@ -22,6 +22,15 @@
     })();
   });
 
+  async function openImporter(): Promise<void> {
+    try {
+      await api.call('import.open', { windowId: await api.currentWindowId() });
+      error = '';
+    } catch (e) {
+      error = t('errorGeneric', e instanceof Error ? e.message : String(e));
+    }
+  }
+
   async function onToggle(event: Event): Promise<void> {
     const value = (event.currentTarget as HTMLInputElement).checked;
     showLauncherTab = value;
@@ -51,6 +60,15 @@
       <small>{t('settingShowLauncherTabHelp')}</small>
     </span>
   </label>
+  <section class="setting">
+    <span>
+      <strong>{t('importTitle')}</strong>
+      <small>{t('importIntro')}</small>
+    </span>
+    <button type="button" onclick={openImporter} data-testid="open-importer">
+      {t('importButton')}
+    </button>
+  </section>
   {#if error}<p class="error" role="alert">{error}</p>{/if}
 </main>
 

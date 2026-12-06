@@ -315,7 +315,7 @@ export class WindowBinder {
    * Creates a workspace from a window. If the window is already bound, the new workspace gets
    * a new empty window instead, so the existing binding is kept.
    */
-  async createFromWindow(rawName: string, windowId: number): Promise<string> {
+  async createFromWindow(rawName: string, windowId: number, color?: string): Promise<string> {
     const { ports, repo, clock, ids } = this.deps;
     const name = normalizeName(rawName);
     if (!name) throw new DomainError('invalid-name', 'Workspace name must not be empty');
@@ -328,7 +328,13 @@ export class WindowBinder {
         withBinding(
           {
             ...s,
-            workspaces: createWorkspace(s.workspaces, { id, name, tabs: [], now: clock.now() }),
+            workspaces: createWorkspace(s.workspaces, {
+              id,
+              name,
+              tabs: [],
+              now: clock.now(),
+              color,
+            }),
           },
           win.id,
           id,
@@ -349,7 +355,13 @@ export class WindowBinder {
         withBinding(
           {
             ...s,
-            workspaces: createWorkspace(s.workspaces, { id, name, ...session, now: clock.now() }),
+            workspaces: createWorkspace(s.workspaces, {
+              id,
+              name,
+              ...session,
+              now: clock.now(),
+              color,
+            }),
           },
           windowId,
           id,

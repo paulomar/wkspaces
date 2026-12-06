@@ -3,6 +3,8 @@ import type {
   CommandMap,
   CommandName,
   EditorTab,
+  ImportCandidate,
+  ImportView,
   LauncherView,
   WorkspaceView,
 } from '../../src/shared/messages';
@@ -18,6 +20,24 @@ export function editorTab(id: string, extra: Partial<EditorTab> = {}): EditorTab
     groupColor: null,
     canMoveUp: true,
     canMoveDown: true,
+    ...extra,
+  };
+}
+
+export function candidate(windowId: number, extra: Partial<ImportCandidate> = {}): ImportCandidate {
+  return {
+    windowId,
+    tabCount: 2,
+    tabs: [
+      { title: `Page ${windowId}a`, url: `https://w${windowId}.test/a` },
+      { title: `Page ${windowId}b`, url: `https://w${windowId}.test/b` },
+    ],
+    importable: true,
+    suggestedName: `W${windowId}`,
+    similar: null,
+    isCurrentWindow: false,
+    watched: false,
+    settled: true,
     ...extra,
   };
 }
@@ -40,20 +60,24 @@ export function createFakeUiApi(initial: WorkspaceView[] = []) {
   const calls: { name: CommandName; payload: unknown }[] = [];
   const failures = new Map<CommandName, string>();
   const tabs = new Map<string, EditorTab[]>();
+  const importView: ImportView = { watching: null, candidates: [] };
 
   const api: UiApi & {
     view: LauncherView;
     calls: typeof calls;
     failures: typeof failures;
     tabs: typeof tabs;
+    importView: ImportView;
     notify(): void;
   } = {
     view,
     calls,
     failures,
     tabs,
+    importView,
     notify: () => listeners.forEach((l) => l()),
     currentWindowId: vi.fn(async () => 7),
+    currentTabId: vi.fn(async () => 70),
     subscribe(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);
@@ -67,7 +91,9 @@ export function createFakeUiApi(initial: WorkspaceView[] = []) {
       if (failure) throw new CommandFailure('internal', failure);
       const result = handle(name, payload as never);
       // Like storage.onChanged: only state-changing commands notify subscribers.
-      if (name !== 'view.get' && name !== 'workspace.tabs.get') queueMicrotask(() => api.notify());
+      if (name !== 'view.get' && name !== 'workspace.tabs.get' && name !== 'import.view.get') {
+        queueMicrotask(() => api.notify());
+      }
       return result as CommandMap[K]['res'];
     },
   };
@@ -125,6 +151,20 @@ export function createFakeUiApi(initial: WorkspaceView[] = []) {
         tabs.set(String(payload.id), list);
         return null;
       }
+      case 'import.view.get':
+        return structuredClone(importView);
+      case 'import.watch.start':
+        importView.watching = { until: 999 };
+        return null;
+      case 'import.watch.stop':
+        importView.watching = null;
+        return null;
+      case 'import.window':
+      case 'import.update':
+        importView.candidates = importView.candidates.filter(
+          (c) => c.windowId !== payload.windowId,
+        );
+        return name === 'import.window' ? { id: `new-${String(payload.windowId)}` } : null;
       case 'settings.update':
         view.settings = { ...view.settings, ...(payload as object) };
         return view.settings;

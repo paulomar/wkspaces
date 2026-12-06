@@ -57,7 +57,8 @@ export type DomainErrorCode =
   | 'not-found'
   | 'invalid-order'
   | 'workspace-open'
-  | 'not-syncable';
+  | 'not-syncable'
+  | 'window-unavailable';
 
 export class DomainError extends Error {
   constructor(

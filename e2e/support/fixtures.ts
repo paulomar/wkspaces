@@ -204,17 +204,14 @@ export class World {
   /** Activates the launcher tab of a window and returns its Page. */
   async openLauncherTab(windowId: number): Promise<Page> {
     const tab = await this.waitForLauncherTab(windowId);
-    // Tag the tab with a unique fragment parameter, keeping the extension's `ws` marker.
-    const hash = new URLSearchParams(
-      tab.url.includes('#') ? tab.url.slice(tab.url.indexOf('#') + 1) : '',
-    );
-    hash.set('e2e', String(tab.id));
+    // Tag the tab with a query parameter (a real navigation, unlike a fragment change), keeping
+    // the extension's `#ws=` marker.
+    const fragment = tab.url.includes('#') ? tab.url.slice(tab.url.indexOf('#')) : '';
     await this.sw.evaluate(([id, url]) => chrome.tabs.update(id, { url, active: true }), [
       tab.id,
-      `${this.launcherUrl}#${hash.toString()}`,
+      `${this.launcherUrl}?e2e=${tab.id}${fragment}`,
     ] as const);
-    const tagged = (url: string) =>
-      new URLSearchParams(new URL(url).hash.slice(1)).get('e2e') === String(tab.id);
+    const tagged = (url: string) => new URL(url).searchParams.get('e2e') === String(tab.id);
     let page: Page | undefined;
     await expect
       .poll(() => {
@@ -231,7 +228,10 @@ export class World {
   }
 
   /** Opens an extension page (popup/options) in a new tab of the given window. */
-  async openExtensionPage(file: 'popup.html' | 'options.html', windowId: number): Promise<Page> {
+  async openExtensionPage(
+    file: 'popup.html' | 'options.html' | 'import.html',
+    windowId: number,
+  ): Promise<Page> {
     const pagePromise = this.context.waitForEvent('page', (p) => p.url().includes(file));
     await this.createTab(windowId, `chrome-extension://${this.extensionId}/${file}`);
     const page = await pagePromise;

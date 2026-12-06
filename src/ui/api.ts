@@ -25,6 +25,8 @@ export interface UiApi {
   /** Notifies when persisted state changes. Returns an unsubscribe function. */
   subscribe(listener: () => void): () => void;
   currentWindowId(): Promise<number>;
+  /** Id of the tab hosting the page, or -1 (popup). */
+  currentTabId(): Promise<number>;
 }
 
 /* c8 ignore start -- runtime glue, covered by E2E */
@@ -37,8 +39,8 @@ export const chromeApi: UiApi = {
     return response.data as never;
   },
   subscribe(listener) {
-    const handler = (_changes: unknown, area: string) => {
-      if (area === 'local') listener();
+    const handler = (changes: Record<string, unknown>, area: string) => {
+      if (area === 'local' || (area === 'session' && 'ow.importWatch' in changes)) listener();
     };
     chrome.storage.onChanged.addListener(handler);
     return () => chrome.storage.onChanged.removeListener(handler);
@@ -46,6 +48,9 @@ export const chromeApi: UiApi = {
   async currentWindowId() {
     const win = await chrome.windows.getCurrent();
     return win.id ?? -1;
+  },
+  async currentTabId() {
+    return (await chrome.tabs.getCurrent())?.id ?? -1;
   },
 };
 /* c8 ignore stop */

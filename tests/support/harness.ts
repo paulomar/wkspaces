@@ -1,4 +1,5 @@
 import { createBackground } from '../../src/background/app';
+import type { Clock } from '../../src/shared/env';
 import { COMMAND_CHANNEL, type CommandMap, type CommandName } from '../../src/shared/messages';
 import { KEYS, type AppState } from '../../src/storage/schema';
 import { FakeBrowser } from './fake-browser';
@@ -8,19 +9,32 @@ export function sequentialIds(prefix = 'id') {
   return { next: () => `${prefix}-${++n}` };
 }
 
+/** A clock tests move explicitly. */
+export function manualClock(start = 1000) {
+  const clock = {
+    time: start,
+    now: () => clock.time,
+    advance: (ms: number) => void (clock.time += ms),
+  };
+  return clock;
+}
+
 export function steppingClock(start = 1000) {
   let now = start;
   return { now: () => (now += 1) };
 }
 
 /** Background service worker running against a simulated browser. */
-export async function createHarness(options: { start?: boolean; browser?: FakeBrowser } = {}) {
+export async function createHarness(
+  options: { start?: boolean; browser?: FakeBrowser; clock?: Clock; importSettleMs?: number } = {},
+) {
   const browser = options.browser ?? new FakeBrowser();
   const app = createBackground(browser, {
     ids: sequentialIds(),
-    clock: steppingClock(),
+    clock: options.clock ?? steppingClock(),
     captureDelayMs: 5,
     heuristicDelayMs: 5,
+    importSettleMs: options.importSettleMs ?? 5,
   });
   if (options.start ?? true) {
     await app.start();
