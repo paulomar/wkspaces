@@ -1,0 +1,47 @@
+import type { WorkspaceMap } from '../domain/types';
+
+export const CURRENT_SCHEMA_VERSION = 1;
+
+export const KEYS = {
+  meta: 'ow.meta',
+  workspaces: 'ow.workspaces',
+  device: 'ow.device',
+} as const;
+
+export const SESSION_KEYS = {
+  lastActiveTab: 'ow.lastActiveTab',
+  tabIdMap: 'ow.tabIdMap',
+} as const;
+
+export interface Meta {
+  schemaVersion: number;
+  /** Random identifier of this browser profile installation. */
+  deviceId: string;
+}
+
+export interface Settings {
+  showLauncherTab: boolean;
+}
+
+/** Device-only state: never shared with other devices. */
+export interface DeviceState {
+  /** windowId (as string) -> workspaceId */
+  bindings: Record<string, string>;
+  settings: Settings;
+}
+
+export interface AppState {
+  meta: Meta;
+  workspaces: WorkspaceMap;
+  device: DeviceState;
+}
+
+export const DEFAULT_SETTINGS: Settings = { showLauncherTab: true };
+
+export function emptyState(deviceId: string): AppState {
+  return {
+    meta: { schemaVersion: CURRENT_SCHEMA_VERSION, deviceId },
+    workspaces: {},
+    device: { bindings: {}, settings: { ...DEFAULT_SETTINGS } },
+  };
+}

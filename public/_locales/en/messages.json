@@ -1,0 +1,112 @@
+{
+  "extName": {
+    "message": "OpenWorkspaces"
+  },
+  "extDescription": {
+    "message": "Edge-style window-isolated workspaces for any Chromium browser."
+  },
+  "commandOpenLauncher": {
+    "message": "Open the OpenWorkspaces launcher"
+  },
+  "launcherTitle": {
+    "message": "Workspaces"
+  },
+  "newWorkspace": {
+    "message": "New"
+  },
+  "newWorkspaceAria": {
+    "message": "Create a new workspace"
+  },
+  "newWorkspacePlaceholder": {
+    "message": "Workspace name"
+  },
+  "create": {
+    "message": "Create"
+  },
+  "cancel": {
+    "message": "Cancel"
+  },
+  "close": {
+    "message": "Close"
+  },
+  "filterPlaceholder": {
+    "message": "Filter workspaces"
+  },
+  "emptyState": {
+    "message": "No workspaces yet. Create one to save the tabs of this window."
+  },
+  "noMatches": {
+    "message": "No workspace matches your filter."
+  },
+  "tabCountOne": {
+    "message": "1 tab"
+  },
+  "tabCountMany": {
+    "message": "$COUNT$ tabs",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "statusCurrent": {
+    "message": "Current"
+  },
+  "statusOpen": {
+    "message": "Open"
+  },
+  "moreOptions": {
+    "message": "More options for $NAME$",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "rename": {
+    "message": "Rename"
+  },
+  "selectColor": {
+    "message": "Select color"
+  },
+  "customColor": {
+    "message": "Custom color"
+  },
+  "delete": {
+    "message": "Delete"
+  },
+  "deleteConfirm": {
+    "message": "Delete \"$NAME$\"? Its window stays open.",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "dismissHint": {
+    "message": "Press Esc or click outside to return"
+  },
+  "settingsTitle": {
+    "message": "OpenWorkspaces settings"
+  },
+  "settingShowLauncherTab": {
+    "message": "Show launcher tab"
+  },
+  "settingShowLauncherTabHelp": {
+    "message": "Keeps a pinned launcher tab at the left of every window."
+  },
+  "errorFutureVersion": {
+    "message": "Your data was saved by a newer version of OpenWorkspaces. Update the extension to edit it."
+  },
+  "errorGeneric": {
+    "message": "Something went wrong: $MESSAGE$",
+    "placeholders": {
+      "message": {
+        "content": "$1"
+      }
+    }
+  },
+  "errorInvalidName": {
+    "message": "Enter a workspace name."
+  }
+}

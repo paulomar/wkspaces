@@ -1,0 +1,112 @@
+{
+  "extName": {
+    "message": "OpenWorkspaces"
+  },
+  "extDescription": {
+    "message": "Espaços de trabalho isolados por janela, no estilo do Edge, para qualquer navegador Chromium."
+  },
+  "commandOpenLauncher": {
+    "message": "Abrir o painel do OpenWorkspaces"
+  },
+  "launcherTitle": {
+    "message": "Espaços de trabalho"
+  },
+  "newWorkspace": {
+    "message": "Novo"
+  },
+  "newWorkspaceAria": {
+    "message": "Criar um novo espaço de trabalho"
+  },
+  "newWorkspacePlaceholder": {
+    "message": "Nome do espaço de trabalho"
+  },
+  "create": {
+    "message": "Criar"
+  },
+  "cancel": {
+    "message": "Cancelar"
+  },
+  "close": {
+    "message": "Fechar"
+  },
+  "filterPlaceholder": {
+    "message": "Filtrar espaços de trabalho"
+  },
+  "emptyState": {
+    "message": "Nenhum espaço de trabalho ainda. Crie um para salvar as abas desta janela."
+  },
+  "noMatches": {
+    "message": "Nenhum espaço de trabalho corresponde ao filtro."
+  },
+  "tabCountOne": {
+    "message": "1 aba"
+  },
+  "tabCountMany": {
+    "message": "$COUNT$ abas",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "statusCurrent": {
+    "message": "Atual"
+  },
+  "statusOpen": {
+    "message": "Aberto"
+  },
+  "moreOptions": {
+    "message": "Mais opções para $NAME$",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "rename": {
+    "message": "Renomear"
+  },
+  "selectColor": {
+    "message": "Selecionar cor"
+  },
+  "customColor": {
+    "message": "Cor personalizada"
+  },
+  "delete": {
+    "message": "Excluir"
+  },
+  "deleteConfirm": {
+    "message": "Excluir \"$NAME$\"? A janela continua aberta.",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "dismissHint": {
+    "message": "Pressione Esc ou clique fora para voltar"
+  },
+  "settingsTitle": {
+    "message": "Configurações do OpenWorkspaces"
+  },
+  "settingShowLauncherTab": {
+    "message": "Mostrar aba do painel"
+  },
+  "settingShowLauncherTabHelp": {
+    "message": "Mantém uma aba fixa do painel à esquerda de cada janela."
+  },
+  "errorFutureVersion": {
+    "message": "Seus dados foram salvos por uma versão mais nova do OpenWorkspaces. Atualize a extensão para editá-los."
+  },
+  "errorGeneric": {
+    "message": "Algo deu errado: $MESSAGE$",
+    "placeholders": {
+      "message": {
+        "content": "$1"
+      }
+    }
+  },
+  "errorInvalidName": {
+    "message": "Informe um nome para o espaço de trabalho."
+  }
+}

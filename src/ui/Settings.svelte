@@ -1,0 +1,85 @@
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import { t } from '../shared/i18n';
+  import type { UiApi } from './api';
+
+  let { api }: { api: UiApi } = $props();
+
+  let showLauncherTab = $state(true);
+  let loaded = $state(false);
+  let error = $state('');
+
+  onMount(() => {
+    void (async () => {
+      try {
+        const windowId = await api.currentWindowId();
+        const view = await api.call('view.get', { windowId });
+        showLauncherTab = view.settings.showLauncherTab;
+        loaded = true;
+      } catch (e) {
+        error = t('errorGeneric', e instanceof Error ? e.message : String(e));
+      }
+    })();
+  });
+
+  async function onToggle(event: Event): Promise<void> {
+    const value = (event.currentTarget as HTMLInputElement).checked;
+    showLauncherTab = value;
+    try {
+      const settings = await api.call('settings.update', { showLauncherTab: value });
+      showLauncherTab = settings.showLauncherTab;
+      error = '';
+    } catch (e) {
+      showLauncherTab = !value;
+      error = t('errorGeneric', e instanceof Error ? e.message : String(e));
+    }
+  }
+</script>
+
+<main>
+  <h1>{t('settingsTitle')}</h1>
+  <label class="setting">
+    <input
+      type="checkbox"
+      checked={showLauncherTab}
+      disabled={!loaded}
+      onchange={onToggle}
+      data-testid="toggle-launcher-tab"
+    />
+    <span>
+      <strong>{t('settingShowLauncherTab')}</strong>
+      <small>{t('settingShowLauncherTabHelp')}</small>
+    </span>
+  </label>
+  {#if error}<p class="error" role="alert">{error}</p>{/if}
+</main>
+
+<style>
+  main {
+    padding: 16px;
+    max-width: 560px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  h1 {
+    font-size: 16px;
+  }
+  .setting {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    cursor: pointer;
+  }
+  .setting span {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  small {
+    color: var(--text-muted);
+  }
+  .error {
+    color: var(--danger);
+  }
+</style>

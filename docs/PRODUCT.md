@@ -1,0 +1,53 @@
+# OpenWorkspaces - Product
+
+## Vision
+
+Edge Workspaces' **one window per workspace** model and compact top-left launcher, available in
+any Chromium browser (Chrome, Edge, Brave) as an open, free extension, with workspaces that follow
+you across browsers and machines through cloud sync (Google Drive first).
+
+## Principles
+
+1. **Window-isolated contexts** - a workspace maps 1:1 to a browser window. Selecting an open
+   workspace focuses its window; selecting a closed one restores its tabs into a new window.
+2. **Non-intrusive launcher** - a pinned tab at the far left opens a compact card anchored to the
+   top-left; dismissing it (Esc, click outside, close) returns to the previous tab.
+3. **Local-first** - everything works offline; sync is additive.
+4. **No lock-in** - plain data model, export/import, pluggable sync providers.
+
+## Feature set (current)
+
+| Area           | Behavior                                                                                                                                                      |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Launcher       | Pinned launcher tab in every normal window (can be disabled in settings) and toolbar popup (`Alt+W`). Filter, keyboard navigation, `Current` / `Open` status. |
+| Workspaces     | Create from the current window (captures its tabs), rename, recolor (12 presets + custom), delete with confirmation (window stays open).                      |
+| Window binding | Open/focus, automatic capture of tab changes in bound windows, workspace keeps its tabs when its window closes.                                               |
+| Localization   | English (default) and Portuguese (Brazil).                                                                                                                    |
+
+## Roadmap to v1.0.0
+
+| Change                                    | Scope                                                                                                                               |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `bootstrap-extension-foundation` (v0.1.0) | Foundation and POC parity.                                                                                                          |
+| `workspace-session-fidelity`              | Pinned tabs and tab groups, rebinding after browser restart, "Move tab to workspace", edit tabs of closed workspaces, close & save. |
+| `import-open-windows`                     | Guided, selective import of open windows (e.g. Edge workspaces).                                                                    |
+| `sync-engine-core`                        | Per-tab three-way merge, tombstones, snapshots, JSON export/import.                                                                 |
+| `google-drive-sync`                       | Google Drive provider, first-connect wizard, live apply.                                                                            |
+| `release-v1`                              | Hardening and v1.0.0.                                                                                                               |
+
+## Decisions log
+
+| Date       | Decision                                                                                                                                                   | Rationale                                                              |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| 2026-12-06 | Rewrite from scratch; the POC (docs/POC) is UX reference only.                                                                                             | POC lacked types/tests and had data-loss and XSS defects.              |
+| 2026-12-06 | Keep the dual launcher: left-pinned tab + toolbar popup.                                                                                                   | Validated by the POC; user preference.                                 |
+| 2026-12-06 | Edge import works from open windows (no access to Edge's workspace store).                                                                                 | Edge exposes no API; its local cache is empty, data lives in OneDrive. |
+| 2026-12-06 | Sync: Google Drive visible folder (`drive.file`), per-tab 3-way merge, remote changes applied live by default (banner mode optional), no encryption in v1. | Confirmed with the product owner.                                      |
+| 2026-12-06 | v1 is distributed unpacked with a fixed manifest key (stable ID `bblpicoebkcelbigkaebbggeonbpogan`).                                                       | Same ID on every browser - required by the OAuth redirect URI.         |
+| 2026-12-06 | Firefox out of scope for v1.                                                                                                                               | Focus on Chromium browsers.                                            |
+
+## Known browser behaviors
+
+- **Edge** may ask "close window with pinned tabs?" because of the launcher tab. Choose
+  "don't ask again", or disable the launcher tab in settings.
+- **Brave** may ask for confirmation before closing a window with multiple tabs (browser setting).

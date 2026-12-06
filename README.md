@@ -3,8 +3,30 @@
 Edge-style, window-isolated browser workspaces for any Chromium browser
 (Chrome, Edge, Brave), with local-first storage and cloud sync.
 
-> Status: under active development towards v1.0.0. See `docs/PRODUCT.md` and
-> `docs/ARCHITECTURE.md`. Work is planned and tracked with OpenSpec in `openspec/`.
+- Product overview and decisions: [docs/PRODUCT.md](docs/PRODUCT.md)
+- Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- Planning: OpenSpec changes and specs in [`openspec/`](openspec)
+
+## Install (unpacked)
+
+```bash
+pnpm install
+pnpm build            # -> .output/chrome-mv3
+```
+
+Open `chrome://extensions` (or `edge://extensions`, `brave://extensions`), enable
+**Developer mode**, click **Load unpacked** and select `.output/chrome-mv3`.
+The extension ID is always `bblpicoebkcelbigkaebbggeonbpogan`.
+
+## Development
+
+| Command                        | Purpose                                                                                 |
+| ------------------------------ | --------------------------------------------------------------------------------------- |
+| `pnpm dev` / `pnpm dev:edge`   | Dev build with reload                                                                   |
+| `pnpm lint` / `pnpm typecheck` | Static checks                                                                           |
+| `pnpm test` / `pnpm coverage`  | Unit, integration and component tests (coverage gate 85%)                               |
+| `pnpm e2e`                     | Build + Playwright E2E (`OW_BROWSER=chromium\|msedge\|brave`, `OW_HEADLESS=0` to watch) |
+| `pnpm check`                   | Everything above                                                                        |
 
 ## License
 

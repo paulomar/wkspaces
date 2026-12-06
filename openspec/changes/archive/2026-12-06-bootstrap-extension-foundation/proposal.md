@@ -54,5 +54,5 @@ This is the first change of the v1 roadmap. No other change must be merged befor
 
 - New repository content: `package.json`, `wxt.config.ts`, `src/**`, `tests/**`, `e2e/**`,
   `.github/workflows/ci.yml`, `LICENSE`, `README.md`, `docs/PRODUCT.md`, `docs/ARCHITECTURE.md`.
-- Browser permissions: `tabs`, `storage`, `alarms` (no host permissions).
+- Browser permissions: `tabs`, `storage` (no host permissions).
 - Dependencies: wxt, svelte, vitest, fast-check, @playwright/test, eslint, prettier.

@@ -1,0 +1,36 @@
+import { render, screen, waitFor } from '@testing-library/svelte';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+import Settings from '../../src/ui/Settings.svelte';
+import { createFakeUiApi } from '../support/fake-ui-api';
+
+describe('Settings', () => {
+  it('loads and toggles the launcher tab setting', async () => {
+    const api = createFakeUiApi();
+    const user = userEvent.setup();
+    render(Settings, { props: { api } });
+    const toggle = (await screen.findByTestId('toggle-launcher-tab')) as HTMLInputElement;
+    await waitFor(() => expect(toggle.disabled).toBe(false));
+    expect(toggle.checked).toBe(true);
+    await user.click(toggle);
+    expect(api.calls.filter((c) => c.name !== 'view.get').at(-1)).toEqual({
+      name: 'settings.update',
+      payload: { showLauncherTab: false },
+    });
+    await waitFor(() => expect(toggle.checked).toBe(false));
+  });
+
+  it('reverts and shows an error when saving fails', async () => {
+    const api = createFakeUiApi();
+    api.failures.set('settings.update', 'disk full');
+    const user = userEvent.setup();
+    render(Settings, { props: { api } });
+    const toggle = (await screen.findByTestId('toggle-launcher-tab')) as HTMLInputElement;
+    await waitFor(() => expect(toggle.disabled).toBe(false));
+    await user.click(toggle);
+    await waitFor(() =>
+      expect(screen.getByRole('alert').textContent).toBe('Something went wrong: disk full'),
+    );
+    expect(toggle.checked).toBe(true);
+  });
+});
