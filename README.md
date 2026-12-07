@@ -1,24 +1,52 @@
 # OpenWorkspaces
 
-Edge-style, window-isolated browser workspaces for any Chromium browser
-(Chrome, Edge, Brave), with local-first storage and cloud sync.
+Edge-style workspaces for any Chromium browser (Chrome, Edge, Brave): each workspace is a
+window with its own tabs, saved automatically, restorable at any time and synced between your
+browsers through your own Google Drive.
 
 - Product overview and decisions: [docs/PRODUCT.md](docs/PRODUCT.md)
 - Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
-- Planning: OpenSpec changes and specs in [`openspec/`](openspec)
+- Google Drive setup: [docs/SETUP.md](docs/SETUP.md)
+- Changes: [CHANGELOG.md](CHANGELOG.md) - planning in [`openspec/`](openspec)
 
-## Install (unpacked)
+## Install
 
-```bash
-pnpm install
-pnpm build            # -> .output/chrome-mv3
-```
+1. Download `openworkspaces-<version>.zip` from the
+   [latest release](https://github.com/paulomar/wkspaces/releases/latest) and extract it to a
+   folder you keep (or build it: `pnpm install && pnpm build` -> `.output/chrome-mv3`).
+2. Open `chrome://extensions` (`edge://extensions`, `brave://extensions`), enable
+   **Developer mode**, click **Load unpacked** and select the folder.
 
-Open `chrome://extensions` (or `edge://extensions`, `brave://extensions`), enable
-**Developer mode**, click **Load unpacked** and select `.output/chrome-mv3`.
-The extension ID is always `bblpicoebkcelbigkaebbggeonbpogan`.
+The extension ID is always `bblpicoebkcelbigkaebbggeonbpogan`. To update, replace the folder's
+contents and click the reload button on the extensions page; your data stays.
 
-To sync through Google Drive, follow [docs/SETUP.md](docs/SETUP.md) once.
+## Use
+
+- **Launcher:** the pinned tab at the left of every window, or the toolbar button (`Alt+W`).
+  Type to filter, arrow keys + Enter to open. `Current` marks this window's workspace, `Open`
+  one that is open in another window.
+- **Create:** "New" saves the current window (its tabs, pinned tabs and tab groups).
+  From then on, every change in that window is saved automatically.
+- **Switch:** click a workspace: an open one is focused, a closed one opens in a new window.
+- **Manage** (row menu `•••`): rename, color, edit tabs (remove, reorder or open single tabs of
+  a closed workspace), close & save, delete. Right-click a page -> "Move tab to workspace".
+- **Restart:** after the browser restores its windows, they are attached to their workspaces
+  again.
+- **Import:** "Import" in the launcher lists open windows that are not workspaces yet. To bring
+  workspaces over from Microsoft Edge, start the guided capture, open each Edge workspace and
+  import the windows it detects.
+- **Settings** (right-click the toolbar icon -> Options): launcher tab on/off, sync, backups,
+  export/import (JSON).
+
+## Sync with Google Drive
+
+After the one-time setup in [docs/SETUP.md](docs/SETUP.md), click **Connect Google Drive** in
+the settings of each browser. Your workspaces are stored in the `OpenWorkspaces` folder of your
+Drive (the extension can only see files it created). Changes reach your other browsers within
+about 30 seconds, or right away when you switch windows. By default, changes to a workspace that
+is open elsewhere update its window directly; turn that off to see "Update available" and apply
+when you choose. A backup is taken before sync changes your workspaces (at most hourly), and
+backups can be restored from settings.
 
 ## Development
 
@@ -29,6 +57,7 @@ To sync through Google Drive, follow [docs/SETUP.md](docs/SETUP.md) once.
 | `pnpm test` / `pnpm coverage`  | Unit, integration and component tests (coverage gate 85%)                               |
 | `pnpm e2e`                     | Build + Playwright E2E (`OW_BROWSER=chromium\|msedge\|brave`, `OW_HEADLESS=0` to watch) |
 | `pnpm check`                   | Everything above                                                                        |
+| `pnpm release:zip`             | Build `openworkspaces-<version>.zip` (see [docs/RELEASE.md](docs/RELEASE.md))           |
 
 ## License
 

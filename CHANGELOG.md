@@ -1,0 +1,63 @@
+# Changelog
+
+All notable changes to OpenWorkspaces. Versions follow [Semantic Versioning](https://semver.org).
+
+## [1.0.0] - 2026-12-06
+
+First stable release: everything below, plus release engineering.
+
+### Added
+
+- Downloadable build (`openworkspaces-<version>.zip`) attached to each GitHub release.
+- End-to-end tests on Microsoft Edge in CI (besides Chromium).
+- User guide (README), release procedure and manual checklist (docs/RELEASE.md).
+
+## [0.5.0] - 2026-12-06
+
+### Added
+
+- Google Drive sync: sign-in with your own OAuth client (Chrome, Edge, Brave), shared file in a
+  visible `OpenWorkspaces` folder, first-connect wizard (merge / keep Drive / keep this browser),
+  status, sync now, disconnect, "sign in again".
+- Changes from other browsers arrive within ~30 s (and on window focus); local changes are pushed
+  after 2 s.
+- Optional confirm-before-apply: open workspaces show "Update available" with Apply.
+
+## [0.4.0] - 2026-12-06
+
+### Added
+
+- Sync engine: per-tab three-way merge with tombstones; remote changes update open windows.
+- Backups: automatic before sync/import/restore, manual, restore from settings.
+- Export all workspaces to JSON; import merging with or replacing local workspaces.
+
+## [0.3.0] - 2026-12-06
+
+### Added
+
+- Import open windows as workspaces, with suggested names and "update a similar workspace".
+- Guided capture to bring over Microsoft Edge workspaces one window at a time.
+
+## [0.2.0] - 2026-12-06
+
+### Added
+
+- Pinned tabs and tab groups are saved and restored.
+- Windows restored after a browser restart are attached to their workspaces again.
+- "Move tab to workspace" context menu, close & save, edit the tabs of closed workspaces.
+
+## [0.1.0] - 2026-12-06
+
+### Added
+
+- Workspaces bound to windows: create from a window, open/focus, automatic saving, rename,
+  recolor, delete.
+- Pinned launcher tab and toolbar popup (`Alt+W`), filter and keyboard navigation.
+- English and Portuguese (Brazil).
+
+[1.0.0]: https://github.com/paulomar/wkspaces/releases/tag/v1.0.0
+[0.5.0]: https://github.com/paulomar/wkspaces/releases/tag/v0.5.0
+[0.4.0]: https://github.com/paulomar/wkspaces/releases/tag/v0.4.0
+[0.3.0]: https://github.com/paulomar/wkspaces/releases/tag/v0.3.0
+[0.2.0]: https://github.com/paulomar/wkspaces/releases/tag/v0.2.0
+[0.1.0]: https://github.com/paulomar/wkspaces/releases/tag/v0.1.0

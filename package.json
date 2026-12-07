@@ -1,7 +1,7 @@
 {
   "name": "openworkspaces",
   "description": "Edge-style window-isolated workspaces for any Chromium browser, with cloud sync.",
-  "version": "0.5.0",
+  "version": "1.0.0",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -25,7 +25,8 @@
     "e2e": "wxt build && playwright test",
     "e2e:only": "playwright test",
     "icons": "node scripts/generate-icons.mjs",
-    "check": "pnpm lint && pnpm typecheck && pnpm coverage && pnpm e2e"
+    "check": "pnpm lint && pnpm typecheck && pnpm coverage && pnpm e2e",
+    "release:zip": "wxt build && node scripts/release-zip.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

@@ -40,7 +40,7 @@ you across browsers and machines through cloud sync (Google Drive first).
 | `import-open-windows` (v0.3.0)            | Guided, selective import of open windows (e.g. Edge workspaces).                                                                    |
 | `sync-engine-core` (v0.4.0)               | Per-tab three-way merge, tombstones, snapshots, JSON export/import.                                                                 |
 | `google-drive-sync` (v0.5.0)              | Google Drive provider, first-connect wizard, live apply.                                                                            |
-| `release-v1`                              | Hardening and v1.0.0.                                                                                                               |
+| `release-v1` (v1.0.0)                     | Hardening and v1.0.0.                                                                                                               |
 
 ## Decisions log
 

@@ -10,7 +10,7 @@ async function workspace(world: World, name: string, pages: string[]) {
   await launcher.getByTestId('new-name').fill(name);
   await launcher.getByTestId('new-name').press('Enter');
   await expect
-    .poll(async () => (await world.workspaceByName(name))?.tabs.length)
+    .poll(async () => (await world.workspaceByName(name))?.tabs.length, { timeout: 15_000 })
     .toBe(pages.length);
   return { id: (await world.workspaceByName(name))!.id, windowId, launcher };
 }
@@ -51,7 +51,8 @@ test.describe('Google Drive sync (fake Drive)', () => {
     await expect(bOptions.getByTestId('sync-wizard')).toBeVisible();
     await bOptions.getByTestId('sync-choice-merge').click();
     await expect(bOptions.getByTestId('sync-account')).toBeVisible();
-    expect(await names(b)).toEqual(['Laptop', 'Shared']);
+    // The page shows the account as soon as the choice is saved; the merge may still be running.
+    await expect.poll(() => names(b)).toEqual(['Laptop', 'Shared']);
     expect((await b.workspaceByName('Shared'))?.tabs.map((t) => t.url)).toEqual([
       a.url('s1'),
       a.url('s2'),

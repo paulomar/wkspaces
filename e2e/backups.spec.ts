@@ -12,7 +12,7 @@ async function workspace(
   await launcher.getByTestId('new-name').fill(name);
   await launcher.getByTestId('new-name').press('Enter');
   await expect
-    .poll(async () => (await world.workspaceByName(name))?.tabs.length)
+    .poll(async () => (await world.workspaceByName(name))?.tabs.length, { timeout: 15_000 })
     .toBe(pages.length);
   return { id: (await world.workspaceByName(name))!.id, windowId };
 }
@@ -69,7 +69,7 @@ test.describe('backups and portability', () => {
     await expect
       .poll(() => world.webUrlsOf(work.windowId))
       .toEqual([world.url('w1'), world.url('w2')]);
-    expect((await world.bindings())[String(work.windowId)]).toBe(work.id);
+    await expect.poll(async () => (await world.bindings())[String(work.windowId)]).toBe(work.id);
     await expect(options.getByTestId('backup')).toHaveCount(2);
   });
 

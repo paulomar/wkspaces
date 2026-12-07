@@ -203,25 +203,29 @@ export class World {
 
   /** Activates the launcher tab of a window and returns its Page. */
   async openLauncherTab(windowId: number): Promise<Page> {
-    const tab = await this.waitForLauncherTab(windowId);
-    // Tag the tab with a query parameter (a real navigation, unlike a fragment change), keeping
-    // the extension's `#ws=` marker.
-    const fragment = tab.url.includes('#') ? tab.url.slice(tab.url.indexOf('#')) : '';
-    await this.sw.evaluate(([id, url]) => chrome.tabs.update(id, { url, active: true }), [
-      tab.id,
-      `${this.launcherUrl}?e2e=${tab.id}${fragment}`,
-    ] as const);
-    const tagged = (url: string) => new URL(url).searchParams.get('e2e') === String(tab.id);
     let page: Page | undefined;
-    await expect
-      .poll(() => {
-        page = this.context
-          .pages()
-          .find((p) => p.url().startsWith(this.launcherUrl) && tagged(p.url()));
-        return Boolean(page);
-      })
-      .toBe(true);
-    const launcher = page as Page;
+    // Under load (seen on Edge) the tagged page occasionally never surfaces, e.g. when the
+    // launcher tab is replaced meanwhile: find the launcher tab and tag it again.
+    for (let attempt = 1; !page; attempt++) {
+      const tab = await this.waitForLauncherTab(windowId);
+      // Tag the tab with a query parameter (a real navigation, unlike a fragment change),
+      // keeping the extension's `#ws=` marker.
+      const fragment = tab.url.includes('#') ? tab.url.slice(tab.url.indexOf('#')) : '';
+      await this.sw.evaluate(([id, url]) => chrome.tabs.update(id, { url, active: true }), [
+        tab.id,
+        `${this.launcherUrl}?e2e=${tab.id}${fragment}`,
+      ] as const);
+      const tagged = (url: string) => new URL(url).searchParams.get('e2e') === String(tab.id);
+      const find = () =>
+        this.context.pages().find((p) => p.url().startsWith(this.launcherUrl) && tagged(p.url()));
+      try {
+        await expect.poll(() => Boolean(find()), { timeout: 5_000 }).toBe(true);
+        page = find();
+      } catch (error) {
+        if (attempt >= 3) throw error;
+      }
+    }
+    const launcher = page;
     await launcher.bringToFront();
     await expect(launcher.getByTestId('launcher')).toBeVisible();
     return launcher;
