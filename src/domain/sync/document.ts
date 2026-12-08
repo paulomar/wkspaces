@@ -1,3 +1,4 @@
+import { normalizeIcon } from '../icons';
 import { normalizeSession } from '../tabs';
 import type { Workspace, WorkspaceMap } from '../types';
 
@@ -67,8 +68,13 @@ export function fromSyncDoc(doc: SyncDoc): WorkspaceMap {
   const map: Record<string, Workspace> = {};
   for (const ws of Object.values(doc.workspaces)) {
     if (doc.deleted[ws.id] !== undefined) continue;
-    const { removedTabs: _removed, ...rest } = ws;
-    map[ws.id] = { ...rest, ...normalizeSession({ tabs: rest.tabs, groups: rest.groups }) };
+    const { removedTabs: _removed, icon: rawIcon, ...rest } = ws;
+    const icon = normalizeIcon(rawIcon);
+    map[ws.id] = {
+      ...rest,
+      ...(icon === undefined ? {} : { icon }),
+      ...normalizeSession({ tabs: rest.tabs, groups: rest.groups }),
+    };
   }
   return map;
 }

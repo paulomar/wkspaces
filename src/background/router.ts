@@ -5,6 +5,7 @@ import {
   editSession,
   moveWorkspace,
   recolorWorkspace,
+  setWorkspaceIcon,
   renameWorkspace,
 } from '../domain/workspaces';
 import type { BrowserPorts } from '../ports/browser';
@@ -95,6 +96,13 @@ export function createHandlers({
       }));
       return null;
     },
+    'workspace.setIcon': async ({ id, icon }) => {
+      await repo.mutate((s) => ({
+        ...s,
+        workspaces: setWorkspaceIcon(s.workspaces, id, icon, clock.now()),
+      }));
+      return null;
+    },
     'workspace.delete': async ({ id }) => {
       await binder.delete(id);
       return null;
@@ -136,6 +144,7 @@ export function createHandlers({
         id: ws.id,
         name: ws.name,
         color: ws.color,
+        icon: ws.icon ?? null,
         editable,
         tabs: ws.tabs.map((tab) => {
           const group = tab.groupId ? groups.get(tab.groupId) : undefined;

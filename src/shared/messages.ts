@@ -7,6 +7,8 @@ export interface WorkspaceView {
   id: string;
   name: string;
   color: string;
+  /** Stored icon value (`domain/icons.ts`), null = the app icon. */
+  icon: string | null;
   tabCount: number;
   status: WorkspaceStatus;
   /** Remote changes wait for confirmation (confirm-before-apply mode). */
@@ -40,6 +42,7 @@ export interface WorkspaceTabsView {
   id: string;
   name: string;
   color: string;
+  icon: string | null;
   /** False when the workspace is open: its window is the source of truth. */
   editable: boolean;
   tabs: EditorTab[];
@@ -85,6 +88,8 @@ export interface CommandMap {
   };
   'workspace.rename': { req: { id: string; name: string }; res: null };
   'workspace.recolor': { req: { id: string; color: string }; res: null };
+  /** Sets the icon (`domain/icons.ts` grammar); null or `app` = the app icon. */
+  'workspace.setIcon': { req: { id: string; icon: string | null }; res: null };
   'workspace.delete': { req: { id: string }; res: null };
   /** Deletes several workspaces after taking an automatic backup. */
   'workspace.deleteMany': { req: { ids: string[] }; res: null };

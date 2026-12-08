@@ -440,5 +440,101 @@
         "content": "$3"
       }
     }
+  },
+  "changeIcon": {
+    "message": "Alterar ícone de $VALUE$",
+    "placeholders": {
+      "value": {
+        "content": "$1"
+      }
+    }
+  },
+  "iconPickerTitle": {
+    "message": "Ícone do espaço de trabalho"
+  },
+  "iconStyleApp": {
+    "message": "Ícone do app"
+  },
+  "iconStyleAppHint": {
+    "message": "Só muda a cor"
+  },
+  "iconStyleBadge": {
+    "message": "Ícone do app com letra"
+  },
+  "iconStyleBadgeHint": {
+    "message": "Uma letra ou número sobre o ícone"
+  },
+  "iconStyleGlyph": {
+    "message": "Ícone substituto"
+  },
+  "iconStyleGlyphHint": {
+    "message": "Uma letra, número ou desenho"
+  },
+  "iconAutomatic": {
+    "message": "Automático"
+  },
+  "iconLetter": {
+    "message": "Letra $VALUE$",
+    "placeholders": {
+      "value": {
+        "content": "$1"
+      }
+    }
+  },
+  "iconDigit": {
+    "message": "Número $VALUE$",
+    "placeholders": {
+      "value": {
+        "content": "$1"
+      }
+    }
+  },
+  "iconSymbolHome": {
+    "message": "Casa"
+  },
+  "iconSymbolWork": {
+    "message": "Maleta"
+  },
+  "iconSymbolStar": {
+    "message": "Estrela"
+  },
+  "iconSymbolHeart": {
+    "message": "Coração"
+  },
+  "iconSymbolCode": {
+    "message": "Código"
+  },
+  "iconSymbolMusic": {
+    "message": "Música"
+  },
+  "iconSymbolBook": {
+    "message": "Livro"
+  },
+  "iconSymbolCart": {
+    "message": "Carrinho de compras"
+  },
+  "iconSymbolGlobe": {
+    "message": "Globo"
+  },
+  "iconSymbolChat": {
+    "message": "Conversa"
+  },
+  "iconSymbolMoney": {
+    "message": "Dinheiro"
+  },
+  "iconSymbolGame": {
+    "message": "Jogo"
+  },
+  "iconSymbolCamera": {
+    "message": "Câmera"
+  },
+  "iconSymbolFlask": {
+    "message": "Laboratório"
+  },
+  "iconSymbolPlane": {
+    "message": "Viagem"
+  },
+  "iconSymbolGear": {
+    "message": "Configurações"
   }
 }

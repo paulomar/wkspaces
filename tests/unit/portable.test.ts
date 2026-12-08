@@ -98,3 +98,20 @@ describe('parseExport', () => {
     expect(a.sortKey < result.b!.sortKey).toBe(true);
   });
 });
+
+describe('workspace icon in export files', () => {
+  it('keeps icons through export and import', () => {
+    const file = exportWorkspaces({ w1: { ...ws, icon: 'glyph:7' } }, 1);
+    const parsed = parseExport(JSON.stringify(file), ORIGIN, 5);
+    expect(parsed.w1?.icon).toBe('glyph:7');
+  });
+
+  it('reads unknown or missing icons as the app icon', () => {
+    const file = exportWorkspaces({ w1: ws, w2: { ...ws, id: 'w2', sortKey: 'j' } }, 1);
+    const raw = JSON.parse(JSON.stringify(file)) as { workspaces: Record<string, unknown>[] };
+    raw.workspaces[1]!.icon = 'glyph:s:unicorn';
+    const parsed = parseExport(JSON.stringify(raw), ORIGIN, 5);
+    expect(parsed.w1 && 'icon' in parsed.w1).toBe(false);
+    expect(parsed.w2 && 'icon' in parsed.w2).toBe(false);
+  });
+});

@@ -440,5 +440,101 @@
         "content": "$3"
       }
     }
+  },
+  "changeIcon": {
+    "message": "Change icon of $VALUE$",
+    "placeholders": {
+      "value": {
+        "content": "$1"
+      }
+    }
+  },
+  "iconPickerTitle": {
+    "message": "Workspace icon"
+  },
+  "iconStyleApp": {
+    "message": "App icon"
+  },
+  "iconStyleAppHint": {
+    "message": "Only the color changes"
+  },
+  "iconStyleBadge": {
+    "message": "App icon with letter"
+  },
+  "iconStyleBadgeHint": {
+    "message": "A letter or number on the icon"
+  },
+  "iconStyleGlyph": {
+    "message": "Replacement icon"
+  },
+  "iconStyleGlyphHint": {
+    "message": "A letter, number or symbol"
+  },
+  "iconAutomatic": {
+    "message": "Automatic"
+  },
+  "iconLetter": {
+    "message": "Letter $VALUE$",
+    "placeholders": {
+      "value": {
+        "content": "$1"
+      }
+    }
+  },
+  "iconDigit": {
+    "message": "Number $VALUE$",
+    "placeholders": {
+      "value": {
+        "content": "$1"
+      }
+    }
+  },
+  "iconSymbolHome": {
+    "message": "Home"
+  },
+  "iconSymbolWork": {
+    "message": "Briefcase"
+  },
+  "iconSymbolStar": {
+    "message": "Star"
+  },
+  "iconSymbolHeart": {
+    "message": "Heart"
+  },
+  "iconSymbolCode": {
+    "message": "Code"
+  },
+  "iconSymbolMusic": {
+    "message": "Music"
+  },
+  "iconSymbolBook": {
+    "message": "Book"
+  },
+  "iconSymbolCart": {
+    "message": "Shopping cart"
+  },
+  "iconSymbolGlobe": {
+    "message": "Globe"
+  },
+  "iconSymbolChat": {
+    "message": "Chat"
+  },
+  "iconSymbolMoney": {
+    "message": "Money"
+  },
+  "iconSymbolGame": {
+    "message": "Game"
+  },
+  "iconSymbolCamera": {
+    "message": "Camera"
+  },
+  "iconSymbolFlask": {
+    "message": "Lab"
+  },
+  "iconSymbolPlane": {
+    "message": "Travel"
+  },
+  "iconSymbolGear": {
+    "message": "Settings"
   }
 }

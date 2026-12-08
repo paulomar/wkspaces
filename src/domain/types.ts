@@ -43,6 +43,11 @@ export interface Workspace extends WorkspaceSession {
   name: string;
   /** `#RRGGBB` */
   color: string;
+  /**
+   * Icon style and glyph (see `domain/icons.ts`): absent = the app icon in `color`,
+   * `badge[:C]` = app icon with a letter/digit badge, `glyph[:C|:s:<symbol>]` = replacement icon.
+   */
+  icon?: string;
   /** Fractional-index key that defines list order. */
   sortKey: string;
   createdAt: number;

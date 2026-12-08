@@ -5,6 +5,8 @@
   import { t, type MessageKey } from '../shared/i18n';
   import type { LauncherView, WorkspaceView } from '../shared/messages';
   import type { UiApi } from './api';
+  import IconPicker from './IconPicker.svelte';
+  import WorkspaceIcon from './WorkspaceIcon.svelte';
 
   interface Props {
     api: UiApi;
@@ -20,6 +22,8 @@
   let confirming = $state(false);
   let dragId = $state<string | null>(null);
   let dropId = $state<string | null>(null);
+  /** Workspace whose icon picker is open (one at a time). */
+  let pickerFor = $state<string | null>(null);
   let root: HTMLElement | undefined = $state();
 
   const SORTS: { value: WorkspaceSort; label: MessageKey }[] = [
@@ -121,6 +125,19 @@
       input.value = ws.name;
       input.blur();
     }
+  }
+
+  function setIcon(id: string, icon: string | null): void {
+    void run(() => api.call('workspace.setIcon', { id, icon }));
+  }
+
+  function closePicker(id: string): void {
+    pickerFor = null;
+    void tick().then(() =>
+      root
+        ?.querySelector<HTMLElement>(`[data-manage-id="${id}"] [data-testid="manage-icon"]`)
+        ?.focus(),
+    );
   }
 
   async function setSort(value: WorkspaceSort): Promise<void> {
@@ -235,6 +252,17 @@
         >
           ⋮⋮
         </span>
+        <button
+          class="icon-btn"
+          type="button"
+          aria-expanded={pickerFor === ws.id}
+          aria-label={t('changeIcon', ws.name)}
+          title={t('changeIcon', ws.name)}
+          onclick={() => (pickerFor = pickerFor === ws.id ? null : ws.id)}
+          data-testid="manage-icon"
+        >
+          <WorkspaceIcon name={ws.name} color={ws.color} icon={ws.icon} size={22} />
+        </button>
         <input
           class="color"
           type="color"
@@ -281,6 +309,17 @@
           ↓
         </button>
       </li>
+      {#if pickerFor === ws.id}
+        <li class="picker-row">
+          <IconPicker
+            name={ws.name}
+            color={ws.color}
+            icon={ws.icon}
+            onPick={(icon) => setIcon(ws.id, icon)}
+            onClose={() => closePicker(ws.id)}
+          />
+        </li>
+      {/if}
     {/each}
   </ul>
 </div>
@@ -403,5 +442,13 @@
   }
   .arrow {
     padding: 2px 6px;
+  }
+  .icon-btn {
+    padding: 1px;
+    display: flex;
+    align-items: center;
+  }
+  .picker-row {
+    padding: 0 6px 6px;
   }
 </style>

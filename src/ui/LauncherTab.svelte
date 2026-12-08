@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import type { UiApi } from './api';
   import Launcher from './Launcher.svelte';
+  import { applyTabIdentity } from './tab-identity';
 
   let { api }: { api: UiApi } = $props();
   let launcher: ReturnType<typeof Launcher> | undefined = $state();
@@ -27,7 +28,13 @@
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions (Escape is handled by the launcher) -->
 <div class="backdrop" onclick={onBackdropClick} data-testid="backdrop">
   <div class="card">
-    <Launcher bind:this={launcher} {api} mode="tab" onClose={dismiss} />
+    <Launcher
+      bind:this={launcher}
+      {api}
+      mode="tab"
+      onClose={dismiss}
+      onView={(view) => applyTabIdentity(document, view)}
+    />
   </div>
 </div>
 

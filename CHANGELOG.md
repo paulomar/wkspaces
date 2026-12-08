@@ -2,6 +2,23 @@
 
 All notable changes to OpenWorkspaces. Versions follow [Semantic Versioning](https://semver.org).
 
+## [1.4.0] - 2026-12-08
+
+### Added
+
+- Workspace icons, in the workspace color, chosen per workspace in Manage (icon button): the app
+  icon, the app icon with a letter or number badge, or a replacement icon (letter, number or one
+  of 16 symbols). "Automatic" uses the first letter or number of the name.
+- The pinned launcher tab shows the window's workspace: its icon as the tab icon and its name as
+  the tab title (visible on hover and in the window title). Windows without a workspace keep the
+  OpenWorkspaces icon.
+- Icons sync between browsers and are included in JSON export/import.
+
+### Notes
+
+- A browser still on 1.3.0 or older can drop chosen icons when it syncs. Update every browser to
+  1.4.0.
+
 ## [1.3.0] - 2026-12-08
 
 ### Added

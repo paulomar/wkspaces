@@ -14,8 +14,9 @@ src/
                ContextMenuManager, SnapshotStore, StateApplier,
                SyncEngine, SyncController, router, view
   shared/      message contracts, i18n, clock/id generators
-  ui/          Svelte components (Launcher, TabEditor, ImportGuide, LauncherTab, Settings)
-               + UiApi client
+  ui/          Svelte components (Launcher, ManageWorkspaces, IconPicker, TabEditor, ImportGuide,
+               LauncherTab, Settings) + UiApi client; glyph.ts draws workspace icons as SVG
+               data URLs (list images and the launcher tab favicon)
   entrypoints/ WXT entrypoints: background, launcher and import (unlisted pages), popup, options
 ```
 
@@ -64,11 +65,15 @@ src/
 | session `ow.lastActiveTab` | window id -> last non-launcher tab                                                        | no             |
 
 ```
-Workspace  = { id, name, color, sortKey, tabs: SavedTab[], groups: SavedGroup[], createdAt, updatedAt }
+Workspace  = { id, name, color, icon?, sortKey, tabs: SavedTab[], groups: SavedGroup[], createdAt, updatedAt }
 SavedTab   = { id, url, title, pinned, groupId: string | null }
 SavedGroup = { id, title, color: grey|blue|red|yellow|green|pink|purple|cyan|orange, collapsed }
 ```
 
+- `icon` (optional, `domain/icons.ts`): absent = the app icon in `color`; `badge[:C]` = app icon
+  with a letter/digit badge; `glyph[:C|:s:<symbol>]` = replacement icon. No glyph = Automatic
+  (first letter or digit of the name). Unknown values read as the app icon. The launcher tab sets
+  its own `document.title` and favicon from the window's workspace (`ui/tab-identity.ts`).
 - IDs are UUIDs; saved tab and group IDs stay stable across navigation, close/reopen and browser
   restarts (live tabs are matched to saved tabs by URL, in order: `matchTabs`).
 - Saved tab order keeps browser invariants: pinned tabs first, group members contiguous

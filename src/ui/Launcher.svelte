@@ -14,9 +14,11 @@
     /** `tab` = left-pinned launcher tab, `popup` = toolbar popup. */
     mode: 'tab' | 'popup';
     onClose: () => void;
+    /** Called with every view loaded for this window. */
+    onView?: (view: LauncherView) => void;
   }
 
-  let { api, mode, onClose }: Props = $props();
+  let { api, mode, onClose, onView }: Props = $props();
 
   let windowId = $state(-1);
   let view = $state<LauncherView | null>(null);
@@ -65,6 +67,10 @@
       view = await api.call('view.get', { windowId });
     });
   }
+
+  $effect(() => {
+    if (view) onView?.(view);
+  });
 
   export function focusFilter(): void {
     filterInput?.focus();
@@ -421,7 +427,7 @@
         >
           {#if editingId === ws.id}
             <div class="main editing">
-              <WorkspaceIcon color={ws.color} />
+              <WorkspaceIcon name={ws.name} color={ws.color} icon={ws.icon} />
               <input
                 class="rename"
                 bind:this={renameInput}
@@ -440,7 +446,7 @@
               onclick={() => openWorkspace(ws)}
               data-testid="open-workspace"
             >
-              <WorkspaceIcon color={ws.color} />
+              <WorkspaceIcon name={ws.name} color={ws.color} icon={ws.icon} />
               <span class="info">
                 <span class="name" data-testid="workspace-name">{ws.name}</span>
                 <span class="meta">{tabCountLabel(ws.tabCount)}</span>

@@ -1,4 +1,5 @@
 import { defaultColorFor, normalizeColor } from '../colors';
+import { normalizeIcon } from '../icons';
 import { isValidSortKey, keyBetween } from '../sort-key';
 import { normalizeSession } from '../tabs';
 import {
@@ -111,12 +112,14 @@ export function parseExport(json: string, extensionOrigin: string, now: number):
         ? raw.sortKey
         : keyBetween(lastKey, null);
     lastKey = sortKey > (lastKey ?? '') ? sortKey : lastKey;
+    const icon = normalizeIcon(raw.icon);
     result[id] = {
       id,
       name,
       color:
         (typeof raw.color === 'string' ? normalizeColor(raw.color) : null) ??
         defaultColorFor(index),
+      ...(icon === undefined ? {} : { icon }),
       sortKey,
       ...normalizeSession({ tabs, groups }),
       createdAt: num(raw.createdAt, now),

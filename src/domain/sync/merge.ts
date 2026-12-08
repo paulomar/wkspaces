@@ -1,3 +1,4 @@
+import { normalizeIcon } from '../icons';
 import { normalizeSession } from '../tabs';
 import type { SavedGroup, SavedTab } from '../types';
 import type { SyncDoc, SyncWorkspace, Tombstones } from './document';
@@ -150,10 +151,16 @@ export function mergeWorkspace(
     tabs: order.map((id) => mergedTabs.get(id) as SavedTab),
     groups: mergeGroups(base?.groups ?? [], local.groups, remote.groups, preferLocal),
   });
+  // An absent icon is a value (the app icon), not "unknown": compare it as 'app'.
+  const iconOf = (ws: SyncWorkspace) => normalizeIcon(ws.icon) ?? 'app';
+  const icon = normalizeIcon(
+    pick3(base && iconOf(base), iconOf(local), iconOf(remote), preferLocal),
+  );
   return {
     id: local.id,
     name: pick3(base?.name, local.name, remote.name, preferLocal),
     color: pick3(base?.color, local.color, remote.color, preferLocal),
+    ...(icon === undefined ? {} : { icon }),
     sortKey: pick3(base?.sortKey, local.sortKey, remote.sortKey, preferLocal),
     ...session,
     createdAt: Math.min(local.createdAt, remote.createdAt),

@@ -27,7 +27,14 @@ export function editorTab(id: string, extra: Partial<EditorTab> = {}): EditorTab
 export function workspace(
   partial: Partial<WorkspaceView> & { id: string; name: string },
 ): WorkspaceView {
-  return { color: '#0078D4', tabCount: 2, status: 'closed', updateAvailable: false, ...partial };
+  return {
+    color: '#0078D4',
+    icon: null,
+    tabCount: 2,
+    status: 'closed',
+    updateAvailable: false,
+    ...partial,
+  };
 }
 
 /** In-memory UiApi that records calls and lets tests mutate the view. */
@@ -132,6 +139,12 @@ export function createFakeUiApi(initial: WorkspaceView[] = []) {
         if (ws) ws.color = String(payload.color).toUpperCase();
         return null;
       }
+      case 'workspace.setIcon': {
+        const ws = find(payload.id);
+        const icon = payload.icon as string | null;
+        if (ws) ws.icon = icon === 'app' ? null : icon;
+        return null;
+      }
       case 'workspace.deleteMany': {
         const ids = payload.ids as string[];
         view.workspaces = view.workspaces.filter((w) => !ids.includes(w.id));
@@ -159,6 +172,7 @@ export function createFakeUiApi(initial: WorkspaceView[] = []) {
           id: ws.id,
           name: ws.name,
           color: ws.color,
+          icon: ws.icon,
           editable: ws.status === 'closed',
           tabs: structuredClone(tabs.get(ws.id) ?? []),
         };

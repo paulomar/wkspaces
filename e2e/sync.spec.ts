@@ -113,7 +113,7 @@ test.describe('Google Drive sync (fake Drive)', () => {
     await expect(launcher.getByTestId('apply-update')).toHaveCount(0);
   });
 
-  test('a manual reorder on one device reaches the other', async ({
+  test('a manual reorder and an icon on one device reach the other', async ({
     world: a,
     newDevice,
     baseURL,
@@ -147,5 +147,21 @@ test.describe('Google Drive sync (fake Drive)', () => {
     await expect
       .poll(() => order(b, bOptions), { timeout: 60_000, intervals: [1000] })
       .toEqual(['Two', 'One']);
+
+    // The icon chosen on device A reaches device B.
+    await launcher
+      .locator('[data-testid="manage-row"][data-name="Two"]')
+      .getByTestId('manage-icon')
+      .click();
+    await launcher.getByTestId('icon-style-glyph').click();
+    await launcher.locator('[data-testid="icon-option"][data-icon="glyph:7"]').click();
+    const iconOf = async (name: string) =>
+      (
+        (await b.command(bOptions, 'view.get', { windowId: -1 })).data!.workspaces as {
+          name: string;
+          icon: string | null;
+        }[]
+      ).find((w) => w.name === name)?.icon;
+    await expect.poll(() => iconOf('Two'), { timeout: 60_000, intervals: [1000] }).toBe('glyph:7');
   });
 });

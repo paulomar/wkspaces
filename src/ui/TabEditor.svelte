@@ -72,7 +72,7 @@
     </button>
     {#if view}
       <span class="title">
-        <WorkspaceIcon color={view.color} />
+        <WorkspaceIcon name={view.name} color={view.color} icon={view.icon} />
         <strong data-testid="editor-name">{view.name}</strong>
       </span>
     {/if}

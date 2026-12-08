@@ -38,6 +38,7 @@ export function buildView(
           id: ws.id,
           name: ws.name,
           color: ws.color,
+          icon: ws.icon ?? null,
           tabCount: ws.tabs.length,
           status: wsStatus,
           updateAvailable: pending.has(ws.id) && openIn !== undefined,

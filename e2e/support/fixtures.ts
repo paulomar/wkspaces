@@ -35,6 +35,7 @@ export interface StoredWorkspace {
   id: string;
   name: string;
   color: string;
+  icon?: string;
   tabs: { id: string; url: string; title: string; pinned: boolean; groupId: string | null }[];
   groups: { id: string; title: string; color: string; collapsed: boolean }[];
 }
@@ -94,6 +95,11 @@ export class World {
           })),
       windowId,
     );
+  }
+
+  /** The favicon URL the browser reports for a tab. */
+  async tabFavicon(tabId: number): Promise<string> {
+    return this.sw.evaluate(async (id) => (await chrome.tabs.get(id)).favIconUrl ?? '', tabId);
   }
 
   async groupsOf(windowId: number): Promise<GroupInfo[]> {

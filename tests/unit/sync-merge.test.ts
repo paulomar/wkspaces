@@ -344,3 +344,38 @@ describe('merge properties', () => {
     );
   });
 });
+
+describe('workspace icon in sync', () => {
+  const base = () => doc(map(ws('a', [], { updatedAt: 1 })));
+
+  it('takes the icon changed on one side even when the other side is newer', () => {
+    const local = map(ws('a', [], { icon: 'badge:B', updatedAt: 5 }));
+    const remote = map(ws('a', [], { name: 'Renamed', updatedAt: 9 }));
+    const result = merged(base(), local, remote);
+    expect(result.a?.icon).toBe('badge:B');
+    expect(result.a?.name).toBe('Renamed');
+  });
+
+  it('keeps a reset to the app icon made on one side', () => {
+    const withIcon = doc(map(ws('a', [], { icon: 'glyph:s:home', updatedAt: 1 })));
+    const local = map(ws('a', [], { updatedAt: 5 }));
+    const remote = map(ws('a', [], { icon: 'glyph:s:home', name: 'X', updatedAt: 9 }));
+    const result = merged(withIcon, local, remote);
+    expect(result.a && 'icon' in result.a).toBe(false);
+  });
+
+  it('uses the most recently updated side when both changed the icon', () => {
+    const local = map(ws('a', [], { icon: 'badge:L', updatedAt: 5 }));
+    const remote = map(ws('a', [], { icon: 'glyph:7', updatedAt: 9 }));
+    expect(merged(base(), local, remote).a?.icon).toBe('glyph:7');
+  });
+
+  it('round-trips through the document and reads unknown icons as the app icon', () => {
+    const d = doc(map(ws('a', [], { icon: 'glyph:s:plane' })));
+    expect(fromSyncDoc(d).a?.icon).toBe('glyph:s:plane');
+    const future = { ...d, workspaces: { a: { ...d.workspaces.a!, icon: 'sticker:cat' } } };
+    const read = fromSyncDoc(future);
+    expect(read.a && 'icon' in read.a).toBe(false);
+    expect(read.a?.name).toBe('A');
+  });
+});

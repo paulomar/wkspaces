@@ -174,4 +174,85 @@ describe('Manage workspaces', () => {
     await user.click(within(row('Alpha')).getByTestId('manage-down'));
     await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('boom'));
   });
+
+  describe('icon picker', () => {
+    const picker = () => screen.queryByTestId('icon-picker');
+    const option = (value: string) =>
+      within(picker()!)
+        .getAllByTestId('icon-option')
+        .find((b) => b.getAttribute('data-icon') === value)!;
+    const iconCalls = (api: { calls: { name: string; payload: unknown }[] }) =>
+      api.calls.filter((c) => c.name === 'workspace.setIcon').map((c) => c.payload);
+
+    it('opens one picker at a time and starts on the app icon without a grid', async () => {
+      const { user } = await openManage();
+      await user.click(within(row('Alpha')).getByTestId('manage-icon'));
+      expect(picker()).toBeTruthy();
+      expect(screen.getByTestId('icon-style-app').getAttribute('aria-pressed')).toBe('true');
+      expect(screen.queryByTestId('icon-grid')).toBeNull();
+      await user.click(within(row('Beta')).getByTestId('manage-icon'));
+      expect(screen.getAllByTestId('icon-picker')).toHaveLength(1);
+      expect(within(row('Beta')).getByTestId('manage-icon').getAttribute('aria-expanded')).toBe(
+        'true',
+      );
+    });
+
+    it('switches style, picks a letter badge, a symbol and goes back to the app icon', async () => {
+      const { api, user } = await openManage();
+      await user.click(within(row('Alpha')).getByTestId('manage-icon'));
+
+      await user.click(screen.getByTestId('icon-style-badge'));
+      await waitFor(() => expect(screen.getByTestId('icon-grid')).toBeTruthy());
+      // Automatic first, then A-Z and 0-9; no symbols for badges.
+      expect(within(picker()!).getAllByTestId('icon-option')).toHaveLength(37);
+      expect(option('badge').getAttribute('aria-pressed')).toBe('true');
+      expect(option('badge').getAttribute('aria-label')).toBe('Automatic');
+      await user.click(option('badge:B'));
+      await waitFor(() => expect(option('badge:B').getAttribute('aria-pressed')).toBe('true'));
+      expect(option('badge:7').getAttribute('aria-label')).toBe('Number 7');
+
+      // The letter is kept when switching to a replacement icon.
+      await user.click(screen.getByTestId('icon-style-glyph'));
+      await waitFor(() => expect(option('glyph:B').getAttribute('aria-pressed')).toBe('true'));
+      expect(within(picker()!).getAllByTestId('icon-option')).toHaveLength(53);
+      await user.click(option('glyph:s:plane'));
+      expect(option('glyph:s:plane').getAttribute('aria-label')).toBe('Travel');
+
+      // A symbol is not a badge: switching back to badges starts at Automatic.
+      await user.click(screen.getByTestId('icon-style-badge'));
+      await user.click(screen.getByTestId('icon-style-app'));
+      await waitFor(() => expect(screen.queryByTestId('icon-grid')).toBeNull());
+
+      expect(iconCalls(api)).toEqual([
+        { id: 'a', icon: 'badge' },
+        { id: 'a', icon: 'badge:B' },
+        { id: 'a', icon: 'glyph:B' },
+        { id: 'a', icon: 'glyph:s:plane' },
+        { id: 'a', icon: 'badge' },
+        { id: 'a', icon: null },
+      ]);
+      expect(api.view.workspaces[0]?.icon).toBeNull();
+    });
+
+    it('moves with arrow keys and closes with Escape without leaving Manage', async () => {
+      const { user } = await openManage();
+      await user.click(within(row('Gamma')).getByTestId('manage-icon'));
+      await user.click(screen.getByTestId('icon-style-glyph'));
+      await waitFor(() => expect(screen.getByTestId('icon-grid')).toBeTruthy());
+      option('glyph').focus();
+      await user.keyboard('{ArrowRight}');
+      expect(document.activeElement).toBe(option('glyph:A'));
+      await user.keyboard('{ArrowDown}');
+      expect(document.activeElement?.getAttribute('aria-label')).toBe('Letter K');
+      await user.keyboard('{Escape}');
+      await waitFor(() => expect(picker()).toBeNull());
+      expect(screen.getByTestId('manage')).toBeTruthy();
+      await waitFor(() =>
+        expect(document.activeElement).toBe(within(row('Gamma')).getByTestId('manage-icon')),
+      );
+      await user.click(within(row('Gamma')).getByTestId('manage-icon'));
+      await user.click(screen.getByTestId('icon-picker-close'));
+      expect(picker()).toBeNull();
+    });
+  });
 });

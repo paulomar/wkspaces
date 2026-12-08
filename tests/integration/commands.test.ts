@@ -29,6 +29,35 @@ describe('command router', () => {
     expect(h.browser.hasWindow(win.id)).toBe(true);
   });
 
+  it('sets, clears and validates the workspace icon', async () => {
+    const h = await createHarness();
+    const win = h.browser.createWindow(['https://a.test/']);
+    await h.idle();
+    const { id } = await h.call('workspace.create', { name: 'Work', windowId: win.id });
+    let view = await h.call('view.get', { windowId: win.id });
+    expect(view.workspaces[0]?.icon).toBeNull();
+
+    await h.call('workspace.setIcon', { id, icon: 'badge:B' });
+    expect(h.stored().workspaces[id]?.icon).toBe('badge:B');
+    view = await h.call('view.get', { windowId: win.id });
+    expect(view.workspaces[0]?.icon).toBe('badge:B');
+
+    await expect(h.call('workspace.setIcon', { id, icon: 'glyph:s:nope' })).rejects.toMatchObject({
+      code: 'invalid-input',
+    });
+    expect(h.stored().workspaces[id]?.icon).toBe('badge:B');
+    await expect(
+      h.call('workspace.setIcon', { id: 'missing', icon: 'badge' }),
+    ).rejects.toMatchObject({ code: 'not-found' });
+
+    await h.call('workspace.setIcon', { id, icon: 'app' });
+    expect(h.stored().workspaces[id]?.icon).toBeUndefined();
+    await h.call('workspace.setIcon', { id, icon: 'glyph:s:plane' });
+    await h.call('workspace.setIcon', { id, icon: null });
+    view = await h.call('view.get', { windowId: win.id });
+    expect(view.workspaces[0]?.icon).toBeNull();
+  });
+
   it('lists workspaces in order with status for the requesting window', async () => {
     const h = await createHarness();
     const w1 = h.browser.createWindow(['https://a.test/']);

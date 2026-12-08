@@ -249,7 +249,8 @@ describe('Launcher', () => {
   it('renders names as plain text (no markup injection)', async () => {
     setup('popup', [workspace({ id: 'x', name: '<img src=x onerror="window.__pwned=1">' })]);
     await waitFor(() => expect(names()).toEqual(['<img src=x onerror="window.__pwned=1">']));
-    expect(document.querySelector('img')).toBeNull();
+    expect(document.querySelector('img:not([data-testid="workspace-icon"])')).toBeNull();
+    expect(document.querySelector('img[src="x"]')).toBeNull();
   });
 
   it('shows the read-only banner for data from a newer version', async () => {
@@ -293,5 +294,32 @@ describe('LauncherTab shell', () => {
         { name: 'launcher.dismiss', payload: { windowId: 7 } },
       ]),
     );
+  });
+
+  it('shows the window workspace as the tab title and favicon, live', async () => {
+    document.title = 'OpenWorkspaces';
+    const api = createFakeUiApi([
+      workspace({ id: 'a', name: 'Work', color: '#D83B01', status: 'current', icon: 'badge' }),
+      workspace({ id: 'b', name: 'Home' }),
+    ]);
+    render(LauncherTab, { props: { api } });
+    const favicon = () => document.querySelector('link[rel="icon"]')?.getAttribute('href') ?? '';
+    await waitFor(() => expect(document.title).toBe('Work'));
+    expect(decodeURIComponent(favicon())).toContain('#D83B01');
+    expect(decodeURIComponent(favicon())).toContain('>W</text>');
+
+    const ws = api.view.workspaces[0]!;
+    ws.name = 'Office';
+    ws.color = '#4F6BED';
+    api.notify();
+    await waitFor(() => expect(document.title).toBe('Office'));
+    expect(decodeURIComponent(favicon())).toContain('#4F6BED');
+    expect(decodeURIComponent(favicon())).toContain('>O</text>');
+
+    api.view.currentWorkspaceId = null;
+    api.notify();
+    await waitFor(() => expect(document.title).toBe('OpenWorkspaces'));
+    expect(decodeURIComponent(favicon())).toContain('#0078D4');
+    expect(decodeURIComponent(favicon())).not.toContain('<text');
   });
 });

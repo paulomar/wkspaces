@@ -1,4 +1,5 @@
 import { defaultColorFor, normalizeColor } from './colors';
+import { isValidIcon, normalizeIcon } from './icons';
 import { keyBetween } from './sort-key';
 import { normalizeSession, sameSession } from './tabs';
 import {
@@ -115,6 +116,28 @@ export function recolorWorkspace(
   if (!color) throw new DomainError('invalid-color', `Invalid color ${rawColor}`);
   if (color === ws.color) return map;
   return { ...map, [id]: { ...ws, color, updatedAt: now } };
+}
+
+/**
+ * Sets the icon (`null` or `app` = the app icon). Invalid values throw `invalid-input`; the
+ * canonical value is stored and the same map is returned when nothing changes.
+ */
+export function setWorkspaceIcon(
+  map: WorkspaceMap,
+  id: string,
+  rawIcon: string | null,
+  now: number,
+): WorkspaceMap {
+  const ws = requireWorkspace(map, id);
+  if (rawIcon !== null && !isValidIcon(rawIcon))
+    throw new DomainError('invalid-input', `Invalid icon ${rawIcon}`);
+  const icon = rawIcon === null ? undefined : normalizeIcon(rawIcon);
+  if (icon === ws.icon) return map;
+  const { icon: _previous, ...rest } = ws;
+  return {
+    ...map,
+    [id]: icon === undefined ? { ...rest, updatedAt: now } : { ...rest, icon, updatedAt: now },
+  };
 }
 
 export function deleteWorkspace(map: WorkspaceMap, id: string): WorkspaceMap {
