@@ -1,12 +1,16 @@
 import type { WorkspaceMap } from '../domain/types';
 import type { StorageArea } from '../ports/browser';
 import type { Clock, IdGenerator } from '../shared/env';
-import type { SnapshotInfo, SnapshotReason } from '../shared/messages';
+import {
+  MAX_AUTO_SNAPSHOTS,
+  MAX_MANUAL_SNAPSHOTS,
+  type SnapshotInfo,
+  type SnapshotReason,
+} from '../shared/messages';
 import { Mutex } from '../storage/mutex';
 import { AUX_KEYS } from '../storage/schema';
 
-export const MAX_AUTO_SNAPSHOTS = 10;
-export const MAX_MANUAL_SNAPSHOTS = 10;
+export { MAX_AUTO_SNAPSHOTS, MAX_MANUAL_SNAPSHOTS };
 /** Automatic sync snapshots are taken at most this often. */
 export const SYNC_SNAPSHOT_INTERVAL_MS = 60 * 60 * 1000;
 
@@ -27,6 +31,11 @@ export class SnapshotStore {
 
   async list(): Promise<SnapshotInfo[]> {
     return (await this.readAll()).map(({ workspaces: _w, ...info }) => info);
+  }
+
+  /** Bytes the backups use in this browser's extension storage. */
+  bytesInUse(): Promise<number> {
+    return this.deps.local.getBytesInUse([AUX_KEYS.snapshots]);
   }
 
   async get(id: string): Promise<Snapshot | undefined> {

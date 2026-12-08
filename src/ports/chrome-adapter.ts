@@ -43,6 +43,7 @@ function storageArea(area: chrome.storage.StorageArea): StorageArea {
     get: (keys) => area.get(keys),
     set: (items) => area.set(items),
     remove: (keys) => area.remove(keys),
+    getBytesInUse: (keys) => area.getBytesInUse(keys),
   };
 }
 

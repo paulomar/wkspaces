@@ -149,10 +149,10 @@
     "message": "Importar do Edge"
   },
   "importIntro": {
-    "message": "Como trazer os workspaces do Edge (ou qualquer janela) para o OpenWorkspaces."
+    "message": "Como trazer os espaços de trabalho do Edge (ou qualquer janela) para o OpenWorkspaces."
   },
   "importGuideTitle": {
-    "message": "Importar workspaces do Edge"
+    "message": "Importar espaços de trabalho do Edge"
   },
   "backupsTitle": {
     "message": "Cópias de segurança"
@@ -327,22 +327,22 @@
     }
   },
   "importGuideIntro": {
-    "message": "O Edge não permite que extensões leiam seus workspaces, então você traz cada um pela sua janela. Leva poucos segundos por workspace."
+    "message": "O Edge não permite que extensões leiam seus espaços de trabalho, então você traz cada um pela janela dele. Leva poucos segundos por espaço de trabalho."
   },
   "importGuideStep1": {
-    "message": "No Edge, abra uma janela comum (que não seja um workspace)."
+    "message": "No Edge, abra uma janela comum (que não seja um espaço de trabalho)."
   },
   "importGuideStep2": {
-    "message": "Abra o menu Workspaces no canto superior esquerdo, escolha um workspace e use o ícone dele para abri-lo em uma nova janela."
+    "message": "Abra o menu de espaços de trabalho no canto superior esquerdo, escolha um e use o ícone dele para abri-lo em uma nova janela."
   },
   "importGuideStep3": {
-    "message": "Nessa nova janela, clique no ícone do OpenWorkspaces na barra de ferramentas (ou na aba fixada do launcher) e clique em Novo."
+    "message": "Nessa nova janela, clique no ícone do OpenWorkspaces na barra de ferramentas (ou na aba fixada do painel) e clique em Novo."
   },
   "importGuideStep4": {
-    "message": "Digite um nome, clique em Criar e responda Importar quando perguntado \"Importar N abas desta janela?\". A janela passa a ser esse workspace."
+    "message": "Digite um nome, clique em Criar e responda Importar quando perguntado \"Importar N abas desta janela?\". A janela passa a ser esse espaço de trabalho."
   },
   "importGuideStep5": {
-    "message": "Repita para cada workspace do Edge que quiser manter."
+    "message": "Repita para cada espaço de trabalho do Edge que quiser manter."
   },
   "importGuideAnyWindow": {
     "message": "Funciona com qualquer janela em qualquer navegador: abra as abas que quiser juntas em uma janela e siga os passos 3 e 4."
@@ -368,13 +368,13 @@
     "message": "Não, nova janela"
   },
   "backupReasonDelete": {
-    "message": "Antes de excluir workspaces"
+    "message": "Antes de excluir espaços de trabalho"
   },
   "manage": {
     "message": "Gerenciar"
   },
   "manageTitle": {
-    "message": "Organizar, renomear e excluir workspaces"
+    "message": "Organizar, renomear e excluir espaços de trabalho"
   },
   "manageDone": {
     "message": "Concluir"
@@ -392,7 +392,7 @@
     "message": "Nome Z–A"
   },
   "sortedHint": {
-    "message": "Ordenado por nome. Escolha Manual para arrastar ou mover workspaces."
+    "message": "Ordenado por nome. Escolha Manual para arrastar ou mover espaços de trabalho."
   },
   "dragHandle": {
     "message": "Arraste para reordenar"
@@ -414,7 +414,7 @@
     }
   },
   "deleteManyConfirm": {
-    "message": "Excluir $COUNT$ workspaces? Um backup é feito antes: você pode restaurá-lo em Configurações → Backups.",
+    "message": "Excluir $COUNT$ espaços de trabalho? Uma cópia é feita antes: você pode restaurá-la em Configurações → Cópias de segurança.",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -422,6 +422,23 @@
     }
   },
   "deleteManyConfirmOne": {
-    "message": "Excluir 1 workspace? Um backup é feito antes: você pode restaurá-lo em Configurações → Backups."
+    "message": "Excluir 1 espaço de trabalho? Uma cópia é feita antes: você pode restaurá-la em Configurações → Cópias de segurança."
+  },
+  "backupLocation": {
+    "message": "As cópias ficam no armazenamento da extensão neste navegador, somente neste dispositivo. Elas não ficam no Google Drive nem em nenhuma pasta, não são sincronizadas e são apagadas se você remover a extensão. Use Exportar abaixo para guardar uma cópia em um arquivo."
+  },
+  "backupUsage": {
+    "message": "Usando $SIZE$ · guarda até $AUTO$ cópias automáticas e $MANUAL$ manuais",
+    "placeholders": {
+      "size": {
+        "content": "$1"
+      },
+      "auto": {
+        "content": "$2"
+      },
+      "manual": {
+        "content": "$3"
+      }
+    }
   }
 }

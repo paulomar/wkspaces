@@ -78,7 +78,7 @@ describe('workspace.deleteMany', () => {
     expect(Object.values(h.stored().device.bindings)).toEqual([ids.beta]);
     expect(h.browser.windowIds()).toContain(alphaWindow);
 
-    const backups = await h.call('snapshot.list', {});
+    const { snapshots: backups } = await h.call('snapshot.list', {});
     expect(backups[0]).toMatchObject({ reason: 'delete', workspaceCount: 3 });
     await h.call('snapshot.restore', { id: backups[0]!.id });
     await h.idle();
@@ -88,7 +88,7 @@ describe('workspace.deleteMany', () => {
   it('does nothing (no backup) when no id exists', async () => {
     const { h } = await setup();
     await h.call('workspace.deleteMany', { ids: ['gone'] });
-    expect(await h.call('snapshot.list', {})).toEqual([]);
+    expect((await h.call('snapshot.list', {})).snapshots).toEqual([]);
     expect(Object.keys(h.stored().workspaces)).toHaveLength(3);
   });
 });

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test, type World } from './support/fixtures';
 
 async function workspace(
@@ -16,6 +17,16 @@ async function workspace(
 }
 
 test.describe('backups and portability', () => {
+  test('settings show the version and where backups are kept', async ({ world }) => {
+    const { version } = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string };
+    const options = await world.openExtensionPage('options.html', await world.firstWindowId());
+    await expect(options.getByTestId('settings-version')).toHaveText(`v${version}`);
+    await expect(options.getByTestId('backup-location')).toContainText('not in Google Drive');
+    await expect(options.getByTestId('backup-usage')).toContainText('keeps up to 10 automatic');
+    await options.getByTestId('create-backup').click();
+    await expect(options.getByTestId('backup-usage')).toContainText(/Using [1-9][0-9.,]* (B|kB)/);
+  });
+
   test('export, delete, then import (merge) brings the workspace back', async ({ world }) => {
     const home = await world.firstWindowId();
     const travel = await workspace(world, 'Travel', ['t1', 't2']);

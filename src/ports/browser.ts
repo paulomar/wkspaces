@@ -8,6 +8,8 @@ export interface StorageArea {
   get(keys: string[]): Promise<Record<string, unknown>>;
   set(items: Record<string, unknown>): Promise<void>;
   remove(keys: string[]): Promise<void>;
+  /** Bytes used by the given keys (key + JSON value, as the browser counts them). */
+  getBytesInUse(keys: string[]): Promise<number>;
 }
 
 export type WindowType = 'normal' | 'popup' | 'panel' | 'app' | 'devtools';

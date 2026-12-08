@@ -41,13 +41,18 @@ export function orderedWorkspaces(map: WorkspaceMap, sort: WorkspaceSort = 'manu
   );
 }
 
+/** Lower-cases and strips accents (diacritics) so "MÚSICA", "música" and "musica" compare equal. */
+export function foldForSearch(text: string): string {
+  return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+}
+
 export function filterWorkspaces<T extends { name: string }>(
   list: readonly T[],
   query: string,
 ): T[] {
-  const needle = query.trim().toLowerCase();
+  const needle = foldForSearch(query.trim());
   if (!needle) return [...list];
-  return list.filter((ws) => ws.name.toLowerCase().includes(needle));
+  return list.filter((ws) => foldForSearch(ws.name).includes(needle));
 }
 
 function requireWorkspace(map: WorkspaceMap, id: string): Workspace {

@@ -77,6 +77,10 @@ SavedGroup = { id, title, color: grey|blue|red|yellow|green|pink|purple|cyan|ora
   `workspace.move` rewrites only the moved workspace's key. Lists (launcher, popup, context
   menu) use `orderedWorkspaces(map, settings.workspaceSort)`: manual = by `sortKey`, name modes =
   `Intl.Collator` (base sensitivity, numeric) with an id tiebreak.
+- The launcher filter folds case and accents on both sides (`foldForSearch`: NFD, strip `\p{M}`,
+  lower-case) and matches substrings of names.
+- `snapshot.list` returns the backups and their size (`StorageArea.getBytesInUse`); the settings
+  page reads its version from the manifest through `UiApi.extensionVersion()`.
 - `workspace.deleteMany` stores an automatic backup (reason `delete`) and then deletes in one
   write.
 - Captured URLs: `http`, `https`, `file` only; launcher and browser-internal pages are excluded.

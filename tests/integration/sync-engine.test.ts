@@ -169,7 +169,7 @@ describe('sync engine', () => {
       changedLocal: true,
     });
     expect(Object.values(b.stored().workspaces).map((w) => w.name)).toEqual(['Remote one']);
-    expect((await b.call('snapshot.list', {})).map((s) => s.reason)).toEqual(['replace']);
+    expect((await b.call('snapshot.list', {})).snapshots.map((s) => s.reason)).toEqual(['replace']);
 
     const c = await device();
     await workspaceIn(c, 'Mine', ['https://m.test/']);

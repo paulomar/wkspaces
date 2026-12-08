@@ -423,5 +423,22 @@
   },
   "deleteManyConfirmOne": {
     "message": "Delete 1 workspace? A backup is taken first: you can restore it from Settings → Backups."
+  },
+  "backupLocation": {
+    "message": "Backups are kept in this browser's extension storage, on this device only. They are not in Google Drive or in any folder, are not synced, and are deleted if you remove the extension. Use Export below to keep a copy in a file."
+  },
+  "backupUsage": {
+    "message": "Using $SIZE$ · keeps up to $AUTO$ automatic and $MANUAL$ manual backups",
+    "placeholders": {
+      "size": {
+        "content": "$1"
+      },
+      "auto": {
+        "content": "$2"
+      },
+      "manual": {
+        "content": "$3"
+      }
+    }
   }
 }

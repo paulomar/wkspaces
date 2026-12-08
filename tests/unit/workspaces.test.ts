@@ -7,6 +7,7 @@ import {
   deleteWorkspace,
   filterWorkspaces,
   moveWorkspace,
+  foldForSearch,
   normalizeName,
   orderedWorkspaces,
   recolorWorkspace,
@@ -224,5 +225,28 @@ describe('filterWorkspaces', () => {
     const list = sortedWorkspaces(seed());
     expect(filterWorkspaces(list, 'HOME').map((w) => w.name)).toEqual(['Home', 'Homelab']);
     expect(filterWorkspaces(list, '  ')).toHaveLength(3);
+  });
+
+  it('ignores accents in both directions', () => {
+    const list = [{ name: 'Música' }, { name: 'Musicals' }, { name: 'Work' }, { name: 'Ação' }];
+    const names = (q: string) => filterWorkspaces(list, q).map((w) => w.name);
+    expect(names('musica')).toEqual(['Música', 'Musicals']);
+    expect(names('MÚSICA')).toEqual(['Música', 'Musicals']);
+    expect(names('acao')).toEqual(['Ação']);
+    expect(names('AÇÃ')).toEqual(['Ação']);
+  });
+
+  it('folding is idempotent and an accented name matches its plain form (property)', () => {
+    const accented = fc.string({ maxLength: 10 }).map((s) => s.normalize('NFC'));
+    fc.assert(
+      fc.property(accented, (name) => {
+        const folded = foldForSearch(name);
+        expect(foldForSearch(folded)).toBe(folded);
+        if (folded.trim()) {
+          expect(filterWorkspaces([{ name }], folded)).toHaveLength(1);
+        }
+      }),
+    );
+    expect(foldForSearch('Crème Brûlée')).toBe('creme brulee');
   });
 });

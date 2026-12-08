@@ -5,6 +5,14 @@ import Settings from '../../src/ui/Settings.svelte';
 import { createFakeUiApi } from '../support/fake-ui-api';
 
 describe('Settings', () => {
+  it('shows the installed version next to the title', async () => {
+    render(Settings, { props: { api: createFakeUiApi() } });
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toMatch(
+      /OpenWorkspaces settings\s+v1\.3\.0/,
+    );
+    expect(screen.getByTestId('settings-version').textContent).toBe('v1.3.0');
+  });
+
   it('loads and toggles the launcher tab setting', async () => {
     const api = createFakeUiApi();
     const user = userEvent.setup();

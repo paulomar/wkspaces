@@ -49,7 +49,10 @@
 </script>
 
 <main>
-  <h1>{t('settingsTitle')}</h1>
+  <h1>
+    {t('settingsTitle')}
+    <span class="version" data-testid="settings-version">v{api.extensionVersion()}</span>
+  </h1>
   <label class="setting">
     <input
       type="checkbox"
@@ -79,6 +82,12 @@
 </main>
 
 <style>
+  .version {
+    margin-left: 8px;
+    font-size: 0.6em;
+    font-weight: normal;
+    color: var(--text-muted);
+  }
   main {
     padding: 16px;
     max-width: 560px;

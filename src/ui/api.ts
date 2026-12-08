@@ -27,6 +27,8 @@ export interface UiApi {
   currentWindowId(): Promise<number>;
   /** Id of the tab hosting the page, or -1 (popup). */
   currentTabId(): Promise<number>;
+  /** Installed extension version, from the manifest. */
+  extensionVersion(): string;
 }
 
 /* c8 ignore start -- runtime glue, covered by E2E */
@@ -51,6 +53,9 @@ export const chromeApi: UiApi = {
   },
   async currentTabId() {
     return (await chrome.tabs.getCurrent())?.id ?? -1;
+  },
+  extensionVersion() {
+    return chrome.runtime.getManifest().version;
   },
 };
 /* c8 ignore stop */

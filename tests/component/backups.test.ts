@@ -9,6 +9,17 @@ const lastCommand = (api: { calls: { name: string; payload: unknown }[] }) =>
   api.calls.filter((c) => c.name !== 'snapshot.list').at(-1);
 
 describe('Backups', () => {
+  it('explains where backups are kept, their size and the limits', async () => {
+    render(Backups, { props: { api: createFakeUiApi() } });
+    expect(screen.getByTestId('backup-location').textContent).toContain(
+      'on this device only. They are not in Google Drive',
+    );
+    await waitFor(() => expect(screen.getByTestId('backup-usage').textContent).toContain('2.5 kB'));
+    expect(screen.getByTestId('backup-usage').textContent).toContain(
+      'keeps up to 10 automatic and 10 manual backups',
+    );
+  });
+
   it('shows the empty state, creates and restores backups with confirmation', async () => {
     const api = createFakeUiApi();
     const user = userEvent.setup();

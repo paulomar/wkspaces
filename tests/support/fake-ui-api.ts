@@ -44,7 +44,7 @@ export function createFakeUiApi(initial: WorkspaceView[] = []) {
   const failures = new Map<CommandName, string>();
   const tabs = new Map<string, EditorTab[]>();
   const snapshots: SnapshotInfo[] = [];
-  const data = { workspaceCount: 2, changed: true };
+  const data = { workspaceCount: 2, changed: true, bytesInUse: 2560 };
   const sync: SyncStatus & { needsChoice: boolean } = {
     clientIdAvailable: false,
     clientId: null,
@@ -79,6 +79,7 @@ export function createFakeUiApi(initial: WorkspaceView[] = []) {
     notify: () => listeners.forEach((l) => l()),
     currentWindowId: vi.fn(async () => 7),
     currentTabId: vi.fn(async () => 70),
+    extensionVersion: () => '1.3.0',
     subscribe(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);
@@ -178,7 +179,7 @@ export function createFakeUiApi(initial: WorkspaceView[] = []) {
         return null;
       }
       case 'snapshot.list':
-        return structuredClone(snapshots);
+        return { snapshots: structuredClone(snapshots), bytesInUse: data.bytesInUse };
       case 'snapshot.create': {
         const info: SnapshotInfo = {
           id: `s${snapshots.length + 1}`,

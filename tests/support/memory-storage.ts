@@ -29,6 +29,15 @@ export class MemoryStorage implements StorageArea {
     for (const key of keys) this.data.delete(key);
   }
 
+  async getBytesInUse(keys: string[]): Promise<number> {
+    let bytes = 0;
+    for (const key of keys) {
+      if (!this.data.has(key)) continue;
+      bytes += new TextEncoder().encode(key + JSON.stringify(this.data.get(key))).length;
+    }
+    return bytes;
+  }
+
   clear(): void {
     this.data.clear();
   }

@@ -1,12 +1,18 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { t, type MessageKey } from '../shared/i18n';
-  import type { SnapshotInfo, SnapshotReason } from '../shared/messages';
+  import { formatBytes, t, type MessageKey } from '../shared/i18n';
+  import {
+    MAX_AUTO_SNAPSHOTS,
+    MAX_MANUAL_SNAPSHOTS,
+    type SnapshotInfo,
+    type SnapshotReason,
+  } from '../shared/messages';
   import type { UiApi } from './api';
 
   let { api }: { api: UiApi } = $props();
 
   let backups = $state<SnapshotInfo[]>([]);
+  let bytesInUse = $state(0);
   let confirming = $state<string | null>(null);
   let status = $state('');
   let error = $state('');
@@ -32,7 +38,9 @@
 
   const refresh = () =>
     run(async () => {
-      backups = await api.call('snapshot.list', {});
+      const result = await api.call('snapshot.list', {});
+      backups = result.snapshots;
+      bytesInUse = result.bytesInUse;
     });
 
   onMount(() => {
@@ -65,6 +73,15 @@
     </span>
     <button type="button" onclick={create} data-testid="create-backup">{t('createBackup')}</button>
   </header>
+  <p class="note" data-testid="backup-location">{t('backupLocation')}</p>
+  <small class="muted" data-testid="backup-usage">
+    {t(
+      'backupUsage',
+      formatBytes(bytesInUse),
+      String(MAX_AUTO_SNAPSHOTS),
+      String(MAX_MANUAL_SNAPSHOTS),
+    )}
+  </small>
   {#if backups.length === 0}
     <p class="muted" data-testid="no-backups">{t('noBackups')}</p>
   {:else}
@@ -141,6 +158,13 @@
     gap: 6px;
     max-height: 260px;
     overflow-y: auto;
+  }
+  .note {
+    margin: 0;
+    padding: 8px 10px;
+    border-left: 3px solid var(--accent);
+    background: var(--surface-hover);
+    border-radius: 4px;
   }
   .confirm {
     display: flex;

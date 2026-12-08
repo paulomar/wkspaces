@@ -47,6 +47,10 @@ export interface WorkspaceTabsView {
 
 export type SnapshotReason = 'manual' | 'sync' | 'import' | 'restore' | 'replace' | 'delete';
 
+/** Backups kept per kind (oldest removed first). */
+export const MAX_AUTO_SNAPSHOTS = 10;
+export const MAX_MANUAL_SNAPSHOTS = 10;
+
 export interface SnapshotInfo {
   id: string;
   createdAt: number;
@@ -99,7 +103,11 @@ export interface CommandMap {
   'tab.openHere': { req: { url: string; windowId: number }; res: null };
   'tab.moveToWorkspace': { req: { tabId: number; workspaceId: string }; res: null };
   'import.open': { req: { windowId: number }; res: null };
-  'snapshot.list': { req: Record<string, never>; res: SnapshotInfo[] };
+  'snapshot.list': {
+    req: Record<string, never>;
+    /** Backups, newest first, and the storage they use on this device. */
+    res: { snapshots: SnapshotInfo[]; bytesInUse: number };
+  };
   'snapshot.create': { req: Record<string, never>; res: SnapshotInfo };
   'snapshot.restore': { req: { id: string }; res: null };
   'data.export': { req: Record<string, never>; res: { fileName: string; json: string } };

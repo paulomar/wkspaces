@@ -204,8 +204,6 @@ export class World {
   /** Activates the launcher tab of a window and returns its Page. */
   async openLauncherTab(windowId: number): Promise<Page> {
     let page: Page | undefined;
-    // Under load (seen on Edge) the tagged page occasionally never surfaces, e.g. when the
-    // launcher tab is replaced meanwhile: find the launcher tab and tag it again.
     for (let attempt = 1; !page; attempt++) {
       const tab = await this.waitForLauncherTab(windowId);
       // Tag the tab with a query parameter (a real navigation, unlike a fragment change),
@@ -215,20 +213,46 @@ export class World {
         tab.id,
         `${this.launcherUrl}?e2e=${tab.id}${fragment}`,
       ] as const);
-      const tagged = (url: string) => new URL(url).searchParams.get('e2e') === String(tab.id);
-      const find = () =>
-        this.context.pages().find((p) => p.url().startsWith(this.launcherUrl) && tagged(p.url()));
       try {
-        await expect.poll(() => Boolean(find()), { timeout: 5_000 }).toBe(true);
-        page = find();
+        await expect
+          .poll(async () => Boolean((page = await this.pageOfTab(tab.id))), { timeout: 5_000 })
+          .toBe(true);
       } catch (error) {
         if (attempt >= 3) throw error;
+        // Headless Edge occasionally crashes the extension's renderer; Playwright does not
+        // re-attach to a crashed tab, even after it navigates. Close the launcher tab: the
+        // extension adds a fresh one (new renderer, new Page). The tab may also have been
+        // replaced meanwhile; either way the next attempt finds the current launcher tab.
+        await this.sw.evaluate((id) => chrome.tabs.remove(id).catch(() => {}), tab.id);
       }
     }
     const launcher = page;
     await launcher.bringToFront();
     await expect(launcher.getByTestId('launcher')).toBeVisible();
     return launcher;
+  }
+
+  /**
+   * The Page showing the tagged launcher in tab `tabId`. Matches by URL first; under load (seen on
+   * Edge) a Page can keep a stale URL (often "") after the navigation, so other candidate pages
+   * are asked for their own location instead.
+   */
+  private async pageOfTab(tabId: number): Promise<Page | undefined> {
+    const tagged = (url: string) =>
+      url.startsWith(this.launcherUrl) && new URL(url).searchParams.get('e2e') === String(tabId);
+    const pages = this.context.pages();
+    const byUrl = pages.find((p) => tagged(p.url()));
+    if (byUrl) return byUrl;
+    for (const p of pages) {
+      const url = p.url();
+      if (url !== '' && !url.startsWith(this.launcherUrl)) continue;
+      const href = await Promise.race([
+        p.evaluate(() => location.href).catch(() => ''),
+        new Promise<string>((resolve) => setTimeout(() => resolve(''), 500)),
+      ]);
+      if (tagged(href)) return p;
+    }
+    return undefined;
   }
 
   /**

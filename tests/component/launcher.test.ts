@@ -43,6 +43,16 @@ describe('Launcher', () => {
     expect(screen.getByTestId('no-matches')).toBeTruthy();
   });
 
+  it('filters ignoring accents', async () => {
+    const { user } = setup('popup', [
+      workspace({ id: 'm', name: 'Música' }),
+      workspace({ id: 'w', name: 'Work' }),
+    ]);
+    await waitFor(() => expect(names()).toHaveLength(2));
+    await user.type(screen.getByTestId('filter'), 'musica');
+    expect(names()).toEqual(['Música']);
+  });
+
   it('shows an empty state', async () => {
     setup('popup', []);
     await waitFor(() => expect(screen.getByTestId('empty')).toBeTruthy());

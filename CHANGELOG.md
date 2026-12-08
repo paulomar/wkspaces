@@ -2,6 +2,20 @@
 
 All notable changes to OpenWorkspaces. Versions follow [Semantic Versioning](https://semver.org).
 
+## [1.3.0] - 2026-12-08
+
+### Added
+
+- The settings page shows the installed version.
+- Backups explain where they are kept (this browser, this device only; not in Google Drive, not
+  synced), how much space they use and how many are kept.
+
+### Changed
+
+- The launcher filter ignores accents: "musica" finds "Música".
+- Portuguese texts added in 1.1.0 and 1.2.0 now say "espaço de trabalho" and "cópia", like the
+  rest of the translation.
+
 ## [1.2.0] - 2026-12-08
 
 ### Added

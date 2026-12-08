@@ -129,4 +129,15 @@ test.describe('workspace lifecycle', () => {
     await popup.getByTestId('filter').press('Enter');
     await expect.poll(async () => Object.values(await world.bindings())).toContain(work?.id);
   });
+
+  test('the filter ignores accents', async ({ world }) => {
+    const windowId = await world.firstWindowId();
+    const launcher = await world.openLauncherTab(windowId);
+    await world.createInLauncher(launcher, 'Música');
+    await expect(launcher.getByTestId('workspace-row')).toHaveCount(1);
+    await launcher.getByTestId('filter').fill('musica');
+    await expect(launcher.getByTestId('workspace-name')).toHaveText(['Música']);
+    await launcher.getByTestId('filter').fill('xyz');
+    await expect(launcher.getByTestId('no-matches')).toBeVisible();
+  });
 });

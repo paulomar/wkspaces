@@ -41,7 +41,10 @@ describe('backups', () => {
     ).toEqual(['Home', 'Work']);
     expect(web(h, work.id)).toEqual(['https://1.test/', 'https://2.test/']);
     expect(h.stored().device.bindings[String(work.id)]).toBe(workId);
-    expect((await h.call('snapshot.list', {})).map((s) => s.reason)).toEqual(['restore', 'manual']);
+    expect((await h.call('snapshot.list', {})).snapshots.map((s) => s.reason)).toEqual([
+      'restore',
+      'manual',
+    ]);
     await expect(h.call('snapshot.restore', { id: 'nope' })).rejects.toMatchObject({
       code: 'not-found',
     });
@@ -83,6 +86,14 @@ describe('backups', () => {
     expect(await store.add('sync', {})).not.toBeNull();
   });
 
+  it('reports the storage used by backups', async () => {
+    const { h } = await withWorkspaces();
+    expect((await h.call('snapshot.list', {})).bytesInUse).toBe(0);
+    await h.call('snapshot.create', {});
+    const { bytesInUse } = await h.call('snapshot.list', {});
+    expect(bytesInUse).toBeGreaterThan(100);
+  });
+
   it('does not back up when an apply changes nothing', async () => {
     const { h } = await withWorkspaces();
     const json = (await h.call('data.export', {})).json;
@@ -90,7 +101,7 @@ describe('backups', () => {
       changed: false,
       workspaceCount: 2,
     });
-    expect(await h.call('snapshot.list', {})).toEqual([]);
+    expect((await h.call('snapshot.list', {})).snapshots).toEqual([]);
   });
 });
 
@@ -126,7 +137,7 @@ describe('export and import', () => {
         .map((w) => w.name)
         .sort(),
     ).toEqual(['Home', 'Mine', 'Work']);
-    expect((await target.call('snapshot.list', {}))[0]?.reason).toBe('import');
+    expect((await target.call('snapshot.list', {})).snapshots[0]?.reason).toBe('import');
   });
 
   it('replace import makes local workspaces exactly the file and updates open windows', async () => {

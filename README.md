@@ -23,7 +23,8 @@ contents and click the reload button on the extensions page; your data stays.
 ## Use
 
 - **Launcher:** the pinned tab at the left of every window, or the toolbar button (`Alt+W`).
-  Type to filter, arrow keys + Enter to open. `Current` marks this window's workspace, `Open`
+  Type to filter (case and accents are ignored: "musica" finds "Música"), arrow keys + Enter
+  to open. `Current` marks this window's workspace, `Open`
   one that is open in another window.
 - **Create:** "New", then a name. In an empty window the window simply becomes the workspace.
   If the window has tabs you are asked "Import N tabs from this window?": **Import** keeps them
@@ -52,7 +53,10 @@ Drive (the extension can only see files it created). Changes reach your other br
 about 30 seconds, or right away when you switch windows. By default, changes to a workspace that
 is open elsewhere update its window directly; turn that off to see "Update available" and apply
 when you choose. A backup is taken before sync changes your workspaces (at most hourly), and
-backups can be restored from settings.
+backups can be restored from settings. Backups stay in this browser's extension storage on this
+device only: they are not in Google Drive or in a folder, are not synced, and are deleted with
+the extension. Settings shows the space they use; use Export for a copy in a file. The settings
+page also shows the installed version.
 
 ## Development
 

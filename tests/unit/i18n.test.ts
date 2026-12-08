@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import en from '../../public/_locales/en/messages.json';
 import ptBR from '../../public/_locales/pt_BR/messages.json';
-import { formatMessage, t, tabCountLabel } from '../../src/shared/i18n';
+import { formatBytes, formatMessage, t, tabCountLabel } from '../../src/shared/i18n';
 
 type Messages = Record<
   string,
@@ -53,5 +53,11 @@ describe('t()', () => {
 
   it('formatMessage handles messages without placeholders', () => {
     expect(formatMessage({ message: 'Hi' }, ['x'])).toBe('Hi');
+  });
+
+  it('formats byte counts', () => {
+    expect(formatBytes(512, 'en')).toBe('512 B');
+    expect(formatBytes(2560, 'en')).toBe('2.5 kB');
+    expect(formatBytes(1.25 * 1024 * 1024, 'en')).toBe('1.3 MB');
   });
 });

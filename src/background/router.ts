@@ -191,7 +191,10 @@ export function createHandlers({
       await sync.applyPending(id);
       return null;
     },
-    'snapshot.list': () => snapshots.list(),
+    'snapshot.list': async () => {
+      const [list, bytesInUse] = await Promise.all([snapshots.list(), snapshots.bytesInUse()]);
+      return { snapshots: list, bytesInUse };
+    },
     'snapshot.create': async () => {
       const info = await snapshots.add('manual', (await repo.read()).workspaces);
       return info as NonNullable<typeof info>;

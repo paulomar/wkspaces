@@ -30,3 +30,22 @@ export function t(key: MessageKey, ...substitutions: string[]): string {
 export function tabCountLabel(count: number): string {
   return count === 1 ? t('tabCountOne') : t('tabCountMany', String(count));
 }
+
+/** Formats a byte count for people: "512 B", "2.5 KB", "1.2 MB" (in the UI language). */
+export function formatBytes(bytes: number, locale?: string): string {
+  const units = [
+    ['megabyte', 1024 * 1024],
+    ['kilobyte', 1024],
+  ] as const;
+  for (const [unit, size] of units) {
+    if (bytes >= size) {
+      return new Intl.NumberFormat(locale, {
+        style: 'unit',
+        unit,
+        unitDisplay: 'short',
+        maximumFractionDigits: 1,
+      }).format(bytes / size);
+    }
+  }
+  return `${new Intl.NumberFormat(locale).format(bytes)} B`;
+}
