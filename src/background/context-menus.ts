@@ -1,4 +1,4 @@
-import { sortedWorkspaces } from '../domain/workspaces';
+import { orderedWorkspaces } from '../domain/workspaces';
 import type { BrowserPorts, BrowserTab } from '../ports/browser';
 import { t } from '../shared/i18n';
 import type { Repository } from '../storage/repository';
@@ -30,7 +30,7 @@ export class ContextMenuManager {
     const { contextMenus } = this.deps.ports;
     const state = await this.deps.repo.read();
     await contextMenus.removeAll();
-    const workspaces = sortedWorkspaces(state.workspaces);
+    const workspaces = orderedWorkspaces(state.workspaces, state.device.settings.workspaceSort);
     this.children = [];
     if (workspaces.length === 0) return;
     await contextMenus.create({ id: MOVE_MENU_ID, title: t('menuMoveTab'), contexts: ['page'] });

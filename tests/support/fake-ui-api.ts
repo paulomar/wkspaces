@@ -37,7 +37,7 @@ export function createFakeUiApi(initial: WorkspaceView[] = []) {
     status: 'ok',
     workspaces: initial,
     currentWorkspaceId: initial.find((w) => w.status === 'current')?.id ?? null,
-    settings: { showLauncherTab: true },
+    settings: { showLauncherTab: true, workspaceSort: 'manual' },
     importableTabCount: 0,
   };
   const calls: { name: CommandName; payload: unknown }[] = [];
@@ -129,6 +129,23 @@ export function createFakeUiApi(initial: WorkspaceView[] = []) {
       case 'workspace.recolor': {
         const ws = find(payload.id);
         if (ws) ws.color = String(payload.color).toUpperCase();
+        return null;
+      }
+      case 'workspace.deleteMany': {
+        const ids = payload.ids as string[];
+        view.workspaces = view.workspaces.filter((w) => !ids.includes(w.id));
+        return null;
+      }
+      case 'workspace.move': {
+        const moving = find(payload.id);
+        if (!moving) throw new CommandFailure('not-found', 'missing');
+        const rest = view.workspaces.filter((w) => w !== moving);
+        const at =
+          payload.beforeId === null
+            ? rest.length
+            : rest.findIndex((w) => w.id === payload.beforeId);
+        rest.splice(at, 0, moving);
+        view.workspaces = rest;
         return null;
       }
       case 'workspace.delete':

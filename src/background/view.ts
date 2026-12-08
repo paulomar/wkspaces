@@ -1,4 +1,4 @@
-import { sortedWorkspaces } from '../domain/workspaces';
+import { orderedWorkspaces } from '../domain/workspaces';
 import type { LauncherView, WorkspaceStatus } from '../shared/messages';
 import type { AppState } from '../storage/schema';
 
@@ -29,18 +29,20 @@ export function buildView(
     currentWorkspaceId,
     settings: state.device.settings,
     importableTabCount,
-    workspaces: sortedWorkspaces(state.workspaces).map((ws) => {
-      const openIn = openWindowByWs.get(ws.id);
-      const wsStatus: WorkspaceStatus =
-        openIn === undefined ? 'closed' : openIn === windowId ? 'current' : 'open';
-      return {
-        id: ws.id,
-        name: ws.name,
-        color: ws.color,
-        tabCount: ws.tabs.length,
-        status: wsStatus,
-        updateAvailable: pending.has(ws.id) && openIn !== undefined,
-      };
-    }),
+    workspaces: orderedWorkspaces(state.workspaces, state.device.settings.workspaceSort).map(
+      (ws) => {
+        const openIn = openWindowByWs.get(ws.id);
+        const wsStatus: WorkspaceStatus =
+          openIn === undefined ? 'closed' : openIn === windowId ? 'current' : 'open';
+        return {
+          id: ws.id,
+          name: ws.name,
+          color: ws.color,
+          tabCount: ws.tabs.length,
+          status: wsStatus,
+          updateAvailable: pending.has(ws.id) && openIn !== undefined,
+        };
+      },
+    ),
   };
 }

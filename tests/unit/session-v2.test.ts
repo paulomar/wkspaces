@@ -50,7 +50,10 @@ describe('migration v1 -> v2', () => {
       pinned: false,
       groupId: null,
     });
-    expect(state.device).toEqual({ bindings: { '7': 'w1' }, settings: { showLauncherTab: false } });
+    expect(state.device).toEqual({
+      bindings: { '7': 'w1' },
+      settings: { showLauncherTab: false, workspaceSort: 'manual' },
+    });
   });
 });
 

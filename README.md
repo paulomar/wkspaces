@@ -30,7 +30,11 @@ contents and click the reload button on the extensions page; your data stays.
   (with pinned tabs and tab groups) in this window; **No, new window** starts the workspace empty
   in a new window. From then on, every change in the workspace's window is saved automatically.
 - **Switch:** click a workspace: an open one is focused, a closed one opens in a new window.
-- **Manage** (row menu `•••`): rename, color, edit tabs (remove, reorder or open single tabs of
+- **Manage** (button next to Import): reorder workspaces by dragging or with the arrows
+  (Alt+↑/↓), keep the list sorted by name (A–Z / Z–A, this browser only), rename and recolor
+  inline, and delete several at once (a backup is taken first, see Settings -> Backups). The
+  manual order syncs to your other browsers.
+- **Row menu** (`•••`): rename, color, edit tabs (remove, reorder or open single tabs of
   a closed workspace), close & save, delete. Right-click a page -> "Move tab to workspace".
 - **Restart:** after the browser restores its windows, they are attached to their workspaces
   again.

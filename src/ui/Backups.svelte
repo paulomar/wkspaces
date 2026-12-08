@@ -17,6 +17,7 @@
     import: 'backupReasonImport',
     restore: 'backupReasonRestore',
     replace: 'backupReasonReplace',
+    delete: 'backupReasonDelete',
   };
 
   async function run(task: () => Promise<void>): Promise<void> {

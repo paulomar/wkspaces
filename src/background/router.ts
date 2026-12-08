@@ -1,7 +1,12 @@
-import { DomainError } from '../domain/types';
+import { DomainError, WORKSPACE_SORTS } from '../domain/types';
 import { canMoveSessionTab, moveSessionTab, removeSessionTab } from '../domain/tabs';
 import { isSyncableUrl } from '../domain/url';
-import { editSession, recolorWorkspace, renameWorkspace } from '../domain/workspaces';
+import {
+  editSession,
+  moveWorkspace,
+  recolorWorkspace,
+  renameWorkspace,
+} from '../domain/workspaces';
 import type { BrowserPorts } from '../ports/browser';
 import { fromSyncDoc, toSyncDoc } from '../domain/sync/document';
 import { mergeDocs } from '../domain/sync/merge';
@@ -92,6 +97,20 @@ export function createHandlers({
     },
     'workspace.delete': async ({ id }) => {
       await binder.delete(id);
+      return null;
+    },
+    'workspace.deleteMany': async ({ ids }) => {
+      const { workspaces } = await repo.read();
+      if (!ids.some((id) => workspaces[id])) return null;
+      await snapshots.add('delete', workspaces);
+      await binder.deleteMany(ids);
+      return null;
+    },
+    'workspace.move': async ({ id, beforeId }) => {
+      await repo.mutate((s) => ({
+        ...s,
+        workspaces: moveWorkspace(s.workspaces, id, beforeId, clock.now()),
+      }));
       return null;
     },
     'workspace.open': async ({ id, windowId, fromLauncherTab }) => {
@@ -203,6 +222,9 @@ export function createHandlers({
       return { changed, workspaceCount: Object.keys((await repo.read()).workspaces).length };
     },
     'settings.update': async (patch) => {
+      if (patch.workspaceSort !== undefined && !WORKSPACE_SORTS.includes(patch.workspaceSort)) {
+        throw new DomainError('invalid-input', `Unknown sort ${String(patch.workspaceSort)}`);
+      }
       const settings = await repo.mutate((s) => {
         const next = { ...s.device.settings, ...patch };
         return { state: { ...s, device: { ...s.device, settings: next } }, result: next };

@@ -51,6 +51,10 @@ export interface Workspace extends WorkspaceSession {
 
 export type WorkspaceMap = Readonly<Record<string, Workspace>>;
 
+/** How workspace lists are ordered on a device: the synced manual order or by name. */
+export type WorkspaceSort = 'manual' | 'name-asc' | 'name-desc';
+export const WORKSPACE_SORTS: readonly WorkspaceSort[] = ['manual', 'name-asc', 'name-desc'];
+
 export type DomainErrorCode =
   | 'invalid-name'
   | 'invalid-color'

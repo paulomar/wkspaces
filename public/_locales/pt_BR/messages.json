@@ -366,5 +366,62 @@
   },
   "createImportNo": {
     "message": "Não, nova janela"
+  },
+  "backupReasonDelete": {
+    "message": "Antes de excluir workspaces"
+  },
+  "manage": {
+    "message": "Gerenciar"
+  },
+  "manageTitle": {
+    "message": "Organizar, renomear e excluir workspaces"
+  },
+  "manageDone": {
+    "message": "Concluir"
+  },
+  "sortLabel": {
+    "message": "Ordem"
+  },
+  "sortManual": {
+    "message": "Manual"
+  },
+  "sortNameAsc": {
+    "message": "Nome A–Z"
+  },
+  "sortNameDesc": {
+    "message": "Nome Z–A"
+  },
+  "sortedHint": {
+    "message": "Ordenado por nome. Escolha Manual para arrastar ou mover workspaces."
+  },
+  "dragHandle": {
+    "message": "Arraste para reordenar"
+  },
+  "selectWorkspace": {
+    "message": "Selecionar $NAME$",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "deleteSelected": {
+    "message": "Excluir selecionados ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "deleteManyConfirm": {
+    "message": "Excluir $COUNT$ workspaces? Um backup é feito antes: você pode restaurá-lo em Configurações → Backups.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "deleteManyConfirmOne": {
+    "message": "Excluir 1 workspace? Um backup é feito antes: você pode restaurá-lo em Configurações → Backups."
   }
 }

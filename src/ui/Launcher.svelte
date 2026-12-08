@@ -5,6 +5,7 @@
   import { t, tabCountLabel } from '../shared/i18n';
   import type { CreatePlacement, LauncherView, WorkspaceView } from '../shared/messages';
   import type { UiApi } from './api';
+  import ManageWorkspaces from './ManageWorkspaces.svelte';
   import TabEditor from './TabEditor.svelte';
   import WorkspaceIcon from './WorkspaceIcon.svelte';
 
@@ -34,6 +35,7 @@
   let editingId = $state<string | null>(null);
   let editValue = $state('');
   let tabsFor = $state<string | null>(null);
+  let managing = $state(false);
 
   let root: HTMLElement | undefined = $state();
   let filterInput: HTMLInputElement | undefined = $state();
@@ -103,8 +105,17 @@
     }
   }
 
+  function toggleManage(): void {
+    closeMenu();
+    creating = false;
+    askImport = null;
+    managing = !managing;
+    if (!managing) void tick().then(focusFilter);
+  }
+
   async function toggleCreate(): Promise<void> {
     closeMenu();
+    managing = false;
     creating = !creating;
     createError = '';
     askImport = null;
@@ -249,6 +260,7 @@
     if (event.key !== 'Escape') return;
     if (menuFor) closeMenu();
     else if (tabsFor) closeTabEditor();
+    else if (managing) toggleManage();
     else if (askImport !== null) void cancelImportQuestion();
     else if (creating) creating = false;
     else onClose();
@@ -276,6 +288,17 @@
     <h1>{t('launcherTitle')}</h1>
     <div class="header-actions">
       {#if !readOnly}
+        <button
+          class="ghost"
+          class:active={managing}
+          type="button"
+          title={t('manageTitle')}
+          aria-pressed={managing}
+          onclick={toggleManage}
+          data-testid="manage-workspaces"
+        >
+          {t('manage')}
+        </button>
         <button
           class="ghost"
           type="button"
@@ -316,6 +339,9 @@
 
   {#if tabsFor}
     <TabEditor {api} workspaceId={tabsFor} {windowId} onBack={closeTabEditor} />
+  {:else if managing && view}
+    {#if error}<p class="banner error" role="alert" data-testid="error">{error}</p>{/if}
+    <ManageWorkspaces {api} {view} {run} onDone={toggleManage} />
   {:else}
     {#if creating && askImport !== null}
       <div class="import-question" role="group" data-testid="import-question">
@@ -605,7 +631,8 @@
     font-size: 12px;
     cursor: pointer;
   }
-  .ghost:hover {
+  .ghost:hover,
+  .ghost.active {
     color: var(--text);
     background: var(--surface-hover);
   }

@@ -7,6 +7,7 @@ import {
   type SavedTab,
   type Workspace,
   type WorkspaceMap,
+  type WorkspaceSort,
   type WorkspaceSession,
 } from './types';
 
@@ -22,6 +23,21 @@ export function normalizeName(raw: string): string | null {
 export function sortedWorkspaces(map: WorkspaceMap): Workspace[] {
   return Object.values(map).sort((a, b) =>
     a.sortKey < b.sortKey ? -1 : a.sortKey > b.sortKey ? 1 : a.id < b.id ? -1 : 1,
+  );
+}
+
+const nameCollator = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true });
+
+/**
+ * Workspaces in display order: the manual (synced) order, or by name ignoring case and accents
+ * with numbers compared by value. Ties fall back to the id so the order is deterministic.
+ */
+export function orderedWorkspaces(map: WorkspaceMap, sort: WorkspaceSort = 'manual'): Workspace[] {
+  if (sort === 'manual') return sortedWorkspaces(map);
+  const direction = sort === 'name-asc' ? 1 : -1;
+  return Object.values(map).sort(
+    (a, b) =>
+      direction * nameCollator.compare(a.name, b.name) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
   );
 }
 

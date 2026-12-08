@@ -52,16 +52,16 @@ src/
 
 ## Data model (schema v2)
 
-| Key                        | Content                                                                    | Shared by sync |
-| -------------------------- | -------------------------------------------------------------------------- | -------------- |
-| `ow.meta`                  | `{ schemaVersion, deviceId }`                                              | no             |
-| `ow.workspaces`            | `{ [id]: Workspace }` (below)                                              | yes (future)   |
-| `ow.device`                | `{ bindings: { [windowId]: workspaceId }, settings: { showLauncherTab } }` | no             |
-| `ow.sync`                  | engine state: last merged document (base), revision, last sync/error       | no             |
-| `ow.snapshots`             | backups `{ id, createdAt, reason, workspaceCount, workspaces }`            | no             |
-| session `ow.tabIdMap`      | live tab id -> stable saved tab id                                         | no             |
-| session `ow.groupIdMap`    | live group id -> stable saved group id                                     | no             |
-| session `ow.lastActiveTab` | window id -> last non-launcher tab                                         | no             |
+| Key                        | Content                                                                                   | Shared by sync |
+| -------------------------- | ----------------------------------------------------------------------------------------- | -------------- |
+| `ow.meta`                  | `{ schemaVersion, deviceId }`                                                             | no             |
+| `ow.workspaces`            | `{ [id]: Workspace }` (below)                                                             | yes (future)   |
+| `ow.device`                | `{ bindings: { [windowId]: workspaceId }, settings: { showLauncherTab, workspaceSort } }` | no             |
+| `ow.sync`                  | engine state: last merged document (base), revision, last sync/error                      | no             |
+| `ow.snapshots`             | backups `{ id, createdAt, reason, workspaceCount, workspaces }`                           | no             |
+| session `ow.tabIdMap`      | live tab id -> stable saved tab id                                                        | no             |
+| session `ow.groupIdMap`    | live group id -> stable saved group id                                                    | no             |
+| session `ow.lastActiveTab` | window id -> last non-launcher tab                                                        | no             |
 
 ```
 Workspace  = { id, name, color, sortKey, tabs: SavedTab[], groups: SavedGroup[], createdAt, updatedAt }
@@ -74,6 +74,11 @@ SavedGroup = { id, title, color: grey|blue|red|yellow|green|pink|purple|cyan|ora
 - Saved tab order keeps browser invariants: pinned tabs first, group members contiguous
   (`normalizeSession`).
 - `sortKey` uses fractional indexing (base-36) so reorders on different devices merge.
+  `workspace.move` rewrites only the moved workspace's key. Lists (launcher, popup, context
+  menu) use `orderedWorkspaces(map, settings.workspaceSort)`: manual = by `sortKey`, name modes =
+  `Intl.Collator` (base sensitivity, numeric) with an id tiebreak.
+- `workspace.deleteMany` stores an automatic backup (reason `delete`) and then deletes in one
+  write.
 - Captured URLs: `http`, `https`, `file` only; launcher and browser-internal pages are excluded.
 - Migrations run at startup (v1 -> v2 adds pinned/groupId/groups); data from a newer schema puts
   the extension in read-only mode.

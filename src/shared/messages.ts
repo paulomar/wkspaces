@@ -45,7 +45,7 @@ export interface WorkspaceTabsView {
   tabs: EditorTab[];
 }
 
-export type SnapshotReason = 'manual' | 'sync' | 'import' | 'restore' | 'replace';
+export type SnapshotReason = 'manual' | 'sync' | 'import' | 'restore' | 'replace' | 'delete';
 
 export interface SnapshotInfo {
   id: string;
@@ -82,6 +82,10 @@ export interface CommandMap {
   'workspace.rename': { req: { id: string; name: string }; res: null };
   'workspace.recolor': { req: { id: string; color: string }; res: null };
   'workspace.delete': { req: { id: string }; res: null };
+  /** Deletes several workspaces after taking an automatic backup. */
+  'workspace.deleteMany': { req: { ids: string[] }; res: null };
+  /** Moves a workspace right before `beforeId` in the manual order (null = to the end). */
+  'workspace.move': { req: { id: string; beforeId: string | null }; res: null };
   'workspace.open': { req: { id: string; windowId: number; fromLauncherTab: boolean }; res: null };
   'launcher.dismiss': { req: { windowId: number }; res: null };
   'settings.update': { req: Partial<Settings>; res: Settings };

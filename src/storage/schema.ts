@@ -1,4 +1,4 @@
-import type { WorkspaceMap } from '../domain/types';
+import type { WorkspaceMap, WorkspaceSort } from '../domain/types';
 
 export const CURRENT_SCHEMA_VERSION = 2;
 
@@ -30,6 +30,8 @@ export interface Meta {
 
 export interface Settings {
   showLauncherTab: boolean;
+  /** Order of workspace lists on this device (the manual order itself is synced). */
+  workspaceSort: WorkspaceSort;
 }
 
 /** Device-only state: never shared with other devices. */
@@ -45,7 +47,7 @@ export interface AppState {
   device: DeviceState;
 }
 
-export const DEFAULT_SETTINGS: Settings = { showLauncherTab: true };
+export const DEFAULT_SETTINGS: Settings = { showLauncherTab: true, workspaceSort: 'manual' };
 
 export function emptyState(deviceId: string): AppState {
   return {

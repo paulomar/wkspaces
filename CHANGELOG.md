@@ -2,6 +2,15 @@
 
 All notable changes to OpenWorkspaces. Versions follow [Semantic Versioning](https://semver.org).
 
+## [1.2.0] - 2026-12-08
+
+### Added
+
+- Manage view (`[Manage] [Import] [New]` in the launcher and popup): reorder workspaces by
+  dragging or with the arrows / Alt+↑/↓ (the order syncs), sort by name A–Z or Z–A (per
+  browser, also used by the "Move tab to workspace" menu), rename and recolor inline, and delete
+  several workspaces at once after one confirmation. A backup is taken before a bulk delete.
+
 ## [1.1.0] - 2026-12-08
 
 ### Changed

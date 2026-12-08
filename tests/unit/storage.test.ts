@@ -54,7 +54,10 @@ describe('Repository', () => {
     expect(storage.snapshot(KEYS.meta)).toEqual({ schemaVersion: 2, deviceId: 'id-1' });
     const state = await repo.read();
     expect(state.workspaces).toEqual({});
-    expect(state.device).toEqual({ bindings: {}, settings: { showLauncherTab: true } });
+    expect(state.device).toEqual({
+      bindings: {},
+      settings: { showLauncherTab: true, workspaceSort: 'manual' },
+    });
   });
 
   it('init is idempotent', async () => {
@@ -108,12 +111,12 @@ describe('Repository', () => {
     const repo = new Repository(storage, ids());
     expect((await repo.read()).device).toEqual({
       bindings: {},
-      settings: { showLauncherTab: true },
+      settings: { showLauncherTab: true, workspaceSort: 'manual' },
     });
     await storage.set({ [KEYS.device]: { settings: {} } });
     expect((await repo.read()).device).toEqual({
       bindings: {},
-      settings: { showLauncherTab: true },
+      settings: { showLauncherTab: true, workspaceSort: 'manual' },
     });
   });
 
@@ -125,7 +128,10 @@ describe('Repository', () => {
     await repo.mutate((s) => s);
     expect(storage.writes).toBe(before);
     const result = await repo.mutate((s) => ({
-      state: { ...s, device: { ...s.device, settings: { showLauncherTab: false } } },
+      state: {
+        ...s,
+        device: { ...s.device, settings: { ...s.device.settings, showLauncherTab: false } },
+      },
       result: 'done',
     }));
     expect(result).toBe('done');

@@ -1,3 +1,4 @@
+import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { PRESET_COLORS } from '../../src/domain/colors';
 import { DomainError, type WorkspaceMap } from '../../src/domain/types';
@@ -7,6 +8,7 @@ import {
   filterWorkspaces,
   moveWorkspace,
   normalizeName,
+  orderedWorkspaces,
   recolorWorkspace,
   renameWorkspace,
   replaceSession,
@@ -150,6 +152,70 @@ describe('ordering', () => {
     const map = seed();
     const tied = { ...map, c: { ...map.c!, sortKey: map.a!.sortKey } };
     expect(sortedWorkspaces(tied).map((w) => w.id)).toEqual(['a', 'c', 'b']);
+  });
+});
+
+describe('orderedWorkspaces', () => {
+  function named(names: string[]): WorkspaceMap {
+    let map: WorkspaceMap = {};
+    names.forEach((name, i) => {
+      map = createWorkspace(map, { id: `w${i}`, name, tabs: [], now: i });
+    });
+    return map;
+  }
+  const namesOf = (map: WorkspaceMap, sort: Parameters<typeof orderedWorkspaces>[1]) =>
+    orderedWorkspaces(map, sort).map((w) => w.name);
+
+  it('manual follows the stored order', () => {
+    expect(namesOf(named(['b', 'a', 'c']), 'manual')).toEqual(['b', 'a', 'c']);
+    expect(namesOf(named(['b', 'a']), undefined)).toEqual(['b', 'a']);
+  });
+
+  it('sorts by name ignoring case and accents, numbers by value', () => {
+    const map = named(['beta', 'Project 10', 'Alpha', 'Project 2', 'Éclair', 'echo']);
+    expect(namesOf(map, 'name-asc')).toEqual([
+      'Alpha',
+      'beta',
+      'echo',
+      'Éclair',
+      'Project 2',
+      'Project 10',
+    ]);
+    expect(namesOf(map, 'name-desc')).toEqual([
+      'Project 10',
+      'Project 2',
+      'Éclair',
+      'echo',
+      'beta',
+      'Alpha',
+    ]);
+  });
+
+  it('breaks name ties by id', () => {
+    const map = named(['Same', 'same']);
+    expect(orderedWorkspaces(map, 'name-asc').map((w) => w.id)).toEqual(['w0', 'w1']);
+    expect(orderedWorkspaces(map, 'name-desc').map((w) => w.id)).toEqual(['w0', 'w1']);
+  });
+
+  it('name modes return a sorted permutation (property)', () => {
+    const collator = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true });
+    fc.assert(
+      fc.property(
+        fc.array(
+          fc.string({ minLength: 1, maxLength: 8 }).filter((n) => n.trim() !== ''),
+          { maxLength: 12 },
+        ),
+        (names) => {
+          const map = named(names);
+          const asc = orderedWorkspaces(map, 'name-asc');
+          expect(asc.map((w) => w.id).sort()).toEqual(Object.keys(map).sort());
+          for (let i = 1; i < asc.length; i++) {
+            expect(collator.compare(asc[i - 1]!.name, asc[i]!.name)).toBeLessThanOrEqual(0);
+          }
+          expect(orderedWorkspaces(map, 'manual')).toEqual(sortedWorkspaces(map));
+        },
+      ),
+    );
   });
 });
 

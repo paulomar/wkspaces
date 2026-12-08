@@ -390,15 +390,19 @@ export class WindowBinder {
   }
 
   async delete(workspaceId: string): Promise<void> {
+    await this.deleteMany([workspaceId]);
+  }
+
+  /** Deletes workspaces in one write; their windows stay open, unbound. Unknown ids are ignored. */
+  async deleteMany(workspaceIds: readonly string[]): Promise<void> {
+    const doomed = new Set(workspaceIds);
     await this.deps.repo.mutate((s) => {
       const bindings = Object.fromEntries(
-        Object.entries(s.device.bindings).filter(([, id]) => id !== workspaceId),
+        Object.entries(s.device.bindings).filter(([, id]) => !doomed.has(id)),
       );
-      return {
-        ...s,
-        workspaces: deleteWorkspace(s.workspaces, workspaceId),
-        device: { ...s.device, bindings },
-      };
+      let workspaces = s.workspaces;
+      for (const id of doomed) workspaces = deleteWorkspace(workspaces, id);
+      return { ...s, workspaces, device: { ...s.device, bindings } };
     });
   }
 

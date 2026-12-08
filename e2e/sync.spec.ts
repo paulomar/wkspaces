@@ -112,4 +112,40 @@ test.describe('Google Drive sync (fake Drive)', () => {
     await expect.poll(() => b.webUrlsOf(bWorkWindow)).toEqual([a.url('w1'), a.url('w2')]);
     await expect(launcher.getByTestId('apply-update')).toHaveCount(0);
   });
+
+  test('a manual reorder on one device reaches the other', async ({
+    world: a,
+    newDevice,
+    baseURL,
+  }) => {
+    test.setTimeout(120_000);
+    const endpoint = `${baseURL}/drive-api/${randomUUID()}`;
+    await workspace(a, 'One', ['o1']);
+    const two = await workspace(a, 'Two', ['t1']);
+    const aOptions = await syncSettings(a, endpoint);
+    await aOptions.getByTestId('sync-connect').click();
+    await expect(aOptions.getByTestId('sync-last')).toContainText('Last sync:');
+
+    const b = await newDevice();
+    const bOptions = await syncSettings(b, endpoint);
+    await bOptions.getByTestId('sync-connect').click();
+    await expect.poll(() => names(b)).toEqual(['One', 'Two']);
+    const order = async (world: World, page: Page) =>
+      (
+        (await world.command(page, 'view.get', { windowId: -1 })).data!.workspaces as {
+          name: string;
+        }[]
+      ).map((w) => w.name);
+    await expect.poll(() => order(b, bOptions)).toEqual(['One', 'Two']);
+
+    const launcher = await a.openLauncherTab(two.windowId);
+    await launcher.getByTestId('manage-workspaces').click();
+    await launcher
+      .locator('[data-testid="manage-row"][data-name="Two"]')
+      .getByTestId('manage-up')
+      .click();
+    await expect
+      .poll(() => order(b, bOptions), { timeout: 60_000, intervals: [1000] })
+      .toEqual(['Two', 'One']);
+  });
 });

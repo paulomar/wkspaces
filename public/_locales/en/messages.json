@@ -366,5 +366,62 @@
   },
   "createImportNo": {
     "message": "No, new window"
+  },
+  "backupReasonDelete": {
+    "message": "Before deleting workspaces"
+  },
+  "manage": {
+    "message": "Manage"
+  },
+  "manageTitle": {
+    "message": "Arrange, rename and delete workspaces"
+  },
+  "manageDone": {
+    "message": "Done"
+  },
+  "sortLabel": {
+    "message": "Order"
+  },
+  "sortManual": {
+    "message": "Manual"
+  },
+  "sortNameAsc": {
+    "message": "Name A–Z"
+  },
+  "sortNameDesc": {
+    "message": "Name Z–A"
+  },
+  "sortedHint": {
+    "message": "Sorted by name. Choose Manual to drag or move workspaces."
+  },
+  "dragHandle": {
+    "message": "Drag to reorder"
+  },
+  "selectWorkspace": {
+    "message": "Select $NAME$",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "deleteSelected": {
+    "message": "Delete selected ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "deleteManyConfirm": {
+    "message": "Delete $COUNT$ workspaces? A backup is taken first: you can restore it from Settings → Backups.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "deleteManyConfirmOne": {
+    "message": "Delete 1 workspace? A backup is taken first: you can restore it from Settings → Backups."
   }
 }
