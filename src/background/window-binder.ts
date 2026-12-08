@@ -16,6 +16,7 @@ import {
 } from '../domain/workspaces';
 import type { BrowserPorts, BrowserTab, BrowserTabGroup } from '../ports/browser';
 import type { Clock, IdGenerator } from '../shared/env';
+import type { CreatePlacement } from '../shared/messages';
 import { Mutex } from '../storage/mutex';
 import type { Repository } from '../storage/repository';
 import { SESSION_KEYS, type AppState } from '../storage/schema';
@@ -313,18 +314,34 @@ export class WindowBinder {
     return bound;
   }
 
+  /** Number of syncable tabs a workspace created in this unbound window would adopt (0 if bound). */
+  async importableTabCount(windowId: number): Promise<number> {
+    const { ports, repo } = this.deps;
+    const state = await repo.read();
+    if (state.device.bindings[String(windowId)]) return 0;
+    const live = await ports.tabs.query({ windowId });
+    return this.webTabs(live).filter((t) =>
+      isSyncableUrl(t.url || t.pendingUrl || '', ports.extensionOrigin),
+    ).length;
+  }
+
   /**
-   * Creates a workspace from a window. If the window is already bound, the new workspace gets
-   * a new empty window instead, so the existing binding is kept.
+   * Creates a workspace. `adopt` binds it to the window and captures its tabs; `new-window`
+   * creates it empty in a new window. A window already bound always gets a new window, so the
+   * existing binding is kept.
    */
-  async createFromWindow(rawName: string, windowId: number, color?: string): Promise<string> {
+  async createFromWindow(
+    rawName: string,
+    windowId: number,
+    placement: CreatePlacement = 'adopt',
+  ): Promise<string> {
     const { ports, repo, clock, ids } = this.deps;
     const name = normalizeName(rawName);
     if (!name) throw new DomainError('invalid-name', 'Workspace name must not be empty');
     const id = ids.next();
     const state = await repo.read();
 
-    if (state.device.bindings[String(windowId)]) {
+    if (placement === 'new-window' || state.device.bindings[String(windowId)]) {
       const win = await ports.windows.create({ focused: true });
       await repo.mutate((s) =>
         withBinding(
@@ -335,7 +352,6 @@ export class WindowBinder {
               name,
               tabs: [],
               now: clock.now(),
-              color,
             }),
           },
           win.id,
@@ -362,7 +378,6 @@ export class WindowBinder {
               name,
               ...session,
               now: clock.now(),
-              color,
             }),
           },
           windowId,

@@ -2,6 +2,21 @@
 
 All notable changes to OpenWorkspaces. Versions follow [Semantic Versioning](https://semver.org).
 
+## [1.1.0] - 2026-12-08
+
+### Changed
+
+- Creating a workspace in a window with tabs asks "Import N tabs from this window?": Import
+  keeps them in this window, "No, new window" starts the workspace empty in a new window. An
+  empty window becomes the workspace without a question.
+- "Import" now opens a short guide: open an Edge workspace (or any window) in its own window and
+  create a workspace there.
+
+### Removed
+
+- The Import windows page (candidate list, suggested names, update a similar workspace, guided
+  capture watch).
+
 ## [1.0.0] - 2026-12-06
 
 First stable release: everything below, plus release engineering.

@@ -39,8 +39,8 @@ export const chromeApi: UiApi = {
     return response.data as never;
   },
   subscribe(listener) {
-    const handler = (changes: Record<string, unknown>, area: string) => {
-      if (area === 'local' || (area === 'session' && 'ow.importWatch' in changes)) listener();
+    const handler = (_changes: Record<string, unknown>, area: string) => {
+      if (area === 'local') listener();
     };
     chrome.storage.onChanged.addListener(handler);
     return () => chrome.storage.onChanged.removeListener(handler);

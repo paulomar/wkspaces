@@ -6,7 +6,6 @@ import type { BrowserPorts } from '../ports/browser';
 import { fromSyncDoc, toSyncDoc } from '../domain/sync/document';
 import { mergeDocs } from '../domain/sync/merge';
 import { exportFileName, exportWorkspaces, parseExport } from '../domain/sync/portable';
-import type { ImportService } from './import-service';
 import type { SyncController } from './sync-controller';
 import { AuthRequiredError } from '../sync/google/auth';
 import type { SnapshotStore } from './snapshot-store';
@@ -16,6 +15,7 @@ import type { CommandMap, CommandMessage, CommandName, CommandResponse } from '.
 import { ReadOnlyError, type Repository } from '../storage/repository';
 import type { LauncherTabManager } from './launcher-tabs';
 import { buildView } from './view';
+import { openImportGuide } from './import-guide';
 import type { WindowBinder } from './window-binder';
 
 export interface RouterDeps {
@@ -24,7 +24,6 @@ export interface RouterDeps {
   launcher: LauncherTabManager;
   clock: Clock;
   ports: BrowserPorts;
-  importer: ImportService;
   snapshots: SnapshotStore;
   applier: StateApplier;
   sync: SyncController;
@@ -40,7 +39,6 @@ export function createHandlers({
   launcher,
   clock,
   ports,
-  importer,
   snapshots,
   applier,
   sync,
@@ -63,15 +61,20 @@ export function createHandlers({
     'view.get': async ({ windowId }) => {
       const status = await repo.init();
       if (status === 'ok') await binder.purgeStaleBindings();
-      const [state, live, syncStatus] = await Promise.all([
+      const [state, live, syncStatus, importable] = await Promise.all([
         repo.read(),
         binder.liveWindowIds(),
         sync.status(),
+        binder.importableTabCount(windowId),
       ]);
-      return buildView(state, windowId, live, status, new Set(syncStatus.pending));
+      return buildView(state, windowId, live, {
+        status,
+        pending: new Set(syncStatus.pending),
+        importableTabCount: importable,
+      });
     },
-    'workspace.create': async ({ name, windowId }) => ({
-      id: await binder.createFromWindow(name, windowId),
+    'workspace.create': async ({ name, windowId, placement }) => ({
+      id: await binder.createFromWindow(name, windowId, placement),
     }),
     'workspace.rename': async ({ id, name }) => {
       await repo.mutate((s) => ({
@@ -142,22 +145,8 @@ export function createHandlers({
       await binder.moveTabToWorkspace(tabId, workspaceId);
       return null;
     },
-    'import.view.get': ({ windowId }) => importer.view(windowId),
-    'import.window': async (input) => ({ id: await importer.importWindow(input) }),
-    'import.update': async (input) => {
-      await importer.updateFromWindow(input);
-      return null;
-    },
-    'import.watch.start': async ({ ownerTabId }) => {
-      await importer.startWatch(ownerTabId);
-      return null;
-    },
-    'import.watch.stop': async () => {
-      await importer.stopWatch();
-      return null;
-    },
     'import.open': async ({ windowId }) => {
-      await importer.openPage(windowId);
+      await openImportGuide(ports, windowId);
       return null;
     },
     'sync.status.get': () => sync.status(),

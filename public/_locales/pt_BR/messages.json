@@ -146,98 +146,13 @@
     "message": "Importar"
   },
   "importTitle": {
-    "message": "Importar janelas"
+    "message": "Importar do Edge"
   },
   "importIntro": {
-    "message": "Transforme janelas abertas em espaços de trabalho: escolha as janelas, ajuste os nomes e importe."
+    "message": "Como trazer os workspaces do Edge (ou qualquer janela) para o OpenWorkspaces."
   },
   "importGuideTitle": {
-    "message": "Importar uma janela por vez"
-  },
-  "importGuideGeneric": {
-    "message": "Comece a observar e abra as janelas que deseja importar. Cada nova janela aparece abaixo quando as abas terminam de carregar."
-  },
-  "importGuideEdge": {
-    "message": "Comece a observar e abra um espaço de trabalho do Edge (botão Espaços de trabalho no canto superior esquerdo da janela do Edge). Ele aparece abaixo quando as abas terminam de carregar: importe e repita com o próximo."
-  },
-  "startWatching": {
-    "message": "Começar a observar"
-  },
-  "stopWatching": {
-    "message": "Parar de observar"
-  },
-  "watchingStatus": {
-    "message": "Observando novas janelas…"
-  },
-  "newWindows": {
-    "message": "Novas janelas"
-  },
-  "openWindows": {
-    "message": "Janelas abertas"
-  },
-  "noCandidates": {
-    "message": "Nenhuma outra janela para importar."
-  },
-  "noNewWindows": {
-    "message": "Abra uma janela ou um espaço de trabalho do Edge agora."
-  },
-  "loadingTabs": {
-    "message": "Carregando abas…"
-  },
-  "thisWindow": {
-    "message": "Esta janela"
-  },
-  "notImportable": {
-    "message": "Sem páginas web para importar"
-  },
-  "workspaceName": {
-    "message": "Nome do espaço de trabalho"
-  },
-  "workspaceColor": {
-    "message": "Cor do espaço de trabalho"
-  },
-  "closeAfterImport": {
-    "message": "Fechar janela após importar"
-  },
-  "moreTabs": {
-    "message": "+$COUNT$ outras",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "similarTo": {
-    "message": "Parece com \"$NAME$\".",
-    "placeholders": {
-      "name": {
-        "content": "$1"
-      }
-    }
-  },
-  "updateExisting": {
-    "message": "Atualizar \"$NAME$\" em vez de criar um novo espaço",
-    "placeholders": {
-      "name": {
-        "content": "$1"
-      }
-    }
-  },
-  "importSelected": {
-    "message": "Importar selecionadas ($COUNT$)",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "importedAs": {
-    "message": "\"$NAME$\" importado.",
-    "placeholders": {
-      "name": {
-        "content": "$1"
-      }
-    }
+    "message": "Importar workspaces do Edge"
   },
   "backupsTitle": {
     "message": "Cópias de segurança"
@@ -410,5 +325,46 @@
         "content": "$1"
       }
     }
+  },
+  "importGuideIntro": {
+    "message": "O Edge não permite que extensões leiam seus workspaces, então você traz cada um pela sua janela. Leva poucos segundos por workspace."
+  },
+  "importGuideStep1": {
+    "message": "No Edge, abra uma janela comum (que não seja um workspace)."
+  },
+  "importGuideStep2": {
+    "message": "Abra o menu Workspaces no canto superior esquerdo, escolha um workspace e use o ícone dele para abri-lo em uma nova janela."
+  },
+  "importGuideStep3": {
+    "message": "Nessa nova janela, clique no ícone do OpenWorkspaces na barra de ferramentas (ou na aba fixada do launcher) e clique em Novo."
+  },
+  "importGuideStep4": {
+    "message": "Digite um nome, clique em Criar e responda Importar quando perguntado \"Importar N abas desta janela?\". A janela passa a ser esse workspace."
+  },
+  "importGuideStep5": {
+    "message": "Repita para cada workspace do Edge que quiser manter."
+  },
+  "importGuideAnyWindow": {
+    "message": "Funciona com qualquer janela em qualquer navegador: abra as abas que quiser juntas em uma janela e siga os passos 3 e 4."
+  },
+  "importGuideDone": {
+    "message": "Entendi"
+  },
+  "createImportQuestion": {
+    "message": "Importar $COUNT$ abas desta janela?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "createImportQuestionOne": {
+    "message": "Importar 1 aba desta janela?"
+  },
+  "createImportYes": {
+    "message": "Importar"
+  },
+  "createImportNo": {
+    "message": "Não, nova janela"
   }
 }

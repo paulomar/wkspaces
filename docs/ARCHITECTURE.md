@@ -11,10 +11,10 @@ src/
   ports/       BrowserPorts interfaces + chrome adapter
   sync/google/ Google auth (launchWebAuthFlow), Drive REST client, GoogleDriveProvider
   background/  service-worker services: WindowBinder, LauncherTabManager, SessionRestorer,
-               ContextMenuManager, ImportService, SnapshotStore, StateApplier,
+               ContextMenuManager, SnapshotStore, StateApplier,
                SyncEngine, SyncController, router, view
   shared/      message contracts, i18n, clock/id generators
-  ui/          Svelte components (Launcher, TabEditor, ImportWindows, LauncherTab, Settings)
+  ui/          Svelte components (Launcher, TabEditor, ImportGuide, LauncherTab, Settings)
                + UiApi client
   entrypoints/ WXT entrypoints: background, launcher and import (unlisted pages), popup, options
 ```
@@ -30,7 +30,6 @@ src/
  |    |-- LauncherTabManager - pinned launcher tab, #ws= marker, dismiss |
  |    |-- SessionRestorer ---- rebind restored windows (marker/similarity)|
  |    |-- ContextMenuManager - "Move tab to workspace" menu              |
- |    |-- ImportService ------ import candidates, guided watch mode       |
  |    |-- StateApplier ------- external changes -> storage + open windows  |
  |    |-- SyncEngine --------- read/merge/apply/write via SyncProvider     |
  |    |-- SyncController ----- Drive connection, wizard, alarms/focus checks|
@@ -39,8 +38,7 @@ src/
                                     v
         chrome.storage.local (ow.meta, ow.workspaces, ow.device, ow.sync, ow.syncConfig,
                               ow.snapshots)
-        chrome.storage.session (ow.tabIdMap, ow.groupIdMap, ow.lastActiveTab, ow.importWatch,
-                                ow.syncToken)
+        chrome.storage.session (ow.tabIdMap, ow.groupIdMap, ow.lastActiveTab, ow.syncToken)
 ```
 
 ## Key rules
@@ -64,7 +62,6 @@ src/
 | session `ow.tabIdMap`      | live tab id -> stable saved tab id                                         | no             |
 | session `ow.groupIdMap`    | live group id -> stable saved group id                                     | no             |
 | session `ow.lastActiveTab` | window id -> last non-launcher tab                                         | no             |
-| session `ow.importWatch`   | guided import: owner tab, expiry, watched windows and their activity       | no             |
 
 ```
 Workspace  = { id, name, color, sortKey, tabs: SavedTab[], groups: SavedGroup[], createdAt, updatedAt }
@@ -91,11 +88,12 @@ SavedGroup = { id, title, color: grey|blue|red|yellow|green|pink|purple|cyan|ora
 
 ## Import
 
-`ImportService` lists unbound normal windows as candidates (suggested name from the dominant
-site, similar closed workspace by URL similarity >= 0.8) and imports through `WindowBinder`
-(`createFromWindow`, or `bindExisting` + capture to update). Watch mode state lives in session
-storage; the UI subscribes to its changes and polls while watching, because "settled" (no tab
-activity for 1.5 s, or 20 s after appearing) is also computed at read time.
+Importing is creating: `workspace.create { placement }` -> `WindowBinder.createFromWindow`.
+`adopt` binds the window and captures its tabs; `new-window` (or a window that is already bound)
+creates the workspace empty in a new window. `view.get` returns `importableTabCount` (syncable
+tabs of the unbound window); the launcher re-reads it on submit and asks before adopting a
+non-empty window. `import.html` is a static guide (`ImportGuide`), opened or focused by
+`import.open`.
 
 ## Sync
 

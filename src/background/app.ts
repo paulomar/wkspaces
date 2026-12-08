@@ -4,7 +4,6 @@ import { isCommandMessage, type CommandMessage, type CommandResponse } from '../
 import { Repository } from '../storage/repository';
 import { KEYS } from '../storage/schema';
 import { ContextMenuManager } from './context-menus';
-import { ImportService } from './import-service';
 import { LauncherTabManager } from './launcher-tabs';
 import { createHandlers, dispatch } from './router';
 import { SessionRestorer } from './session-restorer';
@@ -19,7 +18,6 @@ export interface BackgroundOptions {
   ids?: IdGenerator;
   captureDelayMs?: number;
   heuristicDelayMs?: number;
-  importSettleMs?: number;
   syncDebounceMs?: number;
   /** OAuth client ID baked into the build. */
   googleClientId?: string | null;
@@ -47,13 +45,6 @@ export function createBackground(ports: BrowserPorts, options: BackgroundOptions
     heuristicDelayMs: options.heuristicDelayMs,
   });
   const menus = new ContextMenuManager({ repo, ports, binder });
-  const importer = new ImportService({
-    repo,
-    ports,
-    binder,
-    clock,
-    settleMs: options.importSettleMs,
-  });
   const snapshots = new SnapshotStore({ local: ports.local, clock, ids });
   const applier = new StateApplier({ repo, binder, snapshots });
   const sync = new SyncEngine({
@@ -76,7 +67,6 @@ export function createBackground(ports: BrowserPorts, options: BackgroundOptions
     launcher,
     clock,
     ports,
-    importer,
     snapshots,
     applier,
     sync: syncController,
@@ -94,16 +84,13 @@ export function createBackground(ports: BrowserPorts, options: BackgroundOptions
   events.onWindowCreated((win) => {
     if (win.type !== 'normal') return;
     safe(() => launcher.ensure(win.id));
-    safe(() => importer.onWindowCreated(win));
     restorer.onWindowCreated();
   });
   events.onWindowRemoved((windowId) => {
     safe(() => binder.onWindowRemoved(windowId));
-    safe(() => importer.onWindowRemoved(windowId));
   });
   events.onTabCreated((tab) => {
     binder.scheduleCapture(tab.windowId);
-    safe(() => importer.onTabActivity(tab.windowId));
     if (launcher.isLauncherTab(tab)) {
       // A restored launcher tab may carry a workspace marker, and may duplicate ours.
       safe(async () => {
@@ -113,9 +100,6 @@ export function createBackground(ports: BrowserPorts, options: BackgroundOptions
     }
   });
   events.onTabUpdated((_id, change, tab) => {
-    if (change.url !== undefined || change.status !== undefined) {
-      safe(() => importer.onTabActivity(tab.windowId));
-    }
     if (change.url?.startsWith(ports.launcherUrl)) {
       safe(async () => {
         await restorer.rebindByMarkers([tab.windowId]);
@@ -135,14 +119,9 @@ export function createBackground(ports: BrowserPorts, options: BackgroundOptions
   events.onTabRemoved((tabId, info) => {
     safe(() => binder.onTabRemoved(tabId, info));
     safe(() => launcher.onTabRemoved(tabId, info));
-    if (!info.isWindowClosing) safe(() => importer.onTabRemoved(tabId, info.windowId));
-    else safe(() => importer.onTabRemoved(tabId, -1));
   });
   events.onTabMoved((_id, info) => binder.scheduleCapture(info.windowId));
-  events.onTabAttached((_id, info) => {
-    binder.scheduleCapture(info.newWindowId);
-    safe(() => importer.onTabActivity(info.newWindowId));
-  });
+  events.onTabAttached((_id, info) => binder.scheduleCapture(info.newWindowId));
   events.onTabDetached((_id, info) => binder.scheduleCapture(info.oldWindowId));
   events.onTabActivated((info) => safe(() => launcher.onTabActivated(info)));
   events.onTabGroupChanged((group) => binder.scheduleCapture(group.windowId));
@@ -163,7 +142,7 @@ export function createBackground(ports: BrowserPorts, options: BackgroundOptions
   events.onAlarm((name) => safe(() => syncController.onAlarm(name)));
   events.onContextMenuClicked((info, tab) => safe(() => menus.onClicked(info.menuItemId, tab)));
 
-  const debounced = [binder, launcher, restorer, menus, importer, sync];
+  const debounced = [binder, launcher, restorer, menus, sync];
 
   return {
     repo,
@@ -171,7 +150,6 @@ export function createBackground(ports: BrowserPorts, options: BackgroundOptions
     launcher,
     restorer,
     menus,
-    importer,
     snapshots,
     applier,
     sync,

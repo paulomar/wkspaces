@@ -146,98 +146,13 @@
     "message": "Import"
   },
   "importTitle": {
-    "message": "Import windows"
+    "message": "Import from Edge"
   },
   "importIntro": {
-    "message": "Turn open windows into workspaces: pick windows, adjust names and import."
+    "message": "How to bring Edge workspaces (or any window) into OpenWorkspaces."
   },
   "importGuideTitle": {
-    "message": "Import one window at a time"
-  },
-  "importGuideGeneric": {
-    "message": "Start watching, then open the windows you want to import. Each new window appears below when its tabs finish loading."
-  },
-  "importGuideEdge": {
-    "message": "Start watching, then open an Edge workspace (Workspaces button at the top-left of an Edge window). It appears below when its tabs finish loading: import it and repeat with the next one."
-  },
-  "startWatching": {
-    "message": "Start watching"
-  },
-  "stopWatching": {
-    "message": "Stop watching"
-  },
-  "watchingStatus": {
-    "message": "Watching for new windows…"
-  },
-  "newWindows": {
-    "message": "New windows"
-  },
-  "openWindows": {
-    "message": "Open windows"
-  },
-  "noCandidates": {
-    "message": "No other windows to import."
-  },
-  "noNewWindows": {
-    "message": "Open a window or an Edge workspace now."
-  },
-  "loadingTabs": {
-    "message": "Loading tabs…"
-  },
-  "thisWindow": {
-    "message": "This window"
-  },
-  "notImportable": {
-    "message": "No web pages to import"
-  },
-  "workspaceName": {
-    "message": "Workspace name"
-  },
-  "workspaceColor": {
-    "message": "Workspace color"
-  },
-  "closeAfterImport": {
-    "message": "Close window after import"
-  },
-  "moreTabs": {
-    "message": "+$COUNT$ more",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "similarTo": {
-    "message": "Looks like \"$NAME$\".",
-    "placeholders": {
-      "name": {
-        "content": "$1"
-      }
-    }
-  },
-  "updateExisting": {
-    "message": "Update \"$NAME$\" instead of creating a new workspace",
-    "placeholders": {
-      "name": {
-        "content": "$1"
-      }
-    }
-  },
-  "importSelected": {
-    "message": "Import selected ($COUNT$)",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "importedAs": {
-    "message": "Imported \"$NAME$\".",
-    "placeholders": {
-      "name": {
-        "content": "$1"
-      }
-    }
+    "message": "Import Edge workspaces"
   },
   "backupsTitle": {
     "message": "Backups"
@@ -410,5 +325,46 @@
         "content": "$1"
       }
     }
+  },
+  "importGuideIntro": {
+    "message": "Edge does not let extensions read its workspaces, so you bring each one in through its window. It takes a few seconds per workspace."
+  },
+  "importGuideStep1": {
+    "message": "In Edge, open a regular window (not a workspace)."
+  },
+  "importGuideStep2": {
+    "message": "Open the Workspaces menu at the top-left, pick a workspace and use its icon to open it in a new window."
+  },
+  "importGuideStep3": {
+    "message": "In that new window, click the OpenWorkspaces toolbar icon (or the pinned launcher tab) and click New."
+  },
+  "importGuideStep4": {
+    "message": "Type a name, click Create and answer Import when asked \"Import N tabs from this window?\". The window is now that workspace."
+  },
+  "importGuideStep5": {
+    "message": "Repeat for each Edge workspace you want to keep."
+  },
+  "importGuideAnyWindow": {
+    "message": "This works for any window in any browser: open the tabs you want together in one window and follow steps 3 and 4."
+  },
+  "importGuideDone": {
+    "message": "Got it"
+  },
+  "createImportQuestion": {
+    "message": "Import $COUNT$ tabs from this window?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "createImportQuestionOne": {
+    "message": "Import 1 tab from this window?"
+  },
+  "createImportYes": {
+    "message": "Import"
+  },
+  "createImportNo": {
+    "message": "No, new window"
   }
 }

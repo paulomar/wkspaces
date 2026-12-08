@@ -6,9 +6,7 @@ async function workspace(world: World, name: string, pages: string[]) {
   const windowId = await world.createWindow(pages.map((p) => world.url(p)));
   await expect.poll(() => world.webUrlsOf(windowId)).toHaveLength(pages.length);
   const launcher = await world.openLauncherTab(windowId);
-  await launcher.getByTestId('new-workspace').click();
-  await launcher.getByTestId('new-name').fill(name);
-  await launcher.getByTestId('new-name').press('Enter');
+  await world.createInLauncher(launcher, name);
   await expect
     .poll(async () => (await world.workspaceByName(name))?.tabs.length, { timeout: 15_000 })
     .toBe(pages.length);

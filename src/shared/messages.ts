@@ -18,7 +18,12 @@ export interface LauncherView {
   workspaces: WorkspaceView[];
   currentWorkspaceId: string | null;
   settings: Settings;
+  /** Syncable tabs a new workspace would adopt from this window (0 when it is bound). */
+  importableTabCount: number;
 }
+
+/** Where a new workspace lives: adopt the current window (and its tabs) or a new window. */
+export type CreatePlacement = 'adopt' | 'new-window';
 
 export interface EditorTab {
   id: string;
@@ -38,28 +43,6 @@ export interface WorkspaceTabsView {
   /** False when the workspace is open: its window is the source of truth. */
   editable: boolean;
   tabs: EditorTab[];
-}
-
-export interface ImportCandidate {
-  windowId: number;
-  /** Number of web (syncable) tabs. */
-  tabCount: number;
-  /** First web tabs, for the preview. */
-  tabs: { title: string; url: string }[];
-  importable: boolean;
-  suggestedName: string;
-  /** A closed workspace with the same pages (similarity >= 80%). */
-  similar: { id: string; name: string } | null;
-  isCurrentWindow: boolean;
-  /** Opened while watching (guided capture). */
-  watched: boolean;
-  /** False while a watched window is still loading its tabs. */
-  settled: boolean;
-}
-
-export interface ImportView {
-  watching: { until: number } | null;
-  candidates: ImportCandidate[];
 }
 
 export type SnapshotReason = 'manual' | 'sync' | 'import' | 'restore' | 'replace';
@@ -92,7 +75,10 @@ export interface SyncStatus {
 /** Request/response contract of every command handled by the service worker. */
 export interface CommandMap {
   'view.get': { req: { windowId: number }; res: LauncherView };
-  'workspace.create': { req: { name: string; windowId: number }; res: { id: string } };
+  'workspace.create': {
+    req: { name: string; windowId: number; placement?: CreatePlacement };
+    res: { id: string };
+  };
   'workspace.rename': { req: { id: string; name: string }; res: null };
   'workspace.recolor': { req: { id: string; color: string }; res: null };
   'workspace.delete': { req: { id: string }; res: null };
@@ -108,17 +94,6 @@ export interface CommandMap {
   };
   'tab.openHere': { req: { url: string; windowId: number }; res: null };
   'tab.moveToWorkspace': { req: { tabId: number; workspaceId: string }; res: null };
-  'import.view.get': { req: { windowId: number }; res: ImportView };
-  'import.window': {
-    req: { windowId: number; name: string; color?: string; closeAfter: boolean };
-    res: { id: string };
-  };
-  'import.update': {
-    req: { windowId: number; workspaceId: string; closeAfter: boolean };
-    res: null;
-  };
-  'import.watch.start': { req: { ownerTabId: number }; res: null };
-  'import.watch.stop': { req: Record<string, never>; res: null };
   'import.open': { req: { windowId: number }; res: null };
   'snapshot.list': { req: Record<string, never>; res: SnapshotInfo[] };
   'snapshot.create': { req: Record<string, never>; res: SnapshotInfo };

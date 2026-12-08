@@ -3,7 +3,7 @@
   import { PRESET_COLORS } from '../domain/colors';
   import { filterWorkspaces, normalizeName } from '../domain/workspaces';
   import { t, tabCountLabel } from '../shared/i18n';
-  import type { LauncherView, WorkspaceView } from '../shared/messages';
+  import type { CreatePlacement, LauncherView, WorkspaceView } from '../shared/messages';
   import type { UiApi } from './api';
   import TabEditor from './TabEditor.svelte';
   import WorkspaceIcon from './WorkspaceIcon.svelte';
@@ -24,6 +24,8 @@
   let creating = $state(false);
   let newName = $state('');
   let createError = $state('');
+  /** Tabs the current window would bring into the new workspace; set while asking. */
+  let askImport = $state<number | null>(null);
   let error = $state('');
   let menuFor = $state<WorkspaceView | null>(null);
   let menuPos = $state({ top: 0, left: 0 });
@@ -36,7 +38,11 @@
   let root: HTMLElement | undefined = $state();
   let filterInput: HTMLInputElement | undefined = $state();
   let newNameInput: HTMLInputElement | undefined = $state();
+  let importYesButton: HTMLButtonElement | undefined = $state();
   let renameInput: HTMLInputElement | undefined = $state();
+
+  const importQuestion = (count: number): string =>
+    count === 1 ? t('createImportQuestionOne') : t('createImportQuestion', String(count));
 
   const readOnly = $derived(view?.status === 'future-version');
   const visible = $derived(view ? filterWorkspaces(view.workspaces, filter) : []);
@@ -101,6 +107,7 @@
     closeMenu();
     creating = !creating;
     createError = '';
+    askImport = null;
     if (creating) {
       await tick();
       newNameInput?.focus();
@@ -113,12 +120,38 @@
       createError = t('errorInvalidName');
       return;
     }
-    const ok = await run(() => api.call('workspace.create', { name: newName, windowId }));
+    // Read the window's tabs now: the view may be older than the last tab change.
+    let count = 0;
+    const fresh = await run(async () => {
+      view = await api.call('view.get', { windowId });
+      count = view.importableTabCount;
+    });
+    if (!fresh) return;
+    if (count > 0) {
+      askImport = count;
+      await tick();
+      importYesButton?.focus();
+      return;
+    }
+    await createWorkspace('adopt');
+  }
+
+  async function createWorkspace(placement: CreatePlacement): Promise<void> {
+    const ok = await run(() =>
+      api.call('workspace.create', { name: newName, windowId, placement }),
+    );
     if (ok) {
       creating = false;
+      askImport = null;
       newName = '';
       createError = '';
     }
+  }
+
+  async function cancelImportQuestion(): Promise<void> {
+    askImport = null;
+    await tick();
+    newNameInput?.focus();
   }
 
   function openMenu(event: MouseEvent, ws: WorkspaceView): void {
@@ -216,6 +249,7 @@
     if (event.key !== 'Escape') return;
     if (menuFor) closeMenu();
     else if (tabsFor) closeTabEditor();
+    else if (askImport !== null) void cancelImportQuestion();
     else if (creating) creating = false;
     else onClose();
   }
@@ -283,7 +317,38 @@
   {#if tabsFor}
     <TabEditor {api} workspaceId={tabsFor} {windowId} onBack={closeTabEditor} />
   {:else}
-    {#if creating}
+    {#if creating && askImport !== null}
+      <div class="import-question" role="group" data-testid="import-question">
+        <p>{importQuestion(askImport)}</p>
+        <div class="question-actions">
+          <button
+            class="primary"
+            type="button"
+            bind:this={importYesButton}
+            onclick={() => createWorkspace('adopt')}
+            data-testid="import-yes"
+          >
+            {t('createImportYes')}
+          </button>
+          <button
+            class="ghost"
+            type="button"
+            onclick={() => createWorkspace('new-window')}
+            data-testid="import-no"
+          >
+            {t('createImportNo')}
+          </button>
+          <button
+            class="ghost"
+            type="button"
+            onclick={cancelImportQuestion}
+            data-testid="import-cancel"
+          >
+            {t('cancel')}
+          </button>
+        </div>
+      </div>
+    {:else if creating}
       <form class="new-form" onsubmit={submitCreate}>
         <input
           bind:this={newNameInput}
@@ -543,6 +608,22 @@
   .ghost:hover {
     color: var(--text);
     background: var(--surface-hover);
+  }
+  .import-question {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+  .import-question p {
+    margin: 0;
+  }
+  .question-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
   }
   .new-form {
     display: flex;

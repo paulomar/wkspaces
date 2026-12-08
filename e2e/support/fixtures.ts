@@ -231,6 +231,27 @@ export class World {
     return launcher;
   }
 
+  /**
+   * Creates a workspace through the launcher UI (popup or launcher tab). When the window has
+   * tabs the launcher asks whether to import them: `answer` picks the reply.
+   */
+  async createInLauncher(
+    page: Page,
+    name: string,
+    answer: 'import' | 'new-window' = 'import',
+  ): Promise<void> {
+    await page.getByTestId('new-workspace').click();
+    await page.getByTestId('new-name').fill(name);
+    await page.getByTestId('new-name').press('Enter');
+    // The form closes (created) or is replaced by the import question.
+    await expect(page.getByTestId('new-name')).toBeHidden();
+    const question = page.getByTestId('import-question');
+    if (await question.isVisible()) {
+      await page.getByTestId(answer === 'import' ? 'import-yes' : 'import-no').click();
+      await expect(question).toBeHidden();
+    }
+  }
+
   /** Opens an extension page (popup/options) in a new tab of the given window. */
   async openExtensionPage(
     file: 'popup.html' | 'options.html' | 'import.html',

@@ -25,16 +25,18 @@ contents and click the reload button on the extensions page; your data stays.
 - **Launcher:** the pinned tab at the left of every window, or the toolbar button (`Alt+W`).
   Type to filter, arrow keys + Enter to open. `Current` marks this window's workspace, `Open`
   one that is open in another window.
-- **Create:** "New" saves the current window (its tabs, pinned tabs and tab groups).
-  From then on, every change in that window is saved automatically.
+- **Create:** "New", then a name. In an empty window the window simply becomes the workspace.
+  If the window has tabs you are asked "Import N tabs from this window?": **Import** keeps them
+  (with pinned tabs and tab groups) in this window; **No, new window** starts the workspace empty
+  in a new window. From then on, every change in the workspace's window is saved automatically.
 - **Switch:** click a workspace: an open one is focused, a closed one opens in a new window.
 - **Manage** (row menu `•••`): rename, color, edit tabs (remove, reorder or open single tabs of
   a closed workspace), close & save, delete. Right-click a page -> "Move tab to workspace".
 - **Restart:** after the browser restores its windows, they are attached to their workspaces
   again.
-- **Import:** "Import" in the launcher lists open windows that are not workspaces yet. To bring
-  workspaces over from Microsoft Edge, start the guided capture, open each Edge workspace and
-  import the windows it detects.
+- **Import from Edge:** open each Edge workspace in its own window (Edge's Workspaces menu ->
+  open in new window), then in that window click "New", type a name and answer **Import**.
+  "Import" in the launcher opens these steps. It works the same for any window in any browser.
 - **Settings** (right-click the toolbar icon -> Options): launcher tab on/off, sync, backups,
   export/import (JSON).
 

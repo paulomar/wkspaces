@@ -3,9 +3,7 @@ import { expect, test, type World } from './support/fixtures';
 /** Creates a workspace named `name` from the window via the launcher UI. */
 async function createWorkspace(world: World, windowId: number, name: string): Promise<string> {
   const launcher = await world.openLauncherTab(windowId);
-  await launcher.getByTestId('new-workspace').click();
-  await launcher.getByTestId('new-name').fill(name);
-  await launcher.getByTestId('new-name').press('Enter');
+  await world.createInLauncher(launcher, name);
   await expect(
     launcher.getByTestId('workspace-row').filter({ hasText: name }).getByTestId('pill-current'),
   ).toBeVisible();

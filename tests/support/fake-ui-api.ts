@@ -3,8 +3,6 @@ import type {
   CommandMap,
   CommandName,
   EditorTab,
-  ImportCandidate,
-  ImportView,
   SnapshotInfo,
   SyncStatus,
   LauncherView,
@@ -26,24 +24,6 @@ export function editorTab(id: string, extra: Partial<EditorTab> = {}): EditorTab
   };
 }
 
-export function candidate(windowId: number, extra: Partial<ImportCandidate> = {}): ImportCandidate {
-  return {
-    windowId,
-    tabCount: 2,
-    tabs: [
-      { title: `Page ${windowId}a`, url: `https://w${windowId}.test/a` },
-      { title: `Page ${windowId}b`, url: `https://w${windowId}.test/b` },
-    ],
-    importable: true,
-    suggestedName: `W${windowId}`,
-    similar: null,
-    isCurrentWindow: false,
-    watched: false,
-    settled: true,
-    ...extra,
-  };
-}
-
 export function workspace(
   partial: Partial<WorkspaceView> & { id: string; name: string },
 ): WorkspaceView {
@@ -58,11 +38,11 @@ export function createFakeUiApi(initial: WorkspaceView[] = []) {
     workspaces: initial,
     currentWorkspaceId: initial.find((w) => w.status === 'current')?.id ?? null,
     settings: { showLauncherTab: true },
+    importableTabCount: 0,
   };
   const calls: { name: CommandName; payload: unknown }[] = [];
   const failures = new Map<CommandName, string>();
   const tabs = new Map<string, EditorTab[]>();
-  const importView: ImportView = { watching: null, candidates: [] };
   const snapshots: SnapshotInfo[] = [];
   const data = { workspaceCount: 2, changed: true };
   const sync: SyncStatus & { needsChoice: boolean } = {
@@ -84,7 +64,6 @@ export function createFakeUiApi(initial: WorkspaceView[] = []) {
     calls: typeof calls;
     failures: typeof failures;
     tabs: typeof tabs;
-    importView: ImportView;
     snapshots: SnapshotInfo[];
     data: typeof data;
     sync: typeof sync;
@@ -94,7 +73,6 @@ export function createFakeUiApi(initial: WorkspaceView[] = []) {
     calls,
     failures,
     tabs,
-    importView,
     snapshots,
     data,
     sync,
@@ -117,7 +95,6 @@ export function createFakeUiApi(initial: WorkspaceView[] = []) {
       if (
         name !== 'view.get' &&
         name !== 'workspace.tabs.get' &&
-        name !== 'import.view.get' &&
         name !== 'snapshot.list' &&
         name !== 'data.export' &&
         name !== 'sync.status.get'
@@ -135,10 +112,12 @@ export function createFakeUiApi(initial: WorkspaceView[] = []) {
         return structuredClone(view);
       case 'workspace.create': {
         const id = `ws-${view.workspaces.length + 1}`;
+        const status = payload.placement === 'new-window' ? 'open' : 'current';
         view.workspaces = [
           ...view.workspaces,
-          workspace({ id, name: String(payload.name).trim(), status: 'current' }),
+          workspace({ id, name: String(payload.name).trim(), status }),
         ];
+        if (status === 'current') view.importableTabCount = 0;
         return { id };
       }
       case 'workspace.rename': {
@@ -181,20 +160,6 @@ export function createFakeUiApi(initial: WorkspaceView[] = []) {
         tabs.set(String(payload.id), list);
         return null;
       }
-      case 'import.view.get':
-        return structuredClone(importView);
-      case 'import.watch.start':
-        importView.watching = { until: 999 };
-        return null;
-      case 'import.watch.stop':
-        importView.watching = null;
-        return null;
-      case 'import.window':
-      case 'import.update':
-        importView.candidates = importView.candidates.filter(
-          (c) => c.windowId !== payload.windowId,
-        );
-        return name === 'import.window' ? { id: `new-${String(payload.windowId)}` } : null;
       case 'snapshot.list':
         return structuredClone(snapshots);
       case 'snapshot.create': {

@@ -23,4 +23,4 @@ Google account.
 - [ ] After an hour (token expiry), syncing continues without a prompt; if not, "Sign in again"
       works.
 - [ ] Restart the browser: windows are reattached to their workspaces.
-- [ ] Edge: guided import of an Edge workspace window.
+- [ ] Edge: import an Edge workspace window by creating a workspace in it (answer Import).

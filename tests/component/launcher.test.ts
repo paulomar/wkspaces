@@ -88,10 +88,69 @@ describe('Launcher', () => {
     await user.click(screen.getByTestId('create'));
     expect(lastCommand(api)).toEqual({
       name: 'workspace.create',
-      payload: { name: '   Research', windowId: 7 },
+      payload: { name: '   Research', windowId: 7, placement: 'adopt' },
     });
+    expect(screen.queryByTestId('import-question')).toBeNull();
     await waitFor(() => expect(names()).toContain('Research'));
     expect(screen.queryByTestId('new-name')).toBeNull();
+  });
+
+  describe('import question', () => {
+    async function ask(count: number) {
+      const ctx = setup();
+      ctx.api.view.importableTabCount = count;
+      await waitFor(() => expect(names()).toHaveLength(3));
+      await ctx.user.click(screen.getByTestId('new-workspace'));
+      await ctx.user.type(screen.getByTestId('new-name'), 'Research{Enter}');
+      return ctx;
+    }
+
+    it('asks before importing the tabs of a non-empty window', async () => {
+      const { api } = await ask(3);
+      expect(screen.getByTestId('import-question').textContent).toContain(
+        'Import 3 tabs from this window?',
+      );
+      expect(document.activeElement).toBe(screen.getByTestId('import-yes'));
+      expect(api.calls.some((c) => c.name === 'workspace.create')).toBe(false);
+    });
+
+    it('uses the singular for one tab', async () => {
+      await ask(1);
+      expect(screen.getByTestId('import-question').textContent).toContain(
+        'Import 1 tab from this window?',
+      );
+    });
+
+    it('Import adopts the window', async () => {
+      const { api, user } = await ask(2);
+      await user.click(screen.getByTestId('import-yes'));
+      expect(lastCommand(api)).toEqual({
+        name: 'workspace.create',
+        payload: { name: 'Research', windowId: 7, placement: 'adopt' },
+      });
+      await waitFor(() => expect(names()).toContain('Research'));
+      expect(screen.queryByTestId('import-question')).toBeNull();
+    });
+
+    it('No creates the workspace in a new window', async () => {
+      const { api, user } = await ask(2);
+      await user.click(screen.getByTestId('import-no'));
+      expect(lastCommand(api)).toEqual({
+        name: 'workspace.create',
+        payload: { name: 'Research', windowId: 7, placement: 'new-window' },
+      });
+    });
+
+    it('Cancel and Escape go back to the form keeping the name', async () => {
+      const { api, user } = await ask(2);
+      await user.click(screen.getByTestId('import-cancel'));
+      expect((screen.getByTestId('new-name') as HTMLInputElement).value).toBe('Research');
+      await user.type(screen.getByTestId('new-name'), '{Enter}');
+      expect(screen.getByTestId('import-question')).toBeTruthy();
+      await user.keyboard('{Escape}');
+      expect((screen.getByTestId('new-name') as HTMLInputElement).value).toBe('Research');
+      expect(api.calls.some((c) => c.name === 'workspace.create')).toBe(false);
+    });
   });
 
   it('renames inline: Enter commits, Escape cancels', async () => {

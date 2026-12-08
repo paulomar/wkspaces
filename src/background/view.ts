@@ -7,8 +7,15 @@ export function buildView(
   state: AppState,
   windowId: number,
   liveWindowIds: ReadonlySet<number>,
-  status: LauncherView['status'] = 'ok',
-  pending: ReadonlySet<string> = new Set(),
+  {
+    status = 'ok',
+    pending = new Set(),
+    importableTabCount = 0,
+  }: {
+    status?: LauncherView['status'];
+    pending?: ReadonlySet<string>;
+    importableTabCount?: number;
+  } = {},
 ): LauncherView {
   const openWindowByWs = new Map<string, number>();
   for (const [winId, wsId] of Object.entries(state.device.bindings)) {
@@ -21,6 +28,7 @@ export function buildView(
     status,
     currentWorkspaceId,
     settings: state.device.settings,
+    importableTabCount,
     workspaces: sortedWorkspaces(state.workspaces).map((ws) => {
       const openIn = openWindowByWs.get(ws.id);
       const wsStatus: WorkspaceStatus =

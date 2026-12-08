@@ -16,9 +16,7 @@ test.describe('workspace lifecycle', () => {
     await expect.poll(() => world.webUrlsOf(windowId)).toEqual([world.url('a'), world.url('b')]);
 
     const launcher = await world.openLauncherTab(windowId);
-    await launcher.getByTestId('new-workspace').click();
-    await launcher.getByTestId('new-name').fill('Research');
-    await launcher.getByTestId('new-name').press('Enter');
+    await world.createInLauncher(launcher, 'Research');
     const row = launcher.getByTestId('workspace-row').filter({ hasText: 'Research' });
     await expect(row.getByTestId('pill-current')).toBeVisible();
     await expect(row).toContainText('2 tabs');
@@ -58,9 +56,7 @@ test.describe('workspace lifecycle', () => {
   }) => {
     const w1 = await world.firstWindowId();
     const launcher1 = await world.openLauncherTab(w1);
-    await launcher1.getByTestId('new-workspace').click();
-    await launcher1.getByTestId('new-name').fill('Alpha');
-    await launcher1.getByTestId('create').click();
+    await world.createInLauncher(launcher1, 'Alpha');
     await expect(launcher1.getByTestId('pill-current')).toBeVisible();
 
     const w2 = await world.createWindow([world.url('x')]);
@@ -79,9 +75,7 @@ test.describe('workspace lifecycle', () => {
   test('rename, recolor and delete from the popup page', async ({ world }) => {
     const windowId = await world.firstWindowId();
     const popup = await world.openExtensionPage('popup.html', windowId);
-    await popup.getByTestId('new-workspace').click();
-    await popup.getByTestId('new-name').fill('Temp');
-    await popup.getByTestId('new-name').press('Enter');
+    await world.createInLauncher(popup, 'Temp');
     const row = popup.getByTestId('workspace-row').filter({ hasText: 'Temp' });
     await expect(row).toBeVisible();
 
@@ -116,9 +110,7 @@ test.describe('workspace lifecycle', () => {
     const windowId = await world.firstWindowId();
     const launcher = await world.openLauncherTab(windowId);
     for (const name of ['Home', 'Work']) {
-      await launcher.getByTestId('new-workspace').click();
-      await launcher.getByTestId('new-name').fill(name);
-      await launcher.getByTestId('new-name').press('Enter');
+      await world.createInLauncher(launcher, name);
       await expect(launcher.getByTestId('workspace-row').filter({ hasText: name })).toBeVisible();
     }
     // "Work" was created from an already-bound window, so it lives in its own window: close it.

@@ -30,7 +30,6 @@ export async function createHarness(
     start?: boolean;
     browser?: FakeBrowser;
     clock?: Clock;
-    importSettleMs?: number;
     idPrefix?: string;
   } = {},
 ) {
@@ -40,7 +39,6 @@ export async function createHarness(
     clock: options.clock ?? steppingClock(),
     captureDelayMs: 5,
     heuristicDelayMs: 5,
-    importSettleMs: options.importSettleMs ?? 5,
     syncDebounceMs: 5,
   });
   if (options.start ?? true) {
