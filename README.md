@@ -33,12 +33,14 @@ contents and click the reload button on the extensions page; your data stays.
 - **Switch:** click a workspace: an open one is focused, a closed one opens in a new window.
 - **Manage** (button next to Import): reorder workspaces by dragging or with the arrows
   (Alt+↑/↓), keep the list sorted by name (A–Z / Z–A, this browser only), rename and recolor
-  inline, and delete several at once (a backup is taken first, see Settings -> Backups). The
+  inline, and delete several at once with **Select** (a backup is taken first, see Settings ->
+  Backups). The
   manual order syncs to your other browsers.
 - **Icons:** in Manage, the icon button next to a workspace picks how it looks: the app icon in
   its color, the app icon with a letter or number, or a replacement icon (letter, number or
   symbol). The pinned tab of each window shows its workspace's icon, and hovering it shows the
-  name. Icons sync to your other browsers.
+  name. Icons sync to your other browsers. Keep every browser on the same version: Settings ->
+  Sync warns when an older one (also one running in the background) is syncing.
 - **Row menu** (`•••`): rename, color, edit tabs (remove, reorder or open single tabs of
   a closed workspace), close & save, delete. Right-click a page -> "Move tab to workspace".
 - **Restart:** after the browser restores its windows, they are attached to their workspaces

@@ -40,6 +40,8 @@ export interface SyncState {
   lastErrorCode: string | null;
   /** Open workspaces whose remote changes wait for confirmation. */
   pending: string[];
+  /** Last time a document written by another device with an older version (no writer) was read. */
+  olderWriterSeenAt: number | null;
 }
 
 export type SyncResult =
@@ -57,6 +59,7 @@ const EMPTY_STATE: SyncState = {
   lastErrorAt: null,
   lastErrorCode: null,
   pending: [],
+  olderWriterSeenAt: null,
 };
 
 export interface SyncEngineDeps {
@@ -65,6 +68,8 @@ export interface SyncEngineDeps {
   applier: StateApplier;
   clock: Clock;
   debounceMs?: number;
+  /** Extension version recorded as the writer of the documents this device writes. */
+  version?: string;
 }
 
 /** Synchronizes local workspaces with a provider through three-way merges. */
@@ -155,6 +160,14 @@ export class SyncEngine {
         for (let attempt = 0; attempt < MAX_SYNC_ATTEMPTS; attempt++) {
           const remote = await provider.read();
           const now = clock.now();
+          // A document changed by another device (revision differs from ours) without a writer
+          // stamp was written by an older version; a stamped one by a current version.
+          const foreign = remote.doc !== null && remote.revision !== state.revision;
+          const olderWriterSeenAt = !foreign
+            ? state.olderWriterSeenAt
+            : remote.doc?.writer
+              ? null
+              : now;
           let merged: SyncDoc | null = null;
           let base: SyncDoc | null = null;
           let pending: string[] = [];
@@ -199,6 +212,7 @@ export class SyncEngine {
             await this.writeState({
               base,
               pending,
+              olderWriterSeenAt,
               revision: remote.revision,
               lastSyncAt: now,
               lastError: null,
@@ -208,10 +222,12 @@ export class SyncEngine {
             return { status: 'ok', changedLocal, pushed: false };
           }
           try {
-            const { revision } = await provider.write(doc, remote.revision);
+            const writer = { version: this.deps.version ?? 'unknown', at: now };
+            const { revision } = await provider.write({ ...doc, writer }, remote.revision);
             await this.writeState({
               base,
               pending,
+              olderWriterSeenAt,
               revision,
               lastSyncAt: now,
               lastError: null,

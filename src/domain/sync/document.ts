@@ -1,6 +1,8 @@
-import { normalizeIcon } from '../icons';
 import { normalizeSession } from '../tabs';
 import type { Workspace, WorkspaceMap } from '../types';
+
+/** Longer icon values in a document are dropped (raw values are kept for newer versions). */
+const MAX_ICON_LENGTH = 64;
 
 /** Tombstones older than this are dropped. */
 export const TOMBSTONE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
@@ -18,6 +20,16 @@ export interface SyncDoc {
   workspaces: Record<string, SyncWorkspace>;
   /** Deleted workspaces: workspace id -> deletion time. */
   deleted: Tombstones;
+  /**
+   * Who wrote the document (set by v1.4.1+ when writing). Versions without it drop it, so a
+   * document without a writer was written by an older version. Ignored by comparisons.
+   */
+  writer?: SyncWriter;
+}
+
+export interface SyncWriter {
+  version: string;
+  at: number;
 }
 
 export function emptyDoc(): SyncDoc {
@@ -69,7 +81,8 @@ export function fromSyncDoc(doc: SyncDoc): WorkspaceMap {
   for (const ws of Object.values(doc.workspaces)) {
     if (doc.deleted[ws.id] !== undefined) continue;
     const { removedTabs: _removed, icon: rawIcon, ...rest } = ws;
-    const icon = normalizeIcon(rawIcon);
+    const icon =
+      typeof rawIcon === 'string' && rawIcon.length <= MAX_ICON_LENGTH ? rawIcon : undefined;
     map[ws.id] = {
       ...rest,
       ...(icon === undefined ? {} : { icon }),
@@ -81,7 +94,9 @@ export function fromSyncDoc(doc: SyncDoc): WorkspaceMap {
 
 /** Content equality of two documents (key order independent). */
 export function sameDoc(a: SyncDoc, b: SyncDoc): boolean {
-  return canonical(a) === canonical(b);
+  const { writer: _a, ...restA } = a;
+  const { writer: _b, ...restB } = b;
+  return canonical(restA) === canonical(restB);
 }
 
 function canonical(value: unknown): string {

@@ -104,6 +104,11 @@
       {:else if status.lastError}
         <p class="error" data-testid="sync-error">{t('syncError', status.lastError)}</p>
       {/if}
+      {#if status.olderDeviceSeenAt}
+        <p class="error" role="alert" data-testid="sync-older-device">
+          {t('syncOlderDevice', new Date(status.olderDeviceSeenAt).toLocaleString())}
+        </p>
+      {/if}
       <div class="row">
         <button type="button" disabled={busy} onclick={syncNow} data-testid="sync-now">
           {t('syncNow')}

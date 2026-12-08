@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { Page } from '@playwright/test';
+import { FILE_NAME } from '../src/sync/google/drive';
 import { expect, test, type WorldType as World } from './support/fixtures';
 
 async function workspace(world: World, name: string, pages: string[]) {
@@ -163,5 +164,44 @@ test.describe('Google Drive sync (fake Drive)', () => {
         }[]
       ).find((w) => w.name === name)?.icon;
     await expect.poll(() => iconOf('Two'), { timeout: 60_000, intervals: [1000] }).toBe('glyph:7');
+  });
+
+  test('an older device that drops icons cannot erase them, and a warning shows', async ({
+    world: a,
+    baseURL,
+  }) => {
+    test.setTimeout(90_000);
+    const endpoint = `${baseURL}/drive-api/${randomUUID()}`;
+    const work = await workspace(a, 'Work', ['w1']);
+    const options = await syncSettings(a, endpoint);
+    await a.command(options, 'workspace.setIcon', { id: work.id, icon: 'badge:B' });
+    await options.getByTestId('sync-connect').click();
+    await expect(options.getByTestId('sync-last')).toContainText('Last sync:');
+
+    // An older version rewrites the Drive document without icons and without a writer stamp.
+    const auth = { authorization: 'Bearer test-token' };
+    const files = (await (await fetch(`${endpoint}/drive/v3/files`, { headers: auth })).json()) as {
+      files: { id: string; name: string }[];
+    };
+    const file = files.files.find((f) => f.name === FILE_NAME)!;
+    const doc = (await (
+      await fetch(`${endpoint}/drive/v3/files/${file.id}?alt=media`, { headers: auth })
+    ).json()) as { writer?: unknown; workspaces: Record<string, { icon?: string }> };
+    expect(doc.writer).toBeTruthy();
+    delete doc.writer;
+    for (const ws of Object.values(doc.workspaces)) delete ws.icon;
+    await fetch(`${endpoint}/upload/drive/v3/files/${file.id}?uploadType=media`, {
+      method: 'PATCH',
+      headers: { ...auth, 'content-type': 'application/json' },
+      body: JSON.stringify(doc),
+    });
+
+    await options.getByTestId('sync-now').click();
+    await expect(options.getByTestId('sync-older-device')).toBeVisible({ timeout: 30_000 });
+    expect((await a.workspaceByName('Work'))?.icon).toBe('badge:B');
+    const after = (await (
+      await fetch(`${endpoint}/drive/v3/files/${file.id}?alt=media`, { headers: auth })
+    ).json()) as { workspaces: Record<string, { icon?: string }> };
+    expect(after.workspaces[work.id]?.icon).toBe('badge:B');
   });
 });

@@ -77,6 +77,8 @@ export interface SyncStatus {
   authRequired: boolean;
   liveApply: boolean;
   pending: string[];
+  /** When a browser with an older version last wrote the sync document (shown for 24 h). */
+  olderDeviceSeenAt: number | null;
 }
 
 /** Request/response contract of every command handled by the service worker. */

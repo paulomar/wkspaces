@@ -2,6 +2,23 @@
 
 All notable changes to OpenWorkspaces. Versions follow [Semantic Versioning](https://semver.org).
 
+## [1.4.1] - 2026-12-08
+
+### Fixed
+
+- Icons no longer revert to the app icon when a browser with an older OpenWorkspaces version
+  (for example one running in the background) syncs: a missing icon no longer counts as a
+  reset. Choosing "App icon" is still synced.
+
+### Added
+
+- Settings -> Sync warns when a browser with an older OpenWorkspaces version is syncing (shown
+  for 24 hours after it was last seen), so it can be updated or closed.
+
+### Changed
+
+- Manage: the selection checkboxes and "Delete selected" appear only after clicking "Select".
+
 ## [1.4.0] - 2026-12-08
 
 ### Added

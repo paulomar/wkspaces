@@ -72,7 +72,12 @@ SavedGroup = { id, title, color: grey|blue|red|yellow|green|pink|purple|cyan|ora
 
 - `icon` (optional, `domain/icons.ts`): absent = the app icon in `color`; `badge[:C]` = app icon
   with a letter/digit badge; `glyph[:C|:s:<symbol>]` = replacement icon. No glyph = Automatic
-  (first letter or digit of the name). Unknown values read as the app icon. The launcher tab sets
+  (first letter or digit of the name). Unknown values read as the app icon and are kept as they
+  are. In a merge an absent icon is "no information" (written by a version without icons) and
+  never wins; a reset to the app icon is stored as an explicit `app`.
+- The sync document carries `writer: { version, at }` (ignored by comparisons). A document changed
+  by another device without it was written by an older version: the engine records
+  `olderWriterSeenAt` and settings warn for 24 hours. The launcher tab sets
   its own `document.title` and favicon from the window's workspace (`ui/tab-identity.ts`).
 - IDs are UUIDs; saved tab and group IDs stay stable across navigation, close/reopen and browser
   restarts (live tabs are matched to saved tabs by URL, in order: `matchTabs`).

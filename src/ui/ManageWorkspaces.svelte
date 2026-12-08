@@ -18,6 +18,8 @@
 
   let { api, view, onDone, run }: Props = $props();
 
+  /** Select mode: checkboxes and bulk delete are shown only after clicking Select. */
+  let selecting = $state(false);
   let selectedIds = $state<string[]>([]);
   let confirming = $state(false);
   let dragId = $state<string | null>(null);
@@ -144,13 +146,34 @@
     await run(() => api.call('settings.update', { workspaceSort: value }));
   }
 
+  function startSelecting(): void {
+    selecting = true;
+    selectedIds = [];
+    confirming = false;
+  }
+
+  function stopSelecting(): void {
+    selecting = false;
+    selectedIds = [];
+    confirming = false;
+  }
+
+  /** Escape leaves select mode first (capture phase: before the launcher leaves Manage). */
+  function onWindowKeydown(event: KeyboardEvent): void {
+    if (event.key !== 'Escape' || !selecting || pickerFor) return;
+    event.stopPropagation();
+    stopSelecting();
+  }
+
   async function deleteSelected(): Promise<void> {
     const ids = selection;
     confirming = false;
     const ok = await run(() => api.call('workspace.deleteMany', { ids }));
-    if (ok) selectedIds = [];
+    if (ok) stopSelecting();
   }
 </script>
+
+<svelte:window onkeydowncapture={onWindowKeydown} />
 
 <div class="manage" bind:this={root} data-testid="manage">
   <div class="toolbar">
@@ -166,15 +189,24 @@
         {/each}
       </select>
     </label>
-    <button
-      class="danger-btn"
-      type="button"
-      disabled={selection.length === 0}
-      onclick={() => (confirming = true)}
-      data-testid="manage-delete"
-    >
-      {t('deleteSelected', String(selection.length))}
-    </button>
+    {#if selecting}
+      <button
+        class="danger-btn"
+        type="button"
+        disabled={selection.length === 0}
+        onclick={() => (confirming = true)}
+        data-testid="manage-delete"
+      >
+        {t('deleteSelected', String(selection.length))}
+      </button>
+      <button type="button" onclick={stopSelecting} data-testid="manage-select-cancel">
+        {t('manageSelectCancel')}
+      </button>
+    {:else}
+      <button type="button" onclick={startSelecting} data-testid="manage-select-mode">
+        {t('manageSelect')}
+      </button>
+    {/if}
     <button class="primary" type="button" onclick={onDone} data-testid="manage-done">
       {t('manageDone')}
     </button>
@@ -231,13 +263,15 @@
         data-manage-id={ws.id}
         data-name={ws.name}
       >
-        <input
-          type="checkbox"
-          checked={selection.includes(ws.id)}
-          onchange={(e) => toggle(ws.id, (e.currentTarget as HTMLInputElement).checked)}
-          aria-label={t('selectWorkspace', ws.name)}
-          data-testid="manage-select"
-        />
+        {#if selecting}
+          <input
+            type="checkbox"
+            checked={selection.includes(ws.id)}
+            onchange={(e) => toggle(ws.id, (e.currentTarget as HTMLInputElement).checked)}
+            aria-label={t('selectWorkspace', ws.name)}
+            data-testid="manage-select"
+          />
+        {/if}
         <span
           class="handle"
           class:disabled={!manual}

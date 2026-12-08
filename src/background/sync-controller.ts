@@ -60,6 +60,9 @@ export interface SyncControllerDeps {
   buildClientId?: string | null;
 }
 
+/** How long the "older version is syncing" warning stays after the last sighting. */
+export const OLDER_DEVICE_WARNING_MS = 24 * 60 * 60 * 1000;
+
 /** Connects the sync engine to Google Drive and schedules syncs. */
 export class SyncController {
   readonly auth: GoogleAuth;
@@ -126,6 +129,12 @@ export class SyncController {
       authRequired: connected && state.lastErrorCode === 'AuthRequiredError',
       liveApply: config.liveApply,
       pending: connected ? state.pending : [],
+      olderDeviceSeenAt:
+        connected &&
+        state.olderWriterSeenAt !== null &&
+        this.deps.clock.now() - state.olderWriterSeenAt < OLDER_DEVICE_WARNING_MS
+          ? state.olderWriterSeenAt
+          : null,
     };
   }
 

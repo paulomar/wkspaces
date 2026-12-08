@@ -6,6 +6,7 @@ export default defineBackground({
   main() {
     const app = createBackground(createChromePorts(), {
       googleClientId: (import.meta.env.WXT_GOOGLE_CLIENT_ID as string | undefined) || null,
+      version: chrome.runtime.getManifest().version,
     });
 
     chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {

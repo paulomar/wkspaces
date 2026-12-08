@@ -63,6 +63,7 @@ export function createFakeUiApi(initial: WorkspaceView[] = []) {
     authRequired: false,
     liveApply: true,
     pending: [],
+    olderDeviceSeenAt: null,
     needsChoice: false,
   };
 

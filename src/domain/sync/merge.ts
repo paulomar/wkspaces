@@ -1,4 +1,3 @@
-import { normalizeIcon } from '../icons';
 import { normalizeSession } from '../tabs';
 import type { SavedGroup, SavedTab } from '../types';
 import type { SyncDoc, SyncWorkspace, Tombstones } from './document';
@@ -91,6 +90,22 @@ function mergeGroups(
   return result;
 }
 
+/**
+ * Merges workspace icons. An absent icon means "no information" (written by a version without
+ * icons), so it never overrides the other side; an explicit `app` is a real reset. Raw values are
+ * kept as they are, so icons from newer versions survive.
+ */
+export function mergeIcon(
+  base: string | undefined,
+  local: string | undefined,
+  remote: string | undefined,
+  preferLocal: boolean,
+): string | undefined {
+  if (local === undefined) return remote;
+  if (remote === undefined) return local;
+  return pick3(base, local, remote, preferLocal);
+}
+
 /** Three-way merge of one workspace present on both sides. */
 export function mergeWorkspace(
   base: SyncWorkspace | undefined,
@@ -151,11 +166,7 @@ export function mergeWorkspace(
     tabs: order.map((id) => mergedTabs.get(id) as SavedTab),
     groups: mergeGroups(base?.groups ?? [], local.groups, remote.groups, preferLocal),
   });
-  // An absent icon is a value (the app icon), not "unknown": compare it as 'app'.
-  const iconOf = (ws: SyncWorkspace) => normalizeIcon(ws.icon) ?? 'app';
-  const icon = normalizeIcon(
-    pick3(base && iconOf(base), iconOf(local), iconOf(remote), preferLocal),
-  );
+  const icon = mergeIcon(base?.icon, local.icon, remote.icon, preferLocal);
   return {
     id: local.id,
     name: pick3(base?.name, local.name, remote.name, preferLocal),

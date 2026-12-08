@@ -9,7 +9,7 @@ import {
   toSyncDoc,
   type SyncDoc,
 } from '../../src/domain/sync/document';
-import { mergeDocs, mergeOrder, pick3 } from '../../src/domain/sync/merge';
+import { mergeDocs, mergeIcon, mergeOrder, pick3 } from '../../src/domain/sync/merge';
 import { normalizeSession, sameSession } from '../../src/domain/tabs';
 import type { SavedTab, Workspace, WorkspaceMap } from '../../src/domain/types';
 
@@ -356,12 +356,37 @@ describe('workspace icon in sync', () => {
     expect(result.a?.name).toBe('Renamed');
   });
 
-  it('keeps a reset to the app icon made on one side', () => {
+  it('keeps an explicit reset to the app icon made on one side', () => {
     const withIcon = doc(map(ws('a', [], { icon: 'glyph:s:home', updatedAt: 1 })));
-    const local = map(ws('a', [], { updatedAt: 5 }));
+    const local = map(ws('a', [], { icon: 'app', updatedAt: 5 }));
     const remote = map(ws('a', [], { icon: 'glyph:s:home', name: 'X', updatedAt: 9 }));
-    const result = merged(withIcon, local, remote);
-    expect(result.a && 'icon' in result.a).toBe(false);
+    expect(merged(withIcon, local, remote).a?.icon).toBe('app');
+  });
+
+  it('an older device without icons never erases them', () => {
+    // Field case: device A synced icons; an older device rewrote the document without them.
+    const withIcons = map(
+      ws('a', [], { icon: 'badge:B', updatedAt: 5 }),
+      ws('b', [], { icon: 'glyph:s:home', updatedAt: 5 }),
+    );
+    const base = doc(withIcons);
+    const older = structuredClone(base);
+    for (const w of Object.values(older.workspaces)) delete w.icon;
+    older.workspaces.b!.name = 'Renamed by older';
+    older.workspaces.b!.updatedAt = 9;
+    const result = fromSyncDoc(mergeDocs(base, doc(withIcons, base), older));
+    expect(result.a?.icon).toBe('badge:B');
+    expect(result.b?.icon).toBe('glyph:s:home');
+    expect(result.b?.name).toBe('Renamed by older');
+  });
+
+  it('mergeIcon: an absent side never wins', () => {
+    expect(mergeIcon('badge', undefined, 'glyph:7', true)).toBe('glyph:7');
+    expect(mergeIcon('badge', 'badge', undefined, false)).toBe('badge');
+    expect(mergeIcon(undefined, undefined, undefined, true)).toBeUndefined();
+    expect(mergeIcon(undefined, 'badge:L', 'badge:R', true)).toBe('badge:L');
+    expect(mergeIcon('badge:L', 'badge:L', 'app', true)).toBe('app');
+    expect(mergeIcon('x', 'badge:L', 'badge:R', false)).toBe('badge:R');
   });
 
   it('uses the most recently updated side when both changed the icon', () => {
@@ -370,11 +395,13 @@ describe('workspace icon in sync', () => {
     expect(merged(base(), local, remote).a?.icon).toBe('glyph:7');
   });
 
-  it('round-trips through the document and reads unknown icons as the app icon', () => {
+  it('round-trips icons and keeps unknown values from newer versions', () => {
     const d = doc(map(ws('a', [], { icon: 'glyph:s:plane' })));
     expect(fromSyncDoc(d).a?.icon).toBe('glyph:s:plane');
     const future = { ...d, workspaces: { a: { ...d.workspaces.a!, icon: 'sticker:cat' } } };
-    const read = fromSyncDoc(future);
+    expect(fromSyncDoc(future).a?.icon).toBe('sticker:cat');
+    const junk = { ...d, workspaces: { a: { ...d.workspaces.a!, icon: 'x'.repeat(65) } } };
+    const read = fromSyncDoc(junk);
     expect(read.a && 'icon' in read.a).toBe(false);
     expect(read.a?.name).toBe('A');
   });

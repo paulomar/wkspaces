@@ -62,6 +62,7 @@ test.describe('launcher tab shows the workspace', () => {
     expect(await favicon(launcher)).not.toContain('<text');
 
     await launcher.keyboard.press('Escape');
+    await launcher.getByTestId('manage-select-mode').click();
     await manageRow(launcher, 'Travel').getByTestId('manage-select').check();
     await launcher.getByTestId('manage-delete').click();
     await launcher.getByTestId('manage-confirm-delete').click();

@@ -536,5 +536,19 @@
   },
   "iconSymbolGear": {
     "message": "Settings"
+  },
+  "syncOlderDevice": {
+    "message": "A browser with an older version of OpenWorkspaces is syncing (last seen $TIME$). It can undo some of your changes, such as icons. Update it, or quit it - including browsers that keep running in the background.",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "manageSelect": {
+    "message": "Select"
+  },
+  "manageSelectCancel": {
+    "message": "Cancel"
   }
 }

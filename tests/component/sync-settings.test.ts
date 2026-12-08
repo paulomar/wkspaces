@@ -92,6 +92,28 @@ describe('SyncSettings', () => {
     expect(await screen.findByTestId('sync-connect')).toBeTruthy();
   });
 
+  it('warns when a browser with an older version is syncing', async () => {
+    const api = createFakeUiApi();
+    Object.assign(api.sync, {
+      clientIdAvailable: true,
+      connected: true,
+      account: { email: 'me@example.com' },
+      olderDeviceSeenAt: Date.UTC(2026, 11, 8, 12),
+    });
+    render(SyncSettings, { props: { api } });
+    const warning = await screen.findByTestId('sync-older-device');
+    expect(warning.textContent).toMatch(/older version of OpenWorkspaces is syncing/);
+    expect(warning.textContent).toMatch(/running in the background/);
+  });
+
+  it('shows no older-device warning normally', async () => {
+    const api = createFakeUiApi();
+    Object.assign(api.sync, { clientIdAvailable: true, connected: true, account: null });
+    render(SyncSettings, { props: { api } });
+    await screen.findByTestId('sync-account');
+    expect(screen.queryByTestId('sync-older-device')).toBeNull();
+  });
+
   it('reports status errors', async () => {
     const api = createFakeUiApi();
     api.failures.set('sync.status.get', 'broken');

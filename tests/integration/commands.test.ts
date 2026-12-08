@@ -51,11 +51,11 @@ describe('command router', () => {
     ).rejects.toMatchObject({ code: 'not-found' });
 
     await h.call('workspace.setIcon', { id, icon: 'app' });
-    expect(h.stored().workspaces[id]?.icon).toBeUndefined();
+    expect(h.stored().workspaces[id]?.icon).toBe('app');
     await h.call('workspace.setIcon', { id, icon: 'glyph:s:plane' });
     await h.call('workspace.setIcon', { id, icon: null });
     view = await h.call('view.get', { windowId: win.id });
-    expect(view.workspaces[0]?.icon).toBeNull();
+    expect(view.workspaces[0]?.icon).toBe('app');
   });
 
   it('lists workspaces in order with status for the requesting window', async () => {

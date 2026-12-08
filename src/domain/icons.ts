@@ -1,6 +1,7 @@
 /**
  * Workspace icons. A workspace stores `icon?: string` with the grammar `<style>[:<glyph>]`:
- * - absent (or `app`): the app icon drawn in the workspace color;
+ * - absent: never set (shown as the app icon; in sync it means "no information");
+ * - `app`: the app icon drawn in the workspace color, chosen explicitly;
  * - `badge` / `badge:<C>`: the app icon with a letter or digit badge (no glyph = Automatic);
  * - `glyph` / `glyph:<C>` / `glyph:s:<symbol>`: a replacement icon (no glyph = Automatic).
  * `<C>` is one of A-Z or 0-9. Automatic uses the first letter or digit of the name.
@@ -68,12 +69,12 @@ export function joinIcon(style: IconStyle, glyph: string | null): string | undef
 }
 
 /**
- * Returns the canonical stored value, or undefined for the app icon and for anything that is not
- * a valid icon (unknown values from newer versions or edited files fall back to the app icon).
+ * Returns the value when it is a valid icon (`app` included), or undefined for anything else
+ * (unknown values from newer versions or edited files are shown as the app icon).
  */
 export function normalizeIcon(raw: unknown): string | undefined {
   if (typeof raw !== 'string') return undefined;
-  if (raw === 'badge' || raw === 'glyph') return raw;
+  if (raw === 'app' || raw === 'badge' || raw === 'glyph') return raw;
   if (raw.startsWith('badge:')) {
     const glyph = raw.slice('badge:'.length);
     return isChar(glyph) ? raw : undefined;
@@ -89,7 +90,7 @@ export function normalizeIcon(raw: unknown): string | undefined {
 
 /** True when `raw` is a value the user may store (`app` included). */
 export function isValidIcon(raw: string): boolean {
-  return raw === 'app' || normalizeIcon(raw) !== undefined;
+  return normalizeIcon(raw) !== undefined;
 }
 
 /** First letter or digit of the name, without accents and upper-cased; null when there is none. */

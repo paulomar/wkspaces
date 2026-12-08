@@ -21,6 +21,8 @@ export interface BackgroundOptions {
   syncDebounceMs?: number;
   /** OAuth client ID baked into the build. */
   googleClientId?: string | null;
+  /** Extension version (manifest), stamped on written sync documents. */
+  version?: string;
 }
 
 /** Composition root of the service worker: builds services and wires browser events. */
@@ -53,6 +55,7 @@ export function createBackground(ports: BrowserPorts, options: BackgroundOptions
     applier,
     clock,
     debounceMs: options.syncDebounceMs,
+    version: options.version,
   });
   const syncController = new SyncController({
     ports,

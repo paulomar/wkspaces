@@ -64,6 +64,7 @@ test.describe('manage workspaces', () => {
     await workspace(world, 'Three', ['h1']);
     const launcher = await world.openLauncherTab(one.windowId);
     await launcher.getByTestId('manage-workspaces').click();
+    await launcher.getByTestId('manage-select-mode').click();
     await manageRow(launcher, 'One').getByTestId('manage-select').check();
     await manageRow(launcher, 'Three').getByTestId('manage-select').check();
     await launcher.getByTestId('manage-delete').click();

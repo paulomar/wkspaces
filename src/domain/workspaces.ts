@@ -119,8 +119,9 @@ export function recolorWorkspace(
 }
 
 /**
- * Sets the icon (`null` or `app` = the app icon). Invalid values throw `invalid-input`; the
- * canonical value is stored and the same map is returned when nothing changes.
+ * Sets the icon (`null` or `app` = the app icon). Invalid values throw `invalid-input`. A reset is
+ * stored as an explicit `app` so it syncs (an absent icon means "no information" to the merge);
+ * a workspace that never had an icon stays without one. Returns the same map when nothing changes.
  */
 export function setWorkspaceIcon(
   map: WorkspaceMap,
@@ -131,13 +132,9 @@ export function setWorkspaceIcon(
   const ws = requireWorkspace(map, id);
   if (rawIcon !== null && !isValidIcon(rawIcon))
     throw new DomainError('invalid-input', `Invalid icon ${rawIcon}`);
-  const icon = rawIcon === null ? undefined : normalizeIcon(rawIcon);
-  if (icon === ws.icon) return map;
-  const { icon: _previous, ...rest } = ws;
-  return {
-    ...map,
-    [id]: icon === undefined ? { ...rest, updatedAt: now } : { ...rest, icon, updatedAt: now },
-  };
+  const icon = (rawIcon === null ? 'app' : normalizeIcon(rawIcon)) as string;
+  if (icon === ws.icon || (icon === 'app' && ws.icon === undefined)) return map;
+  return { ...map, [id]: { ...ws, icon, updatedAt: now } };
 }
 
 export function deleteWorkspace(map: WorkspaceMap, id: string): WorkspaceMap {

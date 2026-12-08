@@ -26,8 +26,13 @@ describe('normalizeIcon', () => {
     expect(normalizeIcon(raw)).toBe(expected);
   });
 
+  it('keeps an explicit app icon', () => {
+    expect(normalizeIcon('app')).toBe('app');
+    expect(splitIcon('app')).toEqual({ style: 'app', glyph: null });
+    expect(resolveIcon({ name: 'Work', icon: 'app' })).toEqual({ style: 'app' });
+  });
+
   it.each([
-    'app',
     '',
     'badge:',
     'badge:w',
@@ -130,11 +135,19 @@ describe('setWorkspaceIcon', () => {
     expect(map.w?.updatedAt).toBe(5);
   });
 
-  it('clears the icon with null or app', () => {
+  it('stores a reset as an explicit app icon so it syncs', () => {
     const withIcon = setWorkspaceIcon(seed(), 'w', 'glyph:s:home', 5);
     const cleared = setWorkspaceIcon(withIcon, 'w', null, 6);
-    expect(cleared.w && 'icon' in cleared.w).toBe(false);
-    expect(setWorkspaceIcon(withIcon, 'w', 'app', 6).w?.icon).toBeUndefined();
+    expect(cleared.w?.icon).toBe('app');
+    expect(cleared.w?.updatedAt).toBe(6);
+    expect(setWorkspaceIcon(withIcon, 'w', 'app', 6).w?.icon).toBe('app');
+    expect(setWorkspaceIcon(cleared, 'w', null, 7)).toBe(cleared);
+  });
+
+  it('does not write when a workspace without icon is reset', () => {
+    const map = seed();
+    expect(setWorkspaceIcon(map, 'w', null, 9)).toBe(map);
+    expect(setWorkspaceIcon(map, 'w', 'app', 9)).toBe(map);
   });
 
   it('returns the same map when nothing changes', () => {

@@ -536,5 +536,19 @@
   },
   "iconSymbolGear": {
     "message": "Configurações"
+  },
+  "syncOlderDevice": {
+    "message": "Um navegador com uma versão antiga do OpenWorkspaces está sincronizando (visto por último em $TIME$). Ele pode desfazer algumas mudanças, como os ícones. Atualize-o ou feche-o, inclusive navegadores que continuam rodando em segundo plano.",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "manageSelect": {
+    "message": "Selecionar"
+  },
+  "manageSelectCancel": {
+    "message": "Cancelar"
   }
 }

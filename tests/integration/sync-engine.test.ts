@@ -376,3 +376,78 @@ describe('deferred apply of remote changes', () => {
     expect((await b.app.sync.readState()).pending).toEqual([]);
   });
 });
+
+describe('older devices', () => {
+  /** What a device with a version before icons writes: the document without icons or stamp. */
+  function olderDeviceRewrites(provider: MemoryProvider) {
+    const doc = structuredClone(provider.doc!);
+    delete doc.writer;
+    for (const ws of Object.values(doc.workspaces)) delete ws.icon;
+    provider.doc = doc;
+    provider.revision++;
+  }
+
+  it('stamps written documents with the writer version', async () => {
+    const provider = new MemoryProvider();
+    const a = await device(provider);
+    await workspaceIn(a, 'Alpha', ['https://a1.test/']);
+    await a.app.sync.sync();
+    expect(provider.doc?.writer).toMatchObject({ version: 'unknown' });
+    expect(typeof provider.doc?.writer?.at).toBe('number');
+    // The stamp alone never causes another write.
+    const writes = provider.writes;
+    await a.app.sync.sync();
+    expect(provider.writes).toBe(writes);
+  });
+
+  it('keeps icons an older device dropped, rewrites them and records the warning', async () => {
+    const provider = new MemoryProvider();
+    const a = await device(provider);
+    const { id } = await workspaceIn(a, 'Work', ['https://w.test/']);
+    await a.call('workspace.setIcon', { id, icon: 'badge:B' });
+    await a.app.sync.sync();
+    expect((await a.app.sync.readState()).olderWriterSeenAt).toBeNull();
+
+    olderDeviceRewrites(provider);
+    expect(await a.app.sync.sync()).toMatchObject({ status: 'ok', pushed: true });
+    expect(a.stored().workspaces[id]?.icon).toBe('badge:B');
+    expect(provider.doc?.workspaces[id]?.icon).toBe('badge:B');
+    const seen = (await a.app.sync.readState()).olderWriterSeenAt;
+    expect(seen).not.toBeNull();
+
+    // Reading back its own write keeps the warning; a current device's write clears it.
+    await a.app.sync.sync();
+    expect((await a.app.sync.readState()).olderWriterSeenAt).toBe(seen);
+    const b = await device(provider);
+    await b.app.sync.sync();
+    await workspaceIn(b, 'Other', ['https://o.test/']);
+    await b.app.sync.sync();
+    await a.app.sync.sync();
+    expect((await a.app.sync.readState()).olderWriterSeenAt).toBeNull();
+  });
+
+  it('a reset to the app icon on one device reaches the other', async () => {
+    const provider = new MemoryProvider();
+    const a = await device(provider);
+    const b = await device(provider);
+    const { id } = await workspaceIn(a, 'Work', ['https://w.test/']);
+    await a.call('workspace.setIcon', { id, icon: 'glyph:7' });
+    await a.app.sync.sync();
+    await b.app.sync.sync();
+    expect(b.stored().workspaces[id]?.icon).toBe('glyph:7');
+    await a.call('workspace.setIcon', { id, icon: null });
+    await a.app.sync.sync();
+    await b.app.sync.sync();
+    expect(b.stored().workspaces[id]?.icon).toBe('app');
+  });
+
+  it('does not warn about its own unstamped write after an upgrade', async () => {
+    const provider = new MemoryProvider();
+    const a = await device(provider);
+    await workspaceIn(a, 'Alpha', ['https://a1.test/']);
+    await a.app.sync.sync();
+    delete provider.doc!.writer; // as if written by this device before the upgrade
+    await a.app.sync.sync();
+    expect((await a.app.sync.readState()).olderWriterSeenAt).toBeNull();
+  });
+});

@@ -131,6 +131,7 @@ describe('Manage workspaces', () => {
 
   it('bulk delete asks once, cancel keeps the selection, confirm deletes', async () => {
     const { api, user } = await openManage();
+    await user.click(screen.getByTestId('manage-select-mode'));
     const remove = screen.getByTestId('manage-delete');
     expect(remove).toHaveProperty('disabled', true);
     await user.click(within(row('Alpha')).getByTestId('manage-select'));
@@ -148,10 +149,42 @@ describe('Manage workspaces', () => {
       payload: { ids: ['a', 'c'] },
     });
     await waitFor(() => expect(rowNames()).toEqual(['Beta']));
+    // A successful delete leaves select mode.
+    expect(screen.queryByTestId('manage-select')).toBeNull();
+    expect(screen.getByTestId('manage-select-mode')).toBeTruthy();
+  });
+
+  it('shows checkboxes and Delete only in select mode', async () => {
+    const { user } = await openManage();
+    expect(screen.queryByTestId('manage-select')).toBeNull();
+    expect(screen.queryByTestId('manage-delete')).toBeNull();
+    await user.click(screen.getByTestId('manage-select-mode'));
+    expect(screen.getAllByTestId('manage-select')).toHaveLength(3);
+    expect(screen.getByTestId('manage-delete').textContent).toContain('(0)');
+
+    await user.click(within(row('Alpha')).getByTestId('manage-select'));
+    await user.click(screen.getByTestId('manage-select-cancel'));
+    expect(screen.queryByTestId('manage-select')).toBeNull();
+    expect(screen.queryByTestId('manage-delete')).toBeNull();
+    await user.click(screen.getByTestId('manage-select-mode'));
+    expect(screen.getByTestId('manage-delete').textContent).toContain('(0)');
+    expect(within(row('Alpha')).getByTestId<HTMLInputElement>('manage-select').checked).toBe(false);
+  });
+
+  it('Escape leaves select mode first, then Manage', async () => {
+    const { user } = await openManage();
+    await user.click(screen.getByTestId('manage-select-mode'));
+    await user.click(within(row('Beta')).getByTestId('manage-select'));
+    await user.keyboard('{Escape}');
+    expect(screen.queryByTestId('manage-select')).toBeNull();
+    expect(screen.getByTestId('manage')).toBeTruthy();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByTestId('manage')).toBeNull();
   });
 
   it('uses the singular confirmation for one workspace', async () => {
     const { user } = await openManage();
+    await user.click(screen.getByTestId('manage-select-mode'));
     await user.click(within(row('Beta')).getByTestId('manage-select'));
     await user.click(screen.getByTestId('manage-delete'));
     expect(screen.getByTestId('manage-confirm').textContent).toContain('Delete 1 workspace?');

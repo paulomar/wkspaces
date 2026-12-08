@@ -262,4 +262,25 @@ describe('sync controller', () => {
     expect((await b.call('sync.status.get', {})).pending).toEqual([]);
     expect(b.browser.urlsOf(bWindow).filter((u) => u.startsWith('https://'))).toHaveLength(3);
   });
+
+  it('warns for 24 hours after an older device wrote the document', async () => {
+    const drive = createFakeDrive();
+    const clock = manualClock(1_000_000);
+    const a = await device(drive, { clock });
+    await workspaceIn(a, 'Alpha', ['https://a.test/']);
+    await a.call('sync.connect', {});
+    expect((await a.call('sync.status.get', {})).olderDeviceSeenAt).toBeNull();
+
+    const file = [...drive.state.files.values()].find((f) => f.name === FILE_NAME)!;
+    const doc = JSON.parse(file.content) as { writer?: unknown };
+    delete doc.writer;
+    file.content = JSON.stringify(doc);
+    file.version++;
+    clock.advance(1000);
+    await a.call('sync.now', {});
+    const seen = (await a.call('sync.status.get', {})).olderDeviceSeenAt;
+    expect(seen).toBe(clock.now());
+    clock.advance(24 * 60 * 60 * 1000);
+    expect((await a.call('sync.status.get', {})).olderDeviceSeenAt).toBeNull();
+  });
 });

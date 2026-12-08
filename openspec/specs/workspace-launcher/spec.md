@@ -90,8 +90,9 @@ launcher with an Apply action.
 ### Requirement: Manage view
 The launcher header (toolbar popup and launcher tab) SHALL show Manage, Import and New actions,
 in that order. Manage SHALL switch the list into a manage view offering, per workspace, a drag
-handle, move up/down, inline rename, color and a selection checkbox, plus a sort mode selector, a
-delete-selected action and Done. Done SHALL return to the normal list.
+handle, move up/down, inline rename, icon and color, plus a sort mode selector, a "Select" action
+and Done. Select SHALL show a checkbox per workspace, "Delete (N)" and "Cancel"; Cancel or Done
+SHALL leave select mode and clear the selection. Done SHALL return to the normal list.
 
 #### Scenario: Enter and leave the manage view
 - **WHEN** the user clicks Manage
@@ -106,6 +107,18 @@ delete-selected action and Done. Done SHALL return to the normal list.
 #### Scenario: Reorder disabled while sorted
 - **WHEN** a sorted mode is selected
 - **THEN** drag handles and move buttons are disabled and a hint explains that the list is sorted by name
+
+#### Scenario: Checkboxes only in select mode
+- **WHEN** the user opens the manage view
+- **THEN** no selection checkboxes and no delete action are shown
+- **AND WHEN** the user clicks Select
+- **THEN** each workspace shows a checkbox and "Delete (0)" and "Cancel" are shown
+
+#### Scenario: Cancel select mode
+- **WHEN** "A" is selected in select mode and the user clicks Cancel
+- **THEN** the checkboxes and the delete action are hidden and nothing is deleted
+- **AND WHEN** the user clicks Select again
+- **THEN** no workspace is selected
 
 ### Requirement: Launcher tab shows the window's workspace
 The launcher tab of a window bound to a workspace SHALL use that workspace's icon as its favicon
