@@ -318,8 +318,15 @@ function launchOptions() {
     case 'chromium':
       return { channel: 'chromium', headless, args };
     case 'msedge':
-    case 'chrome':
       return { channel: browser, headless, args };
+    case 'chrome':
+      // Branded Chrome ignores --load-extension: the extension is loaded through CDP instead.
+      return {
+        channel: browser,
+        headless,
+        args: ['--enable-unsafe-extension-debugging'],
+        ignoreDefaultArgs: ['--disable-extensions'],
+      };
     case 'brave':
       return { executablePath: process.env.OW_BRAVE_PATH ?? BRAVE_DEFAULT, headless, args };
     default:
@@ -356,6 +363,10 @@ async function launch(userDataDir: string, locale: string | undefined, restoreSe
     timeout: 30_000,
     ...(locale ? { locale } : {}),
   });
+  if (process.env.OW_BROWSER === 'chrome') {
+    const cdp = await context.browser()!.newBrowserCDPSession();
+    await cdp.send('Extensions.loadUnpacked' as never, { path: EXTENSION_PATH } as never);
+  }
   const sw =
     context.serviceWorkers().find((w) => w.url().startsWith('chrome-extension://')) ??
     (await context.waitForEvent('serviceworker', { timeout: 15_000 }));
