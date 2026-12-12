@@ -31,4 +31,4 @@
 - [x] 5.1 Write `docs/research/taskbar-helper.md` on `feat/taskbar-helper-poc`: results per criterion, surprises and the go / no-go decision confirmed by the user
 - [x] 5.2 Add the decision to `docs/PRODUCT.md` (`docs/ARCHITECTURE.md` is unaffected: nothing ships)
 - [x] 5.3 Unregister the helper, delete the temporary profiles and remove the worktree; push `poc/taskbar-helper` so the code stays available for reference
-- [ ] 5.4 Archive the change on the branch, push, open the PR, wait for green CI, squash-merge and delete `feat/taskbar-helper-poc` (no version bump or tag: documentation only)
+- [x] 5.4 Archive the change on the branch, push, open the PR, wait for green CI, squash-merge and delete `feat/taskbar-helper-poc` (no version bump or tag: documentation only)
