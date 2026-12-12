@@ -88,7 +88,7 @@ registered there. Which key Brave reads is not documented, so the findings recor
   switches tabs and navigates 100 times, and compares window titles with the expected workspace. A
   separate probe process samples titles every 10 ms, so the helper does not grade itself. Brave and
   Edge run this way. Recent Chrome versions no longer accept extensions from the command line, so
-  Chrome uses a temporary profile with the extension loaded by hand.
+  the run loads it through the browser's automation channel on a temporary profile.
 - **By eye (user):** the taskbar preview, Alt+Tab, flicker and icon on each browser. Only the user can
   accept criterion 2's visual part.
 - The product's unit, integration and E2E suites are unaffected because `src/` does not change on
