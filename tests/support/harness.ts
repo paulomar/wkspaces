@@ -44,6 +44,7 @@ export async function createHarness(
     heuristicDelayMs: 5,
     syncDebounceMs: 5,
     version: options.version,
+    restartDelayMs: 0,
     companion: { debounceMs: 5, retryMs: [5, 5, 5], ...options.companion },
   });
   if (options.start ?? true) {

@@ -174,6 +174,11 @@ export interface CompanionConnection {
 export interface CompanionPort {
   /** The user allowed the extension to talk to the app. */
   permitted(): Promise<boolean>;
+  /**
+   * False when the permission was granted after this context started: only a restarted extension
+   * can talk to the app.
+   */
+  available(): boolean;
   connect(): CompanionConnection;
   /** Draws a workspace icon as a PNG (base64). */
   renderIcon(icon: ResolvedIcon, color: string): Promise<string>;
@@ -189,6 +194,8 @@ export interface BrowserPorts {
   identity: IdentityPort;
   alarms: AlarmsPort;
   companion: CompanionPort;
+  /** Restarts the extension. Closes its own pages. */
+  restartExtension(): void;
   /** fetch for network providers (injectable for tests). */
   fetch: typeof fetch;
   events: BrowserEvents;

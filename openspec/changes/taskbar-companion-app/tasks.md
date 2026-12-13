@@ -27,8 +27,8 @@
 ## 5. Revision after the first user test (`review.md`)
 
 - [x] 5.1 Reproduce the failed connection with the real permission prompt in CI; measure the remedies
-- [ ] 5.2 Connect after the permission without a manual reload: restart once, open the settings again, keep windows; show and log the real reason of failures; unit and integration tests
-- [ ] 5.3 `open-settings` message; the settings page is opened or focused; tests
+- [x] 5.2 Connect after the permission without a manual reload: restart once, open the settings again, keep windows; show and log the real reason of failures; unit and integration tests
+- [x] 5.3 `open-settings` message; the settings page is opened or focused; tests
 - [ ] 5.4 Settings page: shared styles, groups and header; every section uses them; both languages, light and dark
 - [ ] 5.5 "Windows taskbar" section: illustration, explanation, steps, all states; component tests
 - [ ] 5.6 Companion: program icon, setup, removal and status with task dialogs, Start menu entry, both languages; tests

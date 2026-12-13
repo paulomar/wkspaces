@@ -52,7 +52,7 @@ export function createFakeUiApi(initial: WorkspaceView[] = []) {
   const failures = new Map<CommandName, string>();
   const tabs = new Map<string, EditorTab[]>();
   const snapshots: SnapshotInfo[] = [];
-  const data = { workspaceCount: 2, changed: true, bytesInUse: 2560 };
+  const data = { workspaceCount: 2, changed: true, bytesInUse: 2560, restarting: false };
   const sync: SyncStatus & { needsChoice: boolean } = {
     clientIdAvailable: false,
     clientId: null,
@@ -68,7 +68,7 @@ export function createFakeUiApi(initial: WorkspaceView[] = []) {
     needsChoice: false,
   };
 
-  const companion: CompanionStatus = { state: 'off', version: null };
+  const companion: CompanionStatus = { state: 'off', version: null, reason: null };
 
   const api: UiApi & {
     view: LauncherView;
@@ -276,6 +276,9 @@ export function createFakeUiApi(initial: WorkspaceView[] = []) {
       }
       case 'companion.check':
         return { ...companion };
+      case 'companion.enable':
+        companion.state = 'not-found';
+        return { restarting: data.restarting };
       case 'settings.update':
         if (payload.taskbarCompanion !== undefined)
           companion.state = payload.taskbarCompanion ? 'not-found' : 'off';

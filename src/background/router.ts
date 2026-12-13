@@ -21,7 +21,8 @@ import type { CommandMap, CommandMessage, CommandName, CommandResponse } from '.
 import { ReadOnlyError, type Repository } from '../storage/repository';
 import type { LauncherTabManager } from './launcher-tabs';
 import { buildView } from './view';
-import { openImportGuide } from './import-guide';
+import { openImportGuide } from './extension-pages';
+import type { ExtensionRestarter } from './extension-restarter';
 import type { TaskbarCompanion } from './taskbar-companion';
 import type { WindowBinder } from './window-binder';
 
@@ -35,6 +36,7 @@ export interface RouterDeps {
   applier: StateApplier;
   sync: SyncController;
   companion: TaskbarCompanion;
+  restarter: ExtensionRestarter;
 }
 
 type Handlers = {
@@ -51,6 +53,7 @@ export function createHandlers({
   applier,
   sync,
   companion,
+  restarter,
 }: RouterDeps): Handlers {
   const requireClosed = async (id: string): Promise<void> => {
     if (await binder.isOpen(id)) {
@@ -237,6 +240,16 @@ export function createHandlers({
       return { changed, workspaceCount: Object.keys((await repo.read()).workspaces).length };
     },
     'companion.check': ({ retry }) => companion.check(retry ?? false),
+    'companion.enable': async ({ windowId }) => {
+      await repo.mutate((s) => ({
+        ...s,
+        device: { ...s.device, settings: { ...s.device.settings, taskbarCompanion: true } },
+      }));
+      const restarting = (await ports.companion.permitted()) && !ports.companion.available();
+      if (restarting) await restarter.restart(windowId);
+      else await companion.update();
+      return { restarting };
+    },
     'settings.update': async (patch) => {
       if (patch.workspaceSort !== undefined && !WORKSPACE_SORTS.includes(patch.workspaceSort)) {
         throw new DomainError('invalid-input', `Unknown sort ${String(patch.workspaceSort)}`);

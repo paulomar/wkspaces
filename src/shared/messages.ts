@@ -99,6 +99,8 @@ export interface CompanionStatus {
   state: CompanionState;
   /** Version of the connected app. */
   version: string | null;
+  /** What the browser or the app said when the connection failed. */
+  reason: string | null;
 }
 
 /** Request/response contract of every command handled by the service worker. */
@@ -122,6 +124,11 @@ export interface CommandMap {
   'settings.update': { req: Partial<Settings>; res: Settings };
   /** State of the taskbar companion; looks for a missing app again (`retry`: also after failures). */
   'companion.check': { req: { retry?: boolean }; res: CompanionStatus };
+  /**
+   * Turns the companion on. After the first permission the extension restarts itself to use it, and
+   * the settings page opens again in `windowId`.
+   */
+  'companion.enable': { req: { windowId: number }; res: { restarting: boolean } };
   'workspace.close': { req: { id: string }; res: null };
   'workspace.tabs.get': { req: { id: string }; res: WorkspaceTabsView };
   'workspace.tabs.remove': { req: { id: string; tabId: string }; res: null };

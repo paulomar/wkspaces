@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { KEYS } from '../../src/storage/schema';
-import { FakeBrowser } from '../support/fake-browser';
+import { EXTENSION_ORIGIN, FakeBrowser, LAUNCHER_URL } from '../support/fake-browser';
 import { createHarness, manualClock } from '../support/harness';
 
 type Options = Parameters<typeof createHarness>[0];
@@ -29,7 +29,11 @@ describe('taskbar companion', () => {
     const browser = new FakeBrowser();
     browser.createWindow(['https://mail.test/']);
     const h = await createHarness({ browser });
-    expect(await h.call('companion.check', {})).toEqual({ state: 'off', version: null });
+    expect(await h.call('companion.check', {})).toEqual({
+      state: 'off',
+      version: null,
+      reason: null,
+    });
     expect(browser.companion.started).toHaveLength(0);
   });
 
@@ -46,7 +50,7 @@ describe('taskbar companion', () => {
 
   it('says hello, then sends each icon once and all windows', async () => {
     const { app, work, other, status, browser, idle } = await connected();
-    expect(await status()).toEqual({ state: 'connected', version: '1.0.0' });
+    expect(await status()).toEqual({ state: 'connected', version: '1.0.0', reason: null });
     browser.focusWindow(work);
     await idle();
     const received = app.current?.received ?? [];
@@ -179,6 +183,101 @@ describe('taskbar companion', () => {
     const { app, work } = await connected((b) => (b.companion.iconFails = true));
     expect(app.current?.windows().get(work)).toMatchObject({ name: 'Work', iconKey: null });
     expect(error.mock.calls.flat().join(' ')).not.toMatch(/\bWork\b/);
+  });
+
+  it('says why the app cannot be used', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const { app, status } = await connected((b) => (b.companion.usable = false));
+    await vi.waitFor(async () => expect((await status()).state).toBe('failed'));
+    expect((await status()).reason).toMatch(/connectNative is not a function/);
+    expect(warn).toHaveBeenCalled();
+    expect(app.started).toHaveLength(0);
+  });
+
+  it("prefers the app's own error over the browser's", async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const { app, status } = await connected();
+    app.current?.reply({ type: 'error', code: 'browser-not-found' });
+    app.current?.kill();
+    expect((await status()).reason).toBe('browser-not-found');
+    await vi.waitFor(async () => expect((await status()).state).toBe('connected'));
+    expect((await status()).reason).toBeNull();
+  });
+
+  it('opens or focuses the settings page when the app asks for it', async () => {
+    const { app, browser, work, other, idle } = await connected();
+    browser.focusWindow(work);
+    app.current?.reply({ type: 'open-settings' });
+    await idle();
+    const settings = () => browser.allTabs().filter((t) => t.url?.endsWith('/options.html'));
+    expect(settings()).toMatchObject([{ windowId: work, active: true }]);
+    browser.focusWindow(other);
+    app.current?.reply({ type: 'open-settings' });
+    await idle();
+    expect(settings()).toHaveLength(1);
+    expect((await browser.windows.get(work)).focused).toBe(true);
+  });
+
+  describe('first permission', () => {
+    const SETTINGS = `${EXTENSION_ORIGIN}options.html`;
+
+    /** The permission was just granted, so the running extension cannot use it yet. */
+    async function enable(urls: string[]) {
+      const browser = new FakeBrowser();
+      const work = browser.createWindow(['https://mail.test/']).id;
+      const here = browser.createWindow(urls).id;
+      const h = await createHarness({ browser });
+      await h.call('workspace.create', { name: 'Work', windowId: work });
+      browser.companion.usable = false;
+      const answer = await h.call('companion.enable', { windowId: here });
+      return { ...h, work, here, answer };
+    }
+
+    it('restarts once, keeps all windows and shows the settings connected', async () => {
+      const { browser, work, here, answer, stored } = await enable([SETTINGS]);
+      expect(answer).toEqual({ restarting: true });
+      await vi.waitFor(() => expect(browser.extensionRestarts).toBe(1));
+      expect((await browser.windows.getAll()).map((w) => w.id)).toEqual([work, here]);
+
+      const after = await createHarness({ browser });
+      expect((await after.call('companion.check', {})).state).toBe('connected');
+      expect(browser.companion.current?.windows().get(work)?.name).toBe('Work');
+      expect(stored().device.bindings[String(work)]).toBeDefined();
+      const tabs = browser.tabsOf(here).map((t) => [t.url, t.active]);
+      expect(tabs).toEqual([
+        [LAUNCHER_URL, false],
+        [SETTINGS, true],
+      ]);
+      expect(browser.tabsOf(work).map((t) => t.url?.split('#')[0])).toEqual([
+        LAUNCHER_URL,
+        'https://mail.test/',
+      ]);
+
+      // Later starts of the service worker do not open the page again.
+      await browser.tabs.remove(browser.tabsOf(here).find((t) => t.url === SETTINGS)!.id);
+      await createHarness({ browser });
+      expect(browser.allTabs().some((t) => t.url === SETTINGS)).toBe(false);
+      expect(browser.extensionRestarts).toBe(1);
+    });
+
+    it('does not restart when the app can be used at once', async () => {
+      const browser = new FakeBrowser();
+      const windowId = browser.createWindow(['https://mail.test/']).id;
+      const h = await createHarness({ browser });
+      expect(await h.call('companion.enable', { windowId })).toEqual({ restarting: false });
+      expect((await h.call('companion.check', {})).state).toBe('connected');
+      expect(browser.extensionRestarts).toBe(0);
+    });
+
+    it('opens the settings in a new window when no window is left', async () => {
+      const { browser, here } = await enable([SETTINGS, 'https://docs.test/']);
+      await vi.waitFor(() => expect(browser.extensionRestarts).toBe(1));
+      for (const win of await browser.windows.getAll()) await browser.windows.remove(win.id);
+      await createHarness({ browser });
+      const open = browser.allTabs().filter((t) => t.url === SETTINGS);
+      expect(open).toHaveLength(1);
+      expect(open[0]?.windowId).not.toBe(here);
+    });
   });
 
   it('connects at browser start', async () => {

@@ -339,6 +339,9 @@ export class FakeBrowser implements BrowserPorts {
   };
 
   // ---------- simulation helpers (user actions) ----------
+  allTabs(): BrowserTab[] {
+    return [...this.tabsById.values()].map((t) => this.copyTab(t));
+  }
   createWindow(urls: string[], type: WindowType = 'normal', focused = true): WindowRecord {
     const win: WindowRecord = { id: this.nextWindowId++, type, tabIds: [] };
     this.windowsById.set(win.id, win);
@@ -458,6 +461,21 @@ export class FakeBrowser implements BrowserPorts {
     this.pendingRestore = restored;
     return [];
   }
+
+  /** How often the extension restarted itself. Create a new background instance afterwards. */
+  extensionRestarts = 0;
+  /** Like chrome.runtime.reload(): the extension's tabs close and nobody is listening. */
+  restartExtension = (): void => {
+    this.extensionRestarts++;
+    this.listeners = new Map();
+    this.session.clear();
+    this.menu.clear();
+    this.companion.current?.close();
+    this.companion.usable = true;
+    for (const tab of [...this.tabsById.values()])
+      if (tab.url?.startsWith(EXTENSION_ORIGIN)) this.removeTabInternal(tab.id, false);
+    this.local.onChange((keys) => this.emit('localStorageChanged', keys));
+  };
 
   private pendingRestore: RestoredWindow[] = [];
 

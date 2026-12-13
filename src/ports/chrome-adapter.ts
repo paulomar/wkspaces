@@ -188,6 +188,7 @@ const COMPANION_ICON_SIZE = 64;
 
 const companion: CompanionPort = {
   permitted: () => chrome.permissions.contains({ permissions: ['nativeMessaging'] }),
+  available: () => typeof chrome.runtime.connectNative === 'function',
   connect: () => {
     const port = chrome.runtime.connectNative(COMPANION_HOST);
     return {
@@ -219,6 +220,7 @@ export function createChromePorts(): BrowserPorts {
     identity,
     alarms,
     companion,
+    restartExtension: () => chrome.runtime.reload(),
     fetch: (input, init) => fetch(input, init),
     events,
     launcherUrl: chrome.runtime.getURL('/launcher.html'),

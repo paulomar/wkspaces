@@ -31,6 +31,8 @@ interface Deps {
   ports: BrowserPorts;
   clock: Clock;
   version: string;
+  /** The user asked for the settings page in the app. */
+  onOpenSettings?: () => void;
   timings?: Partial<CompanionTimings>;
 }
 
@@ -48,6 +50,8 @@ export class TaskbarCompanion {
   private connection: CompanionConnection | null = null;
   private state: CompanionState = 'off';
   private version: string | null = null;
+  private reason: string | null = null;
+  private appError: string | null = null;
   private failures = 0;
   private connectedAt = 0;
   private timer: ReturnType<typeof setTimeout> | undefined;
@@ -82,7 +86,7 @@ export class TaskbarCompanion {
         if (retry && this.state !== 'connected') this.connect('connecting');
         else if (this.state === 'not-found' && !this.connection) this.connect('not-found');
       }
-      return { state: this.state, version: this.version };
+      return { state: this.state, version: this.version, reason: this.reason };
     });
   }
 
@@ -117,8 +121,8 @@ export class TaskbarCompanion {
     let connection: CompanionConnection;
     try {
       connection = this.deps.ports.companion.connect();
-    } catch {
-      this.onEnded('');
+    } catch (error) {
+      this.onEnded(error instanceof Error ? error.message : String(error));
       return;
     }
     this.connection = connection;
@@ -130,7 +134,7 @@ export class TaskbarCompanion {
     });
     this.timer = setTimeout(() => {
       connection.close();
-      this.onEnded('');
+      this.onEnded('The app did not answer');
     }, this.timings.helloMs);
     connection.send({
       type: 'hello',
@@ -140,13 +144,22 @@ export class TaskbarCompanion {
   }
 
   private onMessage(message: unknown): void {
-    const hello = message as { type?: unknown; protocols?: unknown; version?: unknown } | null;
+    const hello = message as {
+      type?: unknown;
+      protocols?: unknown;
+      version?: unknown;
+      code?: unknown;
+    } | null;
+    if (hello?.type === 'open-settings') this.deps.onOpenSettings?.();
+    // The app ends right after an error; the browser's reason would only say that it has exited.
+    if (hello?.type === 'error') this.appError = String(hello.code);
     if (hello?.type !== 'hello' || !Array.isArray(hello.protocols)) return;
     clearTimeout(this.timer);
     this.version = typeof hello.version === 'string' ? hello.version : null;
     const protocols = hello.protocols as unknown[];
     if (protocols.includes(COMPANION_PROTOCOL)) {
       this.state = 'connected';
+      this.reason = null;
       this.connectedAt = this.deps.clock.now();
       this.queue.schedule('update', () => this.update(), 0);
     } else {
@@ -165,8 +178,12 @@ export class TaskbarCompanion {
     this.version = null;
     if (NOT_FOUND.test(reason)) {
       this.state = 'not-found';
+      this.reason = null;
       return;
     }
+    this.reason = this.appError ?? (reason || null);
+    this.appError = null;
+    console.warn('[OpenWorkspaces] companion app ended:', this.reason);
     const delay = this.timings.retryMs[this.failures++];
     if (delay === undefined) {
       this.state = 'failed';

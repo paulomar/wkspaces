@@ -4,6 +4,8 @@ import { isCommandMessage, type CommandMessage, type CommandResponse } from '../
 import { Repository } from '../storage/repository';
 import { KEYS } from '../storage/schema';
 import { ContextMenuManager } from './context-menus';
+import { openSettings } from './extension-pages';
+import { ExtensionRestarter } from './extension-restarter';
 import { LauncherTabManager } from './launcher-tabs';
 import { createHandlers, dispatch } from './router';
 import { SessionRestorer } from './session-restorer';
@@ -21,6 +23,7 @@ export interface BackgroundOptions {
   heuristicDelayMs?: number;
   syncDebounceMs?: number;
   companion?: Partial<CompanionTimings>;
+  restartDelayMs?: number;
   /** OAuth client ID baked into the build. */
   googleClientId?: string | null;
   /** Extension version (manifest), stamped on written sync documents. */
@@ -71,8 +74,10 @@ export function createBackground(ports: BrowserPorts, options: BackgroundOptions
     ports,
     clock,
     version: options.version ?? '',
+    onOpenSettings: () => safe(() => openSettings(ports)),
     timings: options.companion,
   });
+  const restarter = new ExtensionRestarter({ ports, delayMs: options.restartDelayMs });
   const handlers = createHandlers({
     repo,
     binder,
@@ -83,6 +88,7 @@ export function createBackground(ports: BrowserPorts, options: BackgroundOptions
     applier,
     sync: syncController,
     companion,
+    restarter,
   });
 
   // Event handlers run detached from the browser event; track them so tests can await quiescence.
@@ -217,6 +223,7 @@ export function createBackground(ports: BrowserPorts, options: BackgroundOptions
       await menus.rebuild();
       await syncController.start();
       await companion.update();
+      await restarter.resume();
     },
   };
 }

@@ -57,6 +57,8 @@ export class FakeCompanionProcess implements CompanionConnection {
 /** The companion app as the browser sees it: installed or not, with some protocol versions. */
 export class FakeCompanion implements CompanionPort {
   allowed = true;
+  /** False: the permission was granted after the extension started. */
+  usable = true;
   installed = true;
   /** False: the app starts but never answers. */
   answers = true;
@@ -71,8 +73,11 @@ export class FakeCompanion implements CompanionPort {
 
   permitted = async (): Promise<boolean> => this.allowed;
 
+  available = (): boolean => this.usable;
+
   connect = (): CompanionConnection => {
-    if (!this.allowed) throw new Error("'runtime.connectNative' is not available in this context.");
+    if (!this.allowed || !this.usable)
+      throw new TypeError('chrome.runtime.connectNative is not a function');
     const process = new FakeCompanionProcess(this);
     this.started.push(process);
     if (!this.installed)

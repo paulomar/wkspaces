@@ -13,6 +13,8 @@ export const AUX_KEYS = {
   snapshots: 'ow.snapshots',
   sync: 'ow.sync',
   syncConfig: 'ow.syncConfig',
+  /** Settings page to open again after the extension restarted itself. */
+  reopenSettings: 'ow.reopenSettings',
 } as const;
 
 export const SESSION_KEYS = {
