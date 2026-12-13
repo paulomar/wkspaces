@@ -13,9 +13,13 @@ while ((Get-Date) -lt $until) {
       $name = $b.Current.Name
       $seen[$name] = $true
       if ($name -eq 'Allow') {
-        $b.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
-        'accepted'
-        exit 0
+        # The browser ignores clicks right after the dialog opens.
+        Start-Sleep -Milliseconds 1500
+        try {
+          $b.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+          'accepted'
+          exit 0
+        } catch { "retrying: $($_.Exception.InnerException.Message)" }
       }
     }
   }
