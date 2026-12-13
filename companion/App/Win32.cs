@@ -125,17 +125,23 @@ internal static class Win32
         Send(hwnd, WM_COPYDATA, 0, (nint)(&header));
     }
 
-    /// <summary>Visible top-level browser windows of a process (no tool, owned or untitled windows).</summary>
-    public static List<nint> BrowserWindows(uint pid)
+    /// <summary>Visible top-level browser windows of a process, front to back.</summary>
+    public static List<nint> BrowserWindows(uint pid) =>
+        BrowserWindows().Where(w => w.Pid == pid).Select(w => w.Window).ToList();
+
+    public static HashSet<int> ProcessesWithBrowserWindows() => BrowserWindows().Select(w => (int)w.Pid).ToHashSet();
+
+    /// <summary>Visible top-level windows of all browsers (no tool, owned or untitled windows).</summary>
+    private static List<(nint Window, uint Pid)> BrowserWindows()
     {
-        var found = new List<nint>();
+        var found = new List<(nint, uint)>();
         var name = new char[64];
         EnumWindows((hwnd, _) =>
         {
             GetWindowThreadProcessId(hwnd, out var owner);
-            if (owner != pid || !IsWindowVisible(hwnd) || GetWindow(hwnd, GW_OWNER) != 0) return true;
+            if (!IsWindowVisible(hwnd) || GetWindow(hwnd, GW_OWNER) != 0) return true;
             if ((GetWindowLongPtr(hwnd, GWL_EXSTYLE) & WS_EX_TOOLWINDOW) != 0) return true;
-            if (new string(name, 0, GetClassNameW(hwnd, name, name.Length)) == "Chrome_WidgetWin_1" && Title(hwnd) != "") found.Add(hwnd);
+            if (new string(name, 0, GetClassNameW(hwnd, name, name.Length)) == "Chrome_WidgetWin_1" && Title(hwnd) != "") found.Add((hwnd, owner));
             return true;
         }, 0);
         return found;

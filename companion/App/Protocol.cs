@@ -6,9 +6,12 @@ namespace OpenWorkspaces.Companion;
 
 internal sealed record Bounds(int Left, int Top, int Width, int Height);
 
-/// <summary>A browser window as the extension sees it. Name and IconKey are null without a workspace.</summary>
+/// <summary>
+/// A browser window as the extension sees it. Name and IconKey are null without a workspace. Recent is the
+/// place in the order of last use (0: used last), or null when the extension does not know it.
+/// </summary>
 internal sealed record SnapshotWindow(
-    int Id, string Title, Bounds Bounds, string State, bool Focused, string? Name, string? IconKey);
+    int Id, string Title, Bounds Bounds, string State, bool Focused, string? Name, string? IconKey, int? Recent = null);
 
 /// <summary>Message from the extension; which fields are set depends on Type.</summary>
 internal sealed record Incoming(string? Type, int? Protocol, string? Key, string? Png, SnapshotWindow[]? Windows);
@@ -16,12 +19,14 @@ internal sealed record Incoming(string? Type, int? Protocol, string? Key, string
 internal sealed record HelloReply(string Type, int[] Protocols, string Version);
 internal sealed record ErrorReply(string Type, string Code);
 internal sealed record SimpleReply(string Type);
+internal sealed record ModeReply(string Type, string Mode);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(Incoming))]
 [JsonSerializable(typeof(HelloReply))]
 [JsonSerializable(typeof(ErrorReply))]
 [JsonSerializable(typeof(SimpleReply))]
+[JsonSerializable(typeof(ModeReply))]
 [JsonSerializable(typeof(HostManifest))]
 internal sealed partial class Json : JsonSerializerContext;
 
@@ -83,6 +88,10 @@ internal static class Wire
     /// <summary>Asks the extension to show its settings page.</summary>
     public static byte[] OpenSettings() =>
         JsonSerializer.SerializeToUtf8Bytes(new SimpleReply("open-settings"), Json.Default.SimpleReply);
+
+    /// <summary>Tells the extension that the user turned the app off or on, or quit it.</summary>
+    public static byte[] ModeChanged(Mode mode) =>
+        JsonSerializer.SerializeToUtf8Bytes(new ModeReply("mode", mode.Wire()), Json.Default.ModeReply);
 
     public static byte[] Error(string code) =>
         JsonSerializer.SerializeToUtf8Bytes(new ErrorReply("error", code), Json.Default.ErrorReply);

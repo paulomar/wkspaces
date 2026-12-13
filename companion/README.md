@@ -3,7 +3,8 @@
 Optional Windows app that shows `<workspace> · <page title>` and the workspace icon on each browser
 window. One small executable (C#, Native AOT) is both the installer and the app: the browser starts it
 through Native Messaging and it ends with the connection. One more copy shows the icon near the clock.
-It uses no network and neither stores nor logs titles or names.
+It uses no network and neither stores nor logs titles or names. The only thing it saves is whether the user
+turned it off or quit it (`ModeStore`).
 
 | Folder   | Content                                                                                                           |
 | -------- | ----------------------------------------------------------------------------------------------------------------- |

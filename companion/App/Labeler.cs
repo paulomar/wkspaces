@@ -5,7 +5,7 @@ internal interface IWindowSystem
 {
     long Now { get; }
     nint Foreground { get; }
-    /// <summary>Visible top-level windows of the browser that started this copy.</summary>
+    /// <summary>Visible top-level windows of the browser that started this copy, front to back.</summary>
     IReadOnlyList<nint> BrowserWindows();
     bool Exists(nint window);
     string Title(nint window);
@@ -31,6 +31,10 @@ internal sealed class Labeler(IWindowSystem system) : ISessionTarget, IDisposabl
 {
     private const string Separator = " · ";
     private const int FocusSettleMs = 300;
+    /// <summary>Focus this old corrects windows that got each other's name.</summary>
+    private const int FocusHeldMs = 1500;
+    /// <summary>Windows and browser change things without telling: look again at least this often.</summary>
+    private const int CheckMs = 1000;
     /// <summary>A new pair has to be the answer for this long before the window is labeled.</summary>
     private const int ConfirmMs = 200;
     private const int MaxIcons = 500;
@@ -51,9 +55,32 @@ internal sealed class Labeler(IWindowSystem system) : ISessionTarget, IDisposabl
     private SnapshotWindow[] windows = [];
     private int? focusedId;
     private long lastFocusChange = system.Now;
+    private long lastRefresh = system.Now;
+    private bool enabled = true;
 
-    /// <summary>True while time alone can change the result: call Refresh again soon.</summary>
+    /// <summary>True while time alone can change the result: Tick compares again.</summary>
     public bool HasUnsettledWork { get; private set; }
+
+    /// <summary>Windows with a workspace that do not show it yet, because they cannot be told apart.</summary>
+    public int Waiting { get; private set; }
+
+    /// <summary>False gives all windows their own titles and icons back.</summary>
+    public bool Enabled
+    {
+        get => enabled;
+        set
+        {
+            if (enabled == value) return;
+            enabled = value;
+            Refresh();
+        }
+    }
+
+    /// <summary>Call often: compares again when something is unsettled, and now and then anyway.</summary>
+    public void Tick()
+    {
+        if (HasUnsettledWork || system.Now - lastRefresh >= CheckMs) Refresh();
+    }
 
     public void OnIcon(string key, byte[] png)
     {
@@ -88,6 +115,7 @@ internal sealed class Labeler(IWindowSystem system) : ISessionTarget, IDisposabl
     public void Refresh()
     {
         var now = system.Now;
+        lastRefresh = now;
         var focusSettled = now - lastFocusChange >= FocusSettleMs;
         var foreground = system.Foreground;
         var natives = system.BrowserWindows().Where(h => labels.ContainsKey(h) || !system.ClaimedByOther(h)).Select(h =>
@@ -95,7 +123,7 @@ internal sealed class Labeler(IWindowSystem system) : ISessionTarget, IDisposabl
             var (pixels, scale, minimized) = system.Placement(h);
             return new NativeWindow(h, OriginalTitle(h), pixels, scale, minimized, h == foreground);
         }).ToList();
-        var matches = Matcher.Match(windows, natives, confirmed, focusSettled);
+        var matches = Matcher.Match(windows, natives, confirmed, focusSettled, now - lastFocusChange >= FocusHeldMs);
 
         // Title and focus can be a moment apart on the two sides: a new pair must hold for a while.
         foreach (var id in candidates.Keys.Where(id => !matches.ContainsKey(id)).ToList()) candidates.Remove(id);
@@ -112,7 +140,8 @@ internal sealed class Labeler(IWindowSystem system) : ISessionTarget, IDisposabl
 
         var wanted = new Dictionary<nint, SnapshotWindow>();
         foreach (var w in windows)
-            if (w.Name is not null && accepted.TryGetValue(w.Id, out var handle)) wanted[handle] = w;
+            if (enabled && w.Name is not null && accepted.TryGetValue(w.Id, out var handle)) wanted[handle] = w;
+        Waiting = enabled ? windows.Count(w => w.Name is not null) - wanted.Count : 0;
         foreach (var handle in labels.Keys.Where(h => !wanted.ContainsKey(h)).ToList()) Restore(handle);
         foreach (var (handle, w) in wanted) Apply(handle, w.Name!, w.IconKey);
     }
@@ -120,7 +149,12 @@ internal sealed class Labeler(IWindowSystem system) : ISessionTarget, IDisposabl
     /// <summary>The browser rewrote a title: put the name back at once.</summary>
     public void OnTitleChanged(nint handle)
     {
-        if (!labels.ContainsKey(handle)) return;
+        if (!labels.ContainsKey(handle))
+        {
+            // May be the title that the extension reported a moment ago.
+            HasUnsettledWork = true;
+            return;
+        }
         var id = confirmed.FirstOrDefault(p => p.Value == handle).Key;
         if (windows.FirstOrDefault(w => w.Id == id) is { Name: { } name } w) Apply(handle, name, w.IconKey);
     }

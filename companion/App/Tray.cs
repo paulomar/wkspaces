@@ -9,12 +9,14 @@ internal sealed class Tray(Texts texts, string version, bool welcome)
     private const uint IconMessage = Win32.WM_APP + 1, ReadMessage = Win32.WM_APP + 2, ShowMessage = Win32.WM_APP + 3;
     /// <summary>Posted to a browser's copy: open the settings page of the extension.</summary>
     public const uint OpenSettingsMessage = Win32.WM_APP + 4;
-    private const int StatusItem = 1, CloseItem = 2, SettingsItem = 100;
+    private const int StatusItem = 1, TurnOffItem = 2, TurnOnItem = 3, QuitItem = 4, SettingsItem = 100;
+    private static readonly ModeStore Store = ModeStore.ForUser;
 
     private readonly Connections connections = new(Connections.IsCompanionRunning);
     private nint window, icon;
     private uint taskbarCreated;
     private bool welcomePending = welcome;
+    private Mode mode = Store.Current;
 
     public static bool IsRunning => Find() != 0;
 
@@ -65,6 +67,7 @@ internal sealed class Tray(Texts texts, string version, bool welcome)
             case ReadMessage:
                 return (nint)Connections.Pack(connections.Status);
             case Win32.WM_TIMER:
+                FollowMode();
                 if (connections.Prune()) Update(Win32.NIM_MODIFY);
                 return 0;
             case IconMessage:
@@ -85,12 +88,24 @@ internal sealed class Tray(Texts texts, string version, bool welcome)
         return Win32.DefWindowProcW(hwnd, message, w, l);
     }
 
+    /// <summary>The status window of another copy can change the mode too.</summary>
+    private void FollowMode()
+    {
+        if (Store.Current is var next && next == mode) return;
+        mode = next;
+        if (mode == Mode.Quit) Win32.PostMessageW(window, Win32.WM_CLOSE, 0, 0);
+        else Update(Win32.NIM_MODIFY);
+    }
+
+    private string StateTitle(IReadOnlyList<BrowserStatus> status) =>
+        mode == Mode.Off ? texts.OffTitle : status.Count > 0 ? texts.ConnectedTitle(status) : texts.NotConnectedTitle;
+
     private void Update(uint action)
     {
         var status = connections.Status;
         var old = icon;
-        icon = Icons.Load(status.Count > 0 ? Icons.Connected : Icons.Idle, Win32.GetSystemMetrics(Win32.SM_CXSMICON));
-        var state = status.Count > 0 ? texts.ConnectedTitle(status) : texts.NotConnectedTitle;
+        icon = Icons.Load(status.Count > 0 && mode == Mode.On ? Icons.Connected : Icons.Idle, Win32.GetSystemMetrics(Win32.SM_CXSMICON));
+        var state = StateTitle(status);
         var data = new Win32.NOTIFYICONDATA
         {
             Size = Marshal.SizeOf<Win32.NOTIFYICONDATA>(),
@@ -105,7 +120,7 @@ internal sealed class Tray(Texts texts, string version, bool welcome)
             Version = 4,
         };
         // Once after the installation: the icon is new and may be hidden behind the arrow.
-        if (welcomePending && status.Count > 0)
+        if (welcomePending && status.Count > 0 && mode == Mode.On)
         {
             welcomePending = false;
             data.Flags |= Win32.NIF_INFO;
@@ -120,25 +135,31 @@ internal sealed class Tray(Texts texts, string version, bool welcome)
     private void ShowStatus()
     {
         if (Dialogs.Open != 0) Win32.SetForegroundWindow(Dialogs.Open);
-        else Dialogs.Show(new Setup(Installer.ForUser(version), texts, version).StatusPage(() => connections.Status));
+        else new Setup(Installer.ForUser(version), texts, version).ShowStatus(() => connections.Status);
     }
 
     private void ShowMenu(int x, int y)
     {
         var status = connections.Status;
         var menu = Win32.CreatePopupMenu();
-        Win32.AppendMenuW(menu, Win32.MF_GRAYED, 0, status.Count > 0 ? texts.ConnectedTitle(status) : texts.NotConnectedTitle);
+        Win32.AppendMenuW(menu, Win32.MF_GRAYED, 0, StateTitle(status));
         Win32.AppendMenuW(menu, Win32.MF_SEPARATOR, 0, null);
         Win32.AppendMenuW(menu, 0, StatusItem, texts.MenuStatus);
         foreach (var s in status) Win32.AppendMenuW(menu, 0, SettingsItem + (int)s.Browser, texts.MenuSettings(s.Browser));
         Win32.AppendMenuW(menu, Win32.MF_SEPARATOR, 0, null);
-        Win32.AppendMenuW(menu, 0, CloseItem, texts.MenuClose);
+        if (mode == Mode.Off) Win32.AppendMenuW(menu, 0, TurnOnItem, texts.TurnOn);
+        else Win32.AppendMenuW(menu, 0, TurnOffItem, texts.MenuTurnOff);
+        Win32.AppendMenuW(menu, 0, QuitItem, texts.MenuQuit);
         // Without the focus the menu would stay open after a click somewhere else.
         Win32.SetForegroundWindow(window);
         var chosen = Win32.TrackPopupMenu(menu, Win32.TPM_RETURNCMD | Win32.TPM_RIGHTBUTTON, x, y, 0, window, 0);
         Win32.DestroyMenu(menu);
         if (chosen == StatusItem) ShowStatus();
-        else if (chosen == CloseItem) Win32.PostMessageW(window, Win32.WM_CLOSE, 0, 0);
+        else if (chosen is TurnOffItem or TurnOnItem or QuitItem)
+        {
+            Store.Current = chosen switch { TurnOffItem => Mode.Off, TurnOnItem => Mode.On, _ => Mode.Quit };
+            FollowMode();
+        }
         else if (chosen >= SettingsItem && connections.Find((Browser)(chosen - SettingsItem)) is { } report)
         {
             Win32.AllowSetForegroundWindow((uint)report.BrowserPid);

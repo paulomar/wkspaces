@@ -56,12 +56,29 @@ internal sealed class Texts(bool portuguese)
     public string NotConnectedText => T(
         "Open your browser. If it was never connected, open the settings of the OpenWorkspaces extension and choose Connect under \"Workspaces in the Windows taskbar\".",
         "Abra o navegador. Se ele nunca foi conectado, abra as configurações da extensão OpenWorkspaces e escolha Conectar em \"Espaços de trabalho na barra de tarefas do Windows\".");
-    public string BrowserLine(BrowserStatus status) => $"{status.Browser.Name()}: " + status.NamedWindows switch
+    public string BrowserLine(BrowserStatus status) => $"{status.Browser.Name()}: {Windows(status.NamedWindows)}{Waiting(status.Waiting)}";
+    private string Windows(int count) => count switch
     {
         0 => T("no window with a workspace", "nenhuma janela com espaço de trabalho"),
         1 => T("1 window with a workspace", "1 janela com espaço de trabalho"),
         var n => T($"{n} windows with a workspace", $"{n} janelas com espaço de trabalho"),
     };
+
+    private string Waiting(int count) => count switch
+    {
+        0 => "",
+        1 => T("\n     1 still without its name: click that window once", "\n     1 ainda sem o nome: clique nessa janela uma vez"),
+        _ => T($"\n     {count} still without their names: click those windows once", $"\n     {count} ainda sem o nome: clique nessas janelas uma vez"),
+    };
+    public string BackgroundLine(Browser browser) => $"{browser.Name()}: " + T(
+        "running in the background, without windows",
+        "em segundo plano, sem janelas abertas");
+    public string OffTitle => T("Turned off", "Desligado");
+    public string OffText => T(
+        "Your windows have their normal titles and icons, in all browsers. It stays like this until you turn the app on again.",
+        "Suas janelas estão com os títulos e ícones normais, em todos os navegadores. Continua assim até você ligar o aplicativo de novo.");
+    public string TurnOff => T("Turn off", "Desligar");
+    public string TurnOn => T("Turn on", "Ligar");
 
     public string InstalledTitle => T("OpenWorkspaces Companion is already installed", "O OpenWorkspaces Companion já está instalado");
     public string StatusButton => T("Show the status\nSee which browsers are connected", "Ver o status\nMostra quais navegadores estão conectados");
@@ -89,7 +106,8 @@ internal sealed class Texts(bool portuguese)
     public string MenuSettings(Browser browser) => T(
         $"Extension settings in {browser.Name()}",
         $"Configurações da extensão no {browser.Name()}");
-    public string MenuClose => T("Close this icon (the app keeps working)", "Fechar este ícone (o aplicativo continua funcionando)");
+    public string MenuTurnOff => T("Turn off (normal titles and icons)", "Desligar (títulos e ícones normais)");
+    public string MenuQuit => T("Quit (to come back, open it from the Start menu)", "Sair (para voltar, abra pelo menu Iniciar)");
 
     private string Join(IEnumerable<string> names)
     {

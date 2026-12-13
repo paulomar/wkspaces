@@ -1,6 +1,7 @@
 /** The setup, the icon near the clock and the removal, as a user sees them. */
 import { expect, test } from '../../e2e/support/fixtures';
 import {
+  companions,
   expectInstalled,
   expectNothingInstalledOnDisk,
   expectNothingLeft,
@@ -22,7 +23,9 @@ const LANGUAGES = {
     settings: 'Extension settings',
     status: 'Show the status',
     remove: 'Remove',
-    close: 'Close this icon',
+    off: 'Turn off',
+    on: 'Turn on',
+    quit: 'Quit',
   },
   pt: {
     details: 'O que muda',
@@ -30,7 +33,9 @@ const LANGUAGES = {
     settings: 'Configurações da extensão',
     status: 'Ver o status',
     remove: 'Remover',
-    close: 'Fechar este ícone',
+    off: 'Desligar',
+    on: 'Ligar',
+    quit: 'Sair',
   },
 };
 
@@ -84,10 +89,33 @@ for (const language of ['en', 'pt'] as const) {
         .toBe(true);
     });
 
-    await test.step('closing the icon does not stop the names', async () => {
-      iconMenu(`icon-${language}-menu-close`, texts.close);
-      await expect.poll(() => pidsOf('icon')).toEqual([]);
-      expect(pidsOf('browser')).toHaveLength(1);
+    const page = world.context.pages().find((p) => p.url().endsWith('options.html#taskbar'))!;
+    const expectState = (state: string) =>
+      expect(page.getByTestId('taskbar-state')).toHaveAttribute('data-state', state);
+    await test.step('the icon turns the app off and on', async () => {
+      await expectState('connected');
+      iconMenu(`icon-${language}-menu-off`, texts.off);
+      await expectState('app-off');
+      screenPicture(`screen-${language}-off`);
+      iconMenu(`icon-${language}-menu-while-off`, texts.status);
+      picture(`icon-${language}-status-off`);
+      press(texts.on);
+      await expectState('connected');
+      press('Close');
+      expect([pidsOf('icon').length, pidsOf('browser').length]).toEqual([1, 1]);
+    });
+
+    await test.step('after quitting nothing runs until the user opens the app', async () => {
+      iconMenu(`icon-${language}-menu-quit`, texts.quit);
+      await expectState('app-quit');
+      // The page looks for the app again and again: no copy may stay.
+      await pause(4000);
+      await expect.poll(() => companions()).toEqual([]);
+      await expectState('app-quit');
+      start('installed', language);
+      await expectState('connected');
+      expect(pidsOf('icon')).toHaveLength(1);
+      press('Close');
     });
 
     await test.step('opened again, the setup offers to remove the app', async () => {

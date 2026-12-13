@@ -4,14 +4,14 @@ public class MatcherTests
 {
     private static readonly Dictionary<int, nint> None = new();
 
-    private static SnapshotWindow W(int id, string title, Bounds? b = null, bool focused = false, string state = "normal") =>
-        new(id, title, b ?? new(0, 0, 800, 600), state, focused, null, null);
+    private static SnapshotWindow W(int id, string title, Bounds? b = null, bool focused = false, string state = "normal", int? recent = null) =>
+        new(id, title, b ?? new(0, 0, 800, 600), state, focused, null, null, recent);
 
     private static NativeWindow N(int handle, string title, Bounds? b = null, double scale = 1, bool min = false, bool fg = false) =>
         new(handle, title, b ?? new(0, 0, 800, 600), scale, min, fg);
 
-    private static Dictionary<int, nint> Match(SnapshotWindow[] w, NativeWindow[] n, Dictionary<int, nint>? mem = null, bool settled = true) =>
-        Matcher.Match(w, n, mem ?? None, settled);
+    private static Dictionary<int, nint> Match(SnapshotWindow[] w, NativeWindow[] n, Dictionary<int, nint>? mem = null, bool settled = true, bool held = false) =>
+        Matcher.Match(w, n, mem ?? None, settled, held);
 
     [Fact]
     public void MatchesUniqueTitlesWithBrowserSuffix() =>
@@ -39,6 +39,41 @@ public class MatcherTests
     [Fact]
     public void EqualTitlesAndBoundsStayUnlabeled() =>
         Assert.Empty(Match([W(1, "Same"), W(2, "Same")], [N(10, "Same"), N(20, "Same")]));
+
+    [Fact]
+    public void OrderOfUseSettlesEqualTitlesAndBounds()
+    {
+        // Windows lists the window used last first.
+        Assert.Equal(new Dictionary<int, nint> { [3] = 30, [1] = 10, [2] = 20 },
+            Match([W(1, "Same", recent: 2), W(2, "Same", recent: 1), W(3, "Mail", recent: 0)], [N(30, "Mail"), N(20, "Same"), N(10, "Same")]));
+        Assert.Empty(Match([W(1, "Same", recent: 1), W(2, "Same", recent: 0)], [N(10, "Same"), N(20, "Same")], settled: false));
+    }
+
+    [Fact]
+    public void OrderOfUseNeedsACompleteGroup()
+    {
+        SnapshotWindow a = W(1, "Same", recent: 1), b = W(2, "Same", recent: 0);
+        Assert.Empty(Match([a, b], [N(10, "Same"), N(20, "Same"), N(99, "Same")])); // A window of another profile.
+        Assert.Empty(Match([a, b, W(3, "Same")], [N(10, "Same"), N(20, "Same"), N(30, "Same")])); // Order unknown.
+        Assert.Empty(Match([a, b], [N(10, "Same"), N(20, "Same", min: true)]));
+        Assert.Empty(Match([a, W(2, "Same", recent: 1)], [N(10, "Same"), N(20, "Same")]));
+    }
+
+    [Fact]
+    public void OrderOfUseIsIgnoredWhenIdentifiedWindowsContradictIt() =>
+        Assert.Equal(new Dictionary<int, nint> { [3] = 30, [4] = 40 },
+            Match([W(1, "Same", recent: 0), W(2, "Same", recent: 1), W(3, "Mail", recent: 2), W(4, "Docs", recent: 3)],
+                [N(40, "Docs"), N(30, "Mail"), N(10, "Same"), N(20, "Same")]));
+
+    [Fact]
+    public void FocusCorrectsTwoWindowsWithEachOthersName()
+    {
+        SnapshotWindow[] w = [W(1, "Same", focused: true), W(2, "Same")];
+        NativeWindow[] n = [N(10, "Same", fg: true), N(20, "Same")];
+        Dictionary<int, nint> wrong = new() { [1] = 20, [2] = 10 };
+        Assert.Equal(new Dictionary<int, nint> { [1] = 10, [2] = 20 }, Match(w, n, wrong, held: true));
+        Assert.Equal(wrong, Match(w, n, wrong)); // The two sides may still describe different moments.
+    }
 
     [Fact]
     public void FocusSettlesEqualTitlesAndLeavesTheOtherByElimination() =>

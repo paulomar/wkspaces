@@ -16,6 +16,13 @@ internal static class Host
             return 1;
         }
 
+        var store = ModeStore.ForUser;
+        if (store.Current == Mode.Quit)
+        {
+            Wire.Write(output, Wire.ModeChanged(Mode.Quit));
+            return 0;
+        }
+
         // Makes Windows create the message queue before other threads post to it.
         Win32.PeekMessageW(out _, 0, 0, 0, 0);
         var thread = Win32.GetCurrentThreadId();
@@ -29,7 +36,7 @@ internal static class Host
         void ReportState()
         {
             if (!session.IsConnected) return;
-            var report = new Report(Environment.ProcessId, (int)thread, browser.Id, kind, session.NamedWindows);
+            var report = new Report(Environment.ProcessId, (int)thread, browser.Id, kind, session.NamedWindows, labeler.Waiting);
             if (report == reported && Environment.TickCount64 - reportedAt < 1000) return;
             Tray.Send(report);
             (reported, reportedAt) = (report, Environment.TickCount64);
@@ -51,6 +58,19 @@ internal static class Host
         {
             Interlocked.CompareExchange(ref failure, code, null);
             Win32.PostThreadMessageW(thread, Win32.WM_QUIT, 0, 0);
+        }
+        var told = Mode.On;
+        var lookedAt = 0L;
+        void FollowMode()
+        {
+            if (!session.IsConnected || Environment.TickCount64 - lookedAt < 500) return;
+            lookedAt = Environment.TickCount64;
+            var mode = store.Current;
+            if (mode == told) return;
+            told = mode;
+            labeler.Enabled = mode == Mode.On;
+            Wire.Write(output, Wire.ModeChanged(mode));
+            if (mode == Mode.Quit) Stop(null);
         }
         Background(() =>
         {
@@ -77,7 +97,8 @@ internal static class Host
             {
                 if (message.Message == Win32.WM_TIMER)
                 {
-                    if (labeler.HasUnsettledWork) labeler.Refresh();
+                    FollowMode();
+                    labeler.Tick();
                     ReportState();
                 }
                 else if (message.Message == Tray.OpenSettingsMessage) Wire.Write(output, Wire.OpenSettings());

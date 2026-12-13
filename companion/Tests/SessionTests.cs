@@ -43,6 +43,15 @@ public class SessionTests
     }
 
     [Fact]
+    public void TellsTheModeAndReadsTheOrderOfUse()
+    {
+        Assert.Equal("""{"type":"mode","mode":"off"}""", System.Text.Encoding.UTF8.GetString(Wire.ModeChanged(Mode.Off)));
+        var ranked = Window[..^1] + ""","recent":3}""";
+        var windows = Wire.Read(Frame($$"""{"type":"windows","windows":[{{ranked}},{{Window}}]}"""))!.Windows!;
+        Assert.Equal([3, null], windows.Select(w => w.Recent));
+    }
+
+    [Fact]
     public void CountsTheWindowsThatHaveAWorkspace()
     {
         var session = new Session("1", _ => { }, new Target());

@@ -5,7 +5,7 @@ export const COMPANION_HOST = 'io.openworkspaces.companion';
 export const COMPANION_PROTOCOL = 1;
 
 /** Companion release offered by this version of the extension. */
-export const COMPANION_VERSION = '1.0.0';
+export const COMPANION_VERSION = '1.1.0';
 
 export const PROJECT_URL = 'https://github.com/paulomar/wkspaces';
 

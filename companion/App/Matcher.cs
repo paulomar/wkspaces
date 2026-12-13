@@ -15,16 +15,20 @@ internal static class Matcher
     /// True when the focus changed on neither side recently. Otherwise the two sides may describe
     /// different moments, and focus cannot tell equal titles apart.
     /// </param>
+    /// <param name="focusHeld">True when it was settled long enough to correct an earlier pair.</param>
+    /// <param name="natives">Front to back, as Windows lists them.</param>
     public static Dictionary<int, nint> Match(
         IReadOnlyList<SnapshotWindow> windows, IReadOnlyList<NativeWindow> natives,
-        IReadOnlyDictionary<int, nint> remembered, bool focusSettled)
+        IReadOnlyDictionary<int, nint> remembered, bool focusSettled, bool focusHeld = false)
     {
         var result = new Dictionary<int, nint>();
+        var corrected = focusHeld ? ContradictedByFocus(windows, natives, remembered) : 0;
         foreach (var w in windows)
         {
             if (!remembered.TryGetValue(w.Id, out var handle)) continue;
             var native = natives.FirstOrDefault(n => n.Handle == handle);
             if (native is null) continue;
+            if (corrected != 0 && (w.Focused || handle == corrected)) continue;
             // Forget a remembered pair that now contradicts the titles on both sides.
             if (focusSettled && w.Title != "" && !TitleFits(w, native)
                 && natives.Any(n => n.Handle != handle && TitleFits(w, n) && !ClaimedByAnother(w, n, windows, remembered))) continue;
@@ -50,9 +54,47 @@ internal static class Matcher
                 }
             }
             progress = AddUnique(openWindows, openNatives, result, TitleFits)
-                || AddUnique(openWindows, openNatives, result, (w, n) => TitleFits(w, n) && BoundsFit(w, n));
+                || AddUnique(openWindows, openNatives, result, (w, n) => TitleFits(w, n) && BoundsFit(w, n))
+                || (focusSettled && AddByUse(windows, natives, openWindows, openNatives, result));
         } while (progress);
         return result;
+    }
+
+    /// <summary>The focused window, when it was paired with another window that looks the same; or 0.</summary>
+    private static nint ContradictedByFocus(
+        IReadOnlyList<SnapshotWindow> windows, IReadOnlyList<NativeWindow> natives, IReadOnlyDictionary<int, nint> remembered)
+    {
+        var focused = windows.Where(w => w.Focused).Take(2).ToList();
+        var foreground = natives.FirstOrDefault(n => n.Foreground);
+        return focused.Count == 1 && foreground is not null && TitleFits(focused[0], foreground)
+            && remembered.TryGetValue(focused[0].Id, out var handle) && handle != foreground.Handle ? foreground.Handle : 0;
+    }
+
+    /// <summary>
+    /// Windows with the same title and position: the one used later is in front. Only counts when the group
+    /// is complete on both sides and the order agrees with the windows that are already identified.
+    /// </summary>
+    private static bool AddByUse(IReadOnlyList<SnapshotWindow> windows, IReadOnlyList<NativeWindow> natives,
+        List<SnapshotWindow> openWindows, List<NativeWindow> openNatives, Dictionary<int, nint> result)
+    {
+        static bool Fits(SnapshotWindow w, NativeWindow n) => TitleFits(w, n) && BoundsFit(w, n);
+        var order = natives.Where(n => !n.Minimized).Select(n => n.Handle).ToList();
+        var known = windows.Where(w => w.Recent is not null && result.ContainsKey(w.Id) && order.Contains(result[w.Id]))
+            .OrderBy(w => w.Recent).Select(w => order.IndexOf(result[w.Id])).ToList();
+        if (known.Zip(known.Skip(1)).Any(pair => pair.First > pair.Second)) return false;
+
+        foreach (var first in openWindows)
+        {
+            var places = openNatives.Where(n => Fits(first, n)).ToList();
+            var group = openWindows.Where(w => places.Any(n => TitleFits(w, n))).OrderBy(w => w.Recent).ToList();
+            if (places.Count < 2 || group.Count != places.Count
+                || openNatives.Count(n => TitleFits(first, n)) != places.Count
+                || group.Any(w => w.Recent is null || places.Any(n => !Fits(w, n)))
+                || group.Select(w => w.Recent).Distinct().Count() != group.Count) continue;
+            foreach (var (w, n) in group.Zip(places)) result[w.Id] = n.Handle;
+            return true;
+        }
+        return false;
     }
 
     private static bool ClaimedByAnother(SnapshotWindow window, NativeWindow native,

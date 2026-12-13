@@ -7,6 +7,7 @@
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
 import type { Page } from '@playwright/test';
 import { expect, test, type WorldType as World } from '../../e2e/support/fixtures';
+import { COMPANION_VERSION } from '../../src/shared/companion';
 import {
   browserPid,
   expectNothingLeft,
@@ -114,7 +115,7 @@ test.describe('taskbar companion', () => {
       await expect(settings.getByTestId('taskbar-get')).toBeVisible();
       installQuietly();
       await expect(state(settings)).toHaveAttribute('data-state', 'connected');
-      await expect(state(settings)).toContainText('1.0.0');
+      await expect(state(settings)).toContainText(COMPANION_VERSION);
     });
 
     await test.step('equal windows get their names after they had the focus', async () => {
@@ -190,6 +191,29 @@ test.describe('taskbar companion', () => {
         .poll(() => recorder.current().some((s) => s.title.startsWith('Alpha · Page w0-after')))
         .toBe(true);
       await pause(1000);
+      expect(recorder.namedCount()).toBe(NAMES.length);
+    });
+
+    await test.step('equal windows get their names back without a click, by order of use', async () => {
+      for (const i of [1, 0, 2]) {
+        if (i < 2) await navigate(i, 'same');
+        await world.activateTab(await webTab(i, 0));
+        await world.sw.evaluate((w) => void chrome.windows.update(w, { focused: true }), ids[i]!);
+        await pause(700);
+      }
+      const [pid] = pidsOf('browser');
+      execFileSync('taskkill', ['/PID', String(pid), '/F']);
+      await expect.poll(() => pidsOf('browser')).not.toContain(pid);
+      await expect.poll(() => pidsOf('browser').length).toBe(1);
+      await expect
+        .poll(() => recorder.current().map((s) => s.title.replace(/ [-–—].*$/, '')))
+        .toEqual(expect.arrayContaining(['Alpha · Page same', 'Beta · Page same']));
+      await navigate(0, 'w0-later');
+      await navigate(1, 'w1-later');
+      await expect
+        .poll(() => recorder.current().filter((s) => /Page w[01]-later/.test(s.title)).length)
+        .toBe(2);
+      await pause(1500);
       expect(recorder.namedCount()).toBe(NAMES.length);
     });
 

@@ -97,6 +97,7 @@ internal sealed class Installer(RegistryKey root, string folder, string menuFold
             key?.DeleteSubKeyTree(HostName, throwOnMissingSubKey: false);
         }
         root.DeleteSubKeyTree(UninstallKey, throwOnMissingSubKey: false);
+        new ModeStore(root).Clear();
         if (File.Exists(MenuEntry)) File.Delete(MenuEntry);
         if (!Directory.Exists(folder)) return true;
         File.Delete(Manifest);

@@ -108,6 +108,26 @@ public sealed class InstallerTests : IDisposable
     }
 
     [Fact]
+    public void RemembersTheModeUntilTheAppIsRemoved()
+    {
+        var store = new ModeStore(root);
+        Assert.Equal(Mode.On, store.Current);
+        store.Current = Mode.Off;
+        store.Reopen(); // Opening the app does not turn it on.
+        Assert.Equal(Mode.Off, new ModeStore(root).Current);
+        store.Current = Mode.Quit;
+        store.Reopen();
+        Assert.Equal(Mode.On, store.Current);
+
+        Create().Install(source);
+        store.Current = Mode.Off;
+        Create("1.2.0").Install(source); // An update keeps the choice.
+        Assert.Equal(Mode.Off, store.Current);
+        Create().Uninstall();
+        Assert.Null(root.OpenSubKey(ModeStore.KeyName));
+    }
+
+    [Fact]
     public void KnowsTheInstalledVersion()
     {
         Assert.Null(Create().InstalledVersion);

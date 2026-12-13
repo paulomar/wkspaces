@@ -60,7 +60,7 @@ public class LabelerTests
         for (var i = 0; i < ms; i += 100)
         {
             desktop.Now += 100;
-            if (which.HasUnsettledWork) which.Refresh();
+            which.Tick();
         }
     }
 
@@ -148,6 +148,56 @@ public class LabelerTests
         Assert.Equal([1, 2], desktop.Windows[10].Icons);
         Assert.Null(desktop.Windows[10].Owner);
         Assert.Equal(0, desktop.IconsAlive);
+    }
+
+    [Fact]
+    public void NamesAWindowWhoseTitleArrivesLate()
+    {
+        // The extension already reports the new page, Windows still shows the old one.
+        labeler.OnWindows([W(1, "News", "Work")]);
+        Wait(3000);
+        Assert.Equal(1, labeler.Waiting);
+        desktop.Windows[10].Title = "News - Brave";
+        labeler.OnTitleChanged(10);
+        Wait(500);
+        Assert.Equal("Work · News - Brave", Title(10));
+        Assert.Equal(0, labeler.Waiting);
+
+        // The same without any message about the change.
+        labeler.OnWindows([W(1, "News", "Work"), W(2, "Maps", "Home")]);
+        Wait(3000);
+        desktop.Windows[20].Title = "Maps - Brave";
+        Wait(1500);
+        Assert.Equal("Home · Maps - Brave", Title(20));
+    }
+
+    [Fact]
+    public void PutsAReplacedIconBackByItself()
+    {
+        labeler.OnIcon("k", [1]);
+        labeler.OnWindows([W(1, "Mail", "Work", icon: "k")]);
+        Wait(500);
+        desktop.Windows[10].Icons = [7, 8];
+        Wait(1100);
+        Assert.Equal([100, 101], desktop.Windows[10].Icons);
+    }
+
+    [Fact]
+    public void TurnedOffWindowsLookAsWithoutTheApp()
+    {
+        labeler.OnIcon("k", [1]);
+        labeler.OnWindows([W(1, "Mail", "Work", icon: "k")]);
+        Wait(500);
+        labeler.Enabled = false;
+        Assert.Equal("Mail - Brave", Title(10));
+        Assert.Equal([1, 2], desktop.Windows[10].Icons);
+        labeler.OnWindows([W(1, "Mail", "Office", icon: "k")]);
+        Wait(2000);
+        Assert.Equal("Mail - Brave", Title(10));
+        Assert.Equal(0, labeler.Waiting);
+        labeler.Enabled = true;
+        Assert.Equal("Office · Mail - Brave", Title(10));
+        Assert.Equal([100, 101], desktop.Windows[10].Icons);
     }
 
     [Fact]

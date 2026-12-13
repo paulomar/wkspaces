@@ -28,6 +28,7 @@ internal static class Program
             if (!quiet) return installer.IsInstalledCopy(Environment.ProcessPath) ? setup.ShowStatus() : setup.Start();
             installer.StopRunning();
             installer.Install(Environment.ProcessPath!);
+            ModeStore.ForUser.Reopen();
             installer.StartIcon(welcome: false);
             return 0;
         }

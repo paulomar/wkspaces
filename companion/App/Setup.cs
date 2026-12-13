@@ -3,7 +3,11 @@ namespace OpenWorkspaces.Companion;
 /// <summary>Dialogs for installing, removing and looking at the state of the app.</summary>
 internal sealed class Setup(Installer installer, Texts texts, string version)
 {
-    private const int Install = 101, Status = 102, Remove = 103;
+    private const int Install = 101, Status = 102, Remove = 103, TurnOff = 104, TurnOn = 105;
+    private static readonly ModeStore Store = ModeStore.ForUser;
+
+    private IReadOnlyList<Browser> background = [];
+    private long backgroundAt;
 
     /// <summary>The user opened the downloaded file.</summary>
     public int Start()
@@ -14,6 +18,7 @@ internal sealed class Setup(Installer installer, Texts texts, string version)
             case Install:
                 installer.StopRunning();
                 installer.Install(Environment.ProcessPath!);
+                Store.Reopen();
                 installer.StartIcon(welcome: installed is null, texts.Argument);
                 Dialogs.Show(Next);
                 return 0;
@@ -25,9 +30,17 @@ internal sealed class Setup(Installer installer, Texts texts, string version)
 
     public int ShowStatus()
     {
+        Store.Reopen();
         installer.StartIcon(welcome: false, texts.Argument);
-        Dialogs.Show(StatusPage(Tray.ReadStatus));
+        ShowStatus(Tray.ReadStatus);
         return 0;
+    }
+
+    /// <summary>Shows the status until the user closes it. Turning off or on opens it again with the new state.</summary>
+    public void ShowStatus(Func<IReadOnlyList<BrowserStatus>> read)
+    {
+        while (Dialogs.Show(StatusPage(read)) is var chosen && chosen is TurnOff or TurnOn)
+            Store.Current = chosen == TurnOn ? Mode.On : Mode.Off;
     }
 
     public int Uninstall(bool confirm)
@@ -74,17 +87,37 @@ internal sealed class Setup(Installer installer, Texts texts, string version)
     };
 
     private DialogText NextText() => Tray.ReadStatus() is { Count: > 0 } status
-        ? Describe(status)
+        ? Connected(status)
         : new(texts.NextTitle, texts.NextText);
 
-    public DialogPage StatusPage(Func<IReadOnlyList<BrowserStatus>> read) => new(Describe(read()), [])
+    private DialogPage StatusPage(Func<IReadOnlyList<BrowserStatus>> read) => new(
+        Describe(read()), [Store.Current == Mode.Off ? (TurnOn, texts.TurnOn) : (TurnOff, texts.TurnOff)])
     {
         HasClose = true,
         Current = () => Describe(read()),
         Footer = texts.VersionFooter(version),
     };
 
-    private DialogText Describe(IReadOnlyList<BrowserStatus> status) => status.Count == 0
-        ? new(texts.NotConnectedTitle, texts.NotConnectedText)
-        : new(texts.ConnectedTitle(status), $"{string.Join("\n", status.Select(texts.BrowserLine))}\n\n{texts.IconHint}");
+    private DialogText Describe(IReadOnlyList<BrowserStatus> status)
+    {
+        // Looking at all processes takes longer than the rest: not at every update of the dialog.
+        if (Environment.TickCount64 - backgroundAt > 2000)
+            (background, backgroundAt) = (Browsers.WithoutWindows(), Environment.TickCount64);
+        return Store.Current == Mode.Off ? new(texts.OffTitle, texts.OffText)
+            : status.Count == 0 ? new(texts.NotConnectedTitle, texts.NotConnectedText + Lines("\n\n", background.Select(texts.BackgroundLine)))
+            : Connected(status, background);
+    }
+
+    private DialogText Connected(IReadOnlyList<BrowserStatus> status, IReadOnlyList<Browser>? hidden = null)
+    {
+        hidden ??= [];
+        var lines = status.Where(s => !hidden.Contains(s.Browser)).Select(texts.BrowserLine).Concat(hidden.Select(texts.BackgroundLine));
+        return new(texts.ConnectedTitle(status), Lines("", lines) + "\n\n" + texts.IconHint);
+    }
+
+    private static string Lines(string before, IEnumerable<string> lines)
+    {
+        var text = string.Join("\n", lines);
+        return text == "" ? "" : before + text;
+    }
 }

@@ -31,6 +31,7 @@ internal static class Dialogs
     private const uint SetElementText = 0x0400 + 108;
     private const int ContentElement = 0, InstructionElement = 3;
     private const int ErrorIcon = 0xFFFE;
+    private const int CloseId = 8;
     private const int WidthInDialogUnits = 270;
 
     [StructLayout(LayoutKind.Sequential, Pack = 1)]
@@ -112,6 +113,8 @@ internal static class Dialogs
             ShowDetails = Text(page.ShowDetails),
             HideDetails = Text(page.HideDetails),
             Footer = Text(page.Footer),
+            // Enter must not press one of the page's own buttons by accident.
+            DefaultButton = page.HasClose ? CloseId : 0,
             Callback = Marshal.GetFunctionPointerForDelegate(callback),
             Width = WidthInDialogUnits,
         };
