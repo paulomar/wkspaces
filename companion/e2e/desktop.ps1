@@ -19,6 +19,7 @@ using System; using System.Collections.Generic; using System.Runtime.InteropServ
 public static class Native {
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindowW(string type, string title);
   [DllImport("user32.dll")] public static extern bool PostMessageW(IntPtr hwnd, uint message, IntPtr w, IntPtr l);
+  [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int w, int h, uint flags);
   delegate bool Each(IntPtr hwnd, IntPtr param);
   [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr parent, Each callback, IntPtr param);
   [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr hwnd);
@@ -42,7 +43,7 @@ $scope = [System.Windows.Automation.TreeScope]
 $types = [System.Windows.Automation.ControlType]
 
 if ($IconMenu) {
-  $window = [Native]::FindWindowW('OpenWorkspaces.Companion.Tray', $null)
+  $window = [Native]::FindWindowW('OpenWorkspaces.Companion.Tray', [NullString]::Value)
   if ($window -eq [IntPtr]::Zero) { 'no icon window'; exit 1 }
   # What Windows sends for a right click on the icon (position, then WM_CONTEXTMENU).
   [void][Native]::PostMessageW($window, 0x8001, [IntPtr]((400 -shl 16) -bor 400), [IntPtr]0x7B)
@@ -78,6 +79,9 @@ if ($Picture) {
       Start-Sleep -Milliseconds 250
     } while ((Get-Date) -lt $until)
     if (-not $window) { 'no window'; exit 1 }
+    # In front of the browser for the picture: topmost and back, without moving, resizing or activating.
+    $handle = [IntPtr]$window.Current.NativeWindowHandle
+    foreach ($place in -1, -2) { [void][Native]::SetWindowPos($handle, [IntPtr]$place, 0, 0, 0, 0, 0x13) }
     Start-Sleep -Milliseconds 400
     $r = $window.Current.BoundingRectangle
     $area = [System.Drawing.Rectangle]::new([int]$r.X, [int]$r.Y, [int]$r.Width, [int]$r.Height)

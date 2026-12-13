@@ -56,15 +56,18 @@ move a browser to it, follow [docs/store/MIGRATE.md](docs/store/MIGRATE.md).
 
 ## Workspaces in the Windows taskbar
 
-Windows of different workspaces look alike in the taskbar preview and Alt+Tab. With **Settings ->
-Advanced -> Show workspaces in the Windows taskbar**, each window shows `<workspace> · <page title>`
-and the workspace's icon:
+Windows of different workspaces look alike in the taskbar preview and Alt+Tab. With the optional
+OpenWorkspaces Companion app, each window shows `<workspace> · <page title>` and the workspace's icon.
+Open the extension's settings, section **Workspaces in the Windows taskbar**:
 
-1. Turn the option on and allow the browser's question.
-2. Download and open the companion app offered there. It installs for your Windows user, without
-   administrator rights. It is not signed yet, so Windows may show "Windows protected your PC": choose
-   **More info**, then **Run anyway**.
-3. The settings page changes to "Connected" by itself. Other browsers only need step 1.
+1. **Download Companion** and open the file. The setup explains what it changes and installs for your
+   Windows user, without administrator rights. It is not signed yet, so Windows may show "Windows
+   protected your PC": choose **More info**, then **Run anyway**.
+2. **Connect**, and allow the browser's question. The page opens again by itself and shows "Connected".
+   Other browsers only need this step.
+
+A blue icon near the Windows clock shows that the app is running (Windows may hide it behind the arrow).
+Click it for the connected browsers and the settings; it is grey while no browser is connected.
 
 Two windows with the same page in the same place stay without a name until you focus one of them. The
 name becomes part of the window title, so other programs and screen sharing can show it. To remove

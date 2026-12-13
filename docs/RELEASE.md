@@ -29,7 +29,10 @@ The Windows app has its own version, changelog (`companion/CHANGELOG.md`) and ta
    becomes the repository's "latest" release and nothing goes to the Chrome Web Store.
 3. Publish the companion **before** an extension version that offers it.
 4. Download the installer in a browser and check: Windows warning, installation, the browser's permission
-   question, names and icons in the preview and Alt+Tab, removal in Windows Settings.
+   question, icon near the clock, names and icons in the preview and Alt+Tab, removal in Windows Settings.
+
+The `Companion` workflow keeps pictures of the setup, the icon's menu and the status window in the artifact
+`companion-images`; `pnpm ui:images` takes pictures of the settings page. Look at them after changing texts.
 
 A new protocol number (`COMPANION_PROTOCOL`, `Session.Protocol`) is only needed when old and new versions
 cannot work together. Signing: [CODE_SIGNING.md](CODE_SIGNING.md).

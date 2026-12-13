@@ -156,8 +156,12 @@ device setting `taskbarCompanion` is on. Extensions cannot change window titles 
    windows [{id, title, bounds,    --->   match, label, restore
      state, focused, name, iconKey}]
                                    <---   error {code}
+                                   <---   open-settings {}
 ```
 
+- A context that was running when `nativeMessaging` was granted cannot use it. After the first permission
+  `ExtensionRestarter` therefore restarts the extension once and opens the settings page again. Windows
+  that only hold pages of the extension get a temporary tab first, because the browser closes those pages.
 - The browser starts one copy per profile and ends it by closing the connection; the app then restores
   titles and icons. After an unexpected end the extension starts it again after 1, 2 and 4 s.
 - `Matcher` pairs the extension's window ids with window handles by title, then position, then settled
@@ -165,7 +169,10 @@ device setting `taskbarCompanion` is on. Extensions cannot change window titles 
   labeled by a running copy, so that another profile of the same browser leaves them alone.
 - The browser's own title changes are caught by a window event hook and get the name back at once.
 - Registration under `HKCU` for Chrome (also read by Brave), Edge and Chromium, only for this extension's
-  ID. `nativeMessaging` is an optional permission, requested when the setting is turned on.
+  ID. `nativeMessaging` is an optional permission, requested when the user connects.
+- The icon near the clock is a separate copy (`--tray`), one per Windows user, started by the setup or by
+  any browser's copy. Browser copies report browser and window counts to it with `WM_COPYDATA`, never
+  titles or names. Setup and status use the Windows task dialog (`Dialogs`, `Setup`, `Texts`).
 
 ## Testing
 
