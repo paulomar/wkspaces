@@ -17,22 +17,31 @@ writeFileSync(
     name: 'Reload measurement',
     version: '1.0',
     permissions: ['storage'],
+    host_permissions: ['http://127.0.0.1/*'],
     background: { service_worker: 'sw.js' },
   }),
 );
-writeFileSync(path.join(ext, 'page.html'), '<title>page</title>');
+writeFileSync(path.join(ext, 'page.html'), '<title>page</title><script src="page.js"></script>');
+writeFileSync(
+  path.join(ext, 'page.js'),
+  `fetch('http://127.0.0.1:8123/log/page-open' + location.search.replace('?', '-'));`,
+);
 writeFileSync(
   path.join(ext, 'sw.js'),
-  `chrome.runtime.onInstalled.addListener((d) => log('onInstalled ' + d.reason));
-   async function log(text) {
-     const { lines = [] } = await chrome.storage.local.get('lines');
-     await chrome.storage.local.set({ lines: [...lines, Date.now() + ' ' + text] });
-   }
+  `const log = (text) => fetch('http://127.0.0.1:8123/log/' + encodeURIComponent(text));
+   chrome.runtime.onInstalled.addListener((d) => log('onInstalled-' + d.reason));
    (async () => {
-     const { reopen } = await chrome.storage.local.get('reopen');
-     if (!reopen) return;
-     await chrome.storage.local.remove('reopen');
-     await chrome.tabs.create({ url: 'page.html?reopened=' + (Date.now() - reopen) });
+     const { reloaded } = await chrome.storage.local.get('reloaded');
+     await log('worker-start-' + (reloaded ? Date.now() - reloaded + 'ms-after-reload' : 'first'));
+     if (reloaded) {
+       await chrome.tabs.create({ url: 'page.html?reopened' });
+       return;
+     }
+     await chrome.tabs.create({ url: 'page.html?before' });
+     setTimeout(async () => {
+       await chrome.storage.local.set({ reloaded: Date.now() });
+       chrome.runtime.reload();
+     }, 4000);
    })();`,
 );
 const exe = chromium.executablePath();
@@ -78,33 +87,6 @@ const ctx = await chromium.launchPersistentContext(path.join(root, 'profile'), {
     '--disable-component-update',
   ],
 });
-let page;
-let ok = false;
-for (let i = 0; i < 15 && !ok; i++) {
-  await new Promise((r) => setTimeout(r, 2000));
-  page = await ctx.newPage();
-  ok = await page
-    .goto(`chrome-extension://${id}/page.html`)
-    .then(() => page.evaluate(() => Boolean(chrome.storage)))
-    .catch((e) => {
-      console.log('goto:', e.message.split('\n')[0]);
-      return false;
-    });
-}
-console.log('installed:', ok, ctx.browser()?.version());
-if (ok) {
-  console.log('location:', await page.evaluate(() => chrome.runtime.getManifest().version));
-  await page.evaluate(() => chrome.storage.local.set({ reopen: Date.now() }));
-  await page.evaluate(() => chrome.runtime.reload()).catch(() => null);
-  for (const wait of [1000, 4000, 10000]) {
-    await new Promise((r) => setTimeout(r, wait));
-    console.log(
-      `after ${wait} ms more:`,
-      ctx.pages().map((p) => p.url()),
-    );
-  }
-  const last = ctx.pages().find((p) => p.url().includes('reopened'));
-  if (last) console.log(await last.evaluate(() => chrome.storage.local.get('lines')));
-}
+await new Promise((r) => setTimeout(r, 40_000));
 await ctx.close();
 server.close();
