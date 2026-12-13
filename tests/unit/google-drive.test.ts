@@ -8,6 +8,7 @@ import {
   DriveError,
   FILE_NAME,
   FOLDER_NAME,
+  ICONS_FILE_NAME,
   GoogleDriveProvider,
   type DriveLocation,
 } from '../../src/sync/google/drive';
@@ -41,6 +42,28 @@ const docWith = (name: string) => ({
 });
 
 describe('GoogleDriveProvider', () => {
+  it('keeps the icons in a second file of the same folder', async () => {
+    const { drive, client, provider, saved } = setup();
+    expect(await provider.readIcons()).toEqual({});
+    await provider.write(docWith('Alpha') as never, null);
+    await provider.writeIcons({ w1: 'badge:B' });
+    await provider.writeIcons({ w1: 'badge:C' });
+    expect(drive.content(ICONS_FILE_NAME)).toEqual({ format: 1, icons: { w1: 'badge:C' } });
+    expect([...drive.state.files.values()].map((f) => f.name)).toEqual([
+      FOLDER_NAME,
+      FILE_NAME,
+      ICONS_FILE_NAME,
+    ]);
+    expect(Object.keys(saved.at(-1)!).sort()).toEqual(['fileId', 'folderId', 'iconsFileId']);
+
+    // Another device finds the file by its name and ignores values it cannot use.
+    const file = [...drive.state.files.values()].find((f) => f.name === ICONS_FILE_NAME)!;
+    file.content = JSON.stringify({ icons: { w1: 'badge:C', w2: 7 } });
+    expect(await new GoogleDriveProvider(client).readIcons()).toEqual({ w1: 'badge:C' });
+    file.content = '{}';
+    expect(await provider.readIcons()).toEqual({});
+  });
+
   it('reads nothing from an empty Drive, then creates the folder and file on first write', async () => {
     const { drive, provider, saved } = setup();
     expect(await provider.read()).toEqual({ doc: null, revision: null });

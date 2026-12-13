@@ -22,6 +22,8 @@ export interface LauncherView {
   settings: Settings;
   /** Syncable tabs a new workspace would adopt from this window (0 when it is bound). */
   importableTabCount: number;
+  /** Syncing is paused until the user signs in to Google again. */
+  signInNeeded: boolean;
 }
 
 /** Where a new workspace lives: adopt the current window (and its tabs) or a new window. */
@@ -87,6 +89,9 @@ export type CompanionState =
   | 'permission'
   | 'connecting'
   | 'connected'
+  /** The user turned the app off, or quit it, for all browsers. */
+  | 'app-off'
+  | 'app-quit'
   /** The app is not installed. */
   | 'not-found'
   /** The app is too old for this extension, or the other way around. */
@@ -151,6 +156,8 @@ export interface CommandMap {
     req: { json: string; mode: 'merge' | 'replace' };
     res: { changed: boolean; workspaceCount: number };
   };
+  /** Shows a section of the settings page. */
+  'settings.open': { req: { windowId: number; section: 'taskbar' | 'sync' }; res: null };
   'sync.status.get': { req: Record<string, never>; res: SyncStatus };
   'sync.config.set': {
     req: { clientId?: string | null; endpoint?: string | null; liveApply?: boolean };

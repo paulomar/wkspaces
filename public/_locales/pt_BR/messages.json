@@ -538,7 +538,7 @@
     "message": "Configurações"
   },
   "syncOlderDevice": {
-    "message": "Um navegador com uma versão antiga do OpenWorkspaces está sincronizando (visto por último em $TIME$). Ele pode desfazer algumas mudanças, como os ícones. Atualize-o ou feche-o, inclusive navegadores que continuam rodando em segundo plano.",
+    "message": "Outro navegador nesta conta Google está usando uma versão antiga do OpenWorkspaces (visto por último em $TIME$) e pode desfazer mudanças recentes. Nesse navegador, abra a página de extensões e recarregue ou atualize o OpenWorkspaces; não o remova, porque isso apaga os dados dele. Verifique também navegadores sem janelas abertas: eles podem continuar rodando em segundo plano.",
     "placeholders": {
       "time": {
         "content": "$1"
@@ -704,5 +704,23 @@
   },
   "taskbarStepConnectDone": {
     "message": "Permitido. Não há mais nada a fazer aqui."
+  },
+  "syncPausedTitle": {
+    "message": "Sincronização pausada: entre no Google de novo."
+  },
+  "syncPausedAction": {
+    "message": "Abrir configurações"
+  },
+  "taskbarBadgeAppOff": {
+    "message": "Desligado no aplicativo"
+  },
+  "taskbarBadgeAppQuit": {
+    "message": "Aplicativo fechado"
+  },
+  "taskbarAppOff": {
+    "message": "Você desligou o aplicativo, por isso suas janelas estão com os títulos normais em todos os navegadores. Para ligar, use o ícone cinza perto do relógio do Windows."
+  },
+  "taskbarAppQuit": {
+    "message": "Você fechou o aplicativo, por isso suas janelas estão com os títulos normais em todos os navegadores. Para usar de novo, abra o OpenWorkspaces Companion pelo menu Iniciar."
   }
 }

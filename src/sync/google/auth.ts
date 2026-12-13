@@ -31,6 +31,8 @@ export function buildAuthUrl(options: {
   clientId: string;
   redirectUrl: string;
   interactive: boolean;
+  /** Account to renew: with several signed in, Google cannot choose one without asking. */
+  account?: string | null;
 }): string {
   const params = new URLSearchParams({
     client_id: options.clientId,
@@ -40,6 +42,7 @@ export function buildAuthUrl(options: {
     include_granted_scopes: 'true',
     prompt: options.interactive ? 'select_account' : 'none',
   });
+  if (options.account) params.set('login_hint', options.account);
   return `${AUTH_ENDPOINT}?${params.toString()}`;
 }
 
@@ -63,6 +66,8 @@ export interface GoogleAuthDeps {
   session: StorageArea;
   clock: Clock;
   clientId: () => Promise<string | null>;
+  /** E-mail of the connected account. */
+  account?: () => Promise<string | null>;
 }
 
 /** OAuth implicit flow through `launchWebAuthFlow` (Chrome, Edge and Brave). */
@@ -72,10 +77,16 @@ export class GoogleAuth implements TokenSource {
   private async flow(interactive: boolean): Promise<string> {
     const clientId = await this.deps.clientId();
     if (!clientId) throw new AuthRequiredError('No Google OAuth client ID is configured');
+    const account = interactive ? null : await this.deps.account?.();
     let redirect: string;
     try {
       redirect = await this.deps.identity.launchWebAuthFlow(
-        buildAuthUrl({ clientId, redirectUrl: this.deps.identity.redirectUrl, interactive }),
+        buildAuthUrl({
+          clientId,
+          redirectUrl: this.deps.identity.redirectUrl,
+          interactive,
+          account,
+        }),
         interactive,
       );
     } catch (error) {

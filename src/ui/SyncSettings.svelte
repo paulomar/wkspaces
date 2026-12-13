@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import { t, type MessageKey } from '../shared/i18n';
   import type { FirstSyncMode, SyncStatus } from '../shared/messages';
   import type { UiApi } from './api';
@@ -9,6 +9,7 @@
   let status = $state<SyncStatus | null>(null);
   let clientId = $state('');
   let busy = $state(false);
+  let section = $state<HTMLElement>();
   let error = $state('');
 
   async function refresh(): Promise<void> {
@@ -22,7 +23,11 @@
 
   onMount(() => {
     const unsubscribe = api.subscribe(() => void refresh());
-    void refresh();
+    void (async () => {
+      await refresh();
+      await tick();
+      if (location.hash === '#sync') section?.scrollIntoView?.();
+    })();
     return unsubscribe;
   });
 
@@ -55,7 +60,7 @@
   ];
 </script>
 
-<section class="group" data-testid="sync">
+<section class="group" id="sync" data-testid="sync" bind:this={section}>
   <div>
     <h2>{t('syncTitle')}</h2>
     <p class="muted">{t('syncIntro')}</p>

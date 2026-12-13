@@ -130,6 +130,11 @@ export interface IdentityPort {
   launchWebAuthFlow(url: string, interactive: boolean): Promise<string>;
 }
 
+export interface ToolbarPort {
+  /** Marks the extension's toolbar button and explains why; null = no mark. */
+  setNotice(text: string | null): Promise<void>;
+}
+
 export interface AlarmsPort {
   create(name: string, periodInMinutes: number): Promise<void>;
   clear(name: string): Promise<void>;
@@ -193,6 +198,7 @@ export interface BrowserPorts {
   contextMenus: ContextMenusPort;
   identity: IdentityPort;
   alarms: AlarmsPort;
+  toolbar: ToolbarPort;
   companion: CompanionPort;
   /** Restarts the extension. Closes its own pages. */
   restartExtension(): void;

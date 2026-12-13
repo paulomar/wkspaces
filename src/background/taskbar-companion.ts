@@ -5,6 +5,7 @@ import { COMPANION_PROTOCOL } from '../shared/companion';
 import type { Clock } from '../shared/env';
 import type { CompanionState, CompanionStatus } from '../shared/messages';
 import { Mutex } from '../storage/mutex';
+import { SESSION_KEYS } from '../storage/schema';
 import type { Repository } from '../storage/repository';
 import { Debouncer } from './debouncer';
 
@@ -15,6 +16,8 @@ export interface CompanionTimings {
   retryMs: number[];
   /** The app has to answer within this time. */
   helloMs: number;
+  /** After the user quit the app, looks for it at most this often when the browser is used. */
+  quitRetryMs: number;
   /** A connection that lasted this long makes earlier failures irrelevant. */
   stableMs: number;
 }
@@ -24,6 +27,7 @@ const DEFAULT_TIMINGS: CompanionTimings = {
   retryMs: [1000, 2000, 4000],
   helloMs: 5000,
   stableMs: 10_000,
+  quitRetryMs: 10_000,
 };
 
 interface Deps {
@@ -53,7 +57,9 @@ export class TaskbarCompanion {
   private reason: string | null = null;
   private appError: string | null = null;
   private failures = 0;
+  private userQuit = false;
   private connectedAt = 0;
+  private endedAt = 0;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private readonly sentIcons = new Set<string>();
 
@@ -73,7 +79,13 @@ export class TaskbarCompanion {
       if (this.state === 'off' || this.state === 'permission') {
         this.failures = 0;
         this.connect('connecting');
-      } else if (this.state === 'connected') await this.sendWindows();
+      } else if (this.state === 'connected' || this.state === 'app-off') await this.sendWindows();
+      else if (
+        this.state === 'app-quit' &&
+        !this.connection &&
+        this.deps.clock.now() - this.endedAt >= this.timings.quitRetryMs
+      )
+        this.connect('app-quit');
     });
   }
 
@@ -84,10 +96,28 @@ export class TaskbarCompanion {
         if (retry) this.failures = 0;
         // Without `retry` the state shown to the user does not flicker while we look again.
         if (retry && this.state !== 'connected') this.connect('connecting');
-        else if (this.state === 'not-found' && !this.connection) this.connect('not-found');
+        else if ((this.state === 'not-found' || this.state === 'app-quit') && !this.connection)
+          this.connect(this.state);
       }
       return { state: this.state, version: this.version, reason: this.reason };
     });
+  }
+
+  /** Remembers the order in which the windows were used: it tells equal windows apart. */
+  onFocusChanged(windowId: number): Promise<void> {
+    if (windowId < 0) return Promise.resolve();
+    return this.mutex.run(async () => {
+      const { repo, ports } = this.deps;
+      if (!(await repo.read()).device.settings.taskbarCompanion) return;
+      const order = (await this.windowOrder()).filter((id) => id !== windowId);
+      // Closed windows end up last; ids are not used again.
+      await ports.session.set({ [SESSION_KEYS.windowOrder]: [windowId, ...order].slice(0, 100) });
+    });
+  }
+
+  private async windowOrder(): Promise<number[]> {
+    const raw = await this.deps.ports.session.get([SESSION_KEYS.windowOrder]);
+    return (raw[SESSION_KEYS.windowOrder] as number[] | undefined) ?? [];
   }
 
   hasPendingWork(): boolean {
@@ -118,6 +148,7 @@ export class TaskbarCompanion {
   private connect(shown: CompanionState): void {
     this.stop(shown);
     this.sentIcons.clear();
+    this.userQuit = false;
     let connection: CompanionConnection;
     try {
       connection = this.deps.ports.companion.connect();
@@ -149,10 +180,12 @@ export class TaskbarCompanion {
       protocols?: unknown;
       version?: unknown;
       code?: unknown;
+      mode?: unknown;
     } | null;
     if (hello?.type === 'open-settings') this.deps.onOpenSettings?.();
     // The app ends right after an error; the browser's reason would only say that it has exited.
     if (hello?.type === 'error') this.appError = String(hello.code);
+    if (hello?.type === 'mode') this.onMode(hello.mode);
     if (hello?.type !== 'hello' || !Array.isArray(hello.protocols)) return;
     clearTimeout(this.timer);
     this.version = typeof hello.version === 'string' ? hello.version : null;
@@ -168,6 +201,16 @@ export class TaskbarCompanion {
     }
   }
 
+  /** The user turned the app off or on, or is quitting it. */
+  private onMode(mode: unknown): void {
+    if (mode === 'quit') this.userQuit = true;
+    else if (mode === 'off' && this.state === 'connected') this.state = 'app-off';
+    else if (mode === 'on' && this.state === 'app-off') {
+      this.state = 'connected';
+      this.scheduleUpdate();
+    }
+  }
+
   private onEnded(reason: string): void {
     const wasStable =
       this.state === 'connected' &&
@@ -176,6 +219,12 @@ export class TaskbarCompanion {
     clearTimeout(this.timer);
     this.connection = null;
     this.version = null;
+    this.endedAt = this.deps.clock.now();
+    if (this.userQuit) {
+      this.state = 'app-quit';
+      this.reason = null;
+      return;
+    }
     if (NOT_FOUND.test(reason)) {
       this.state = 'not-found';
       this.reason = null;
@@ -195,7 +244,11 @@ export class TaskbarCompanion {
 
   private async sendWindows(): Promise<void> {
     const { repo, ports } = this.deps;
-    const [windows, state] = await Promise.all([ports.windows.getAll(true), repo.read()]);
+    const [windows, state, order] = await Promise.all([
+      ports.windows.getAll(true),
+      repo.read(),
+      this.windowOrder(),
+    ]);
     const connection = this.connection;
     if (!connection) return;
     const entries = [];
@@ -208,6 +261,7 @@ export class TaskbarCompanion {
         bounds: win.bounds,
         state: win.state,
         focused: win.focused,
+        ...(order.includes(win.id) ? { recent: order.indexOf(win.id) } : {}),
         name: ws?.name ?? null,
         iconKey: ws ? await this.sendIcon(connection, ws) : null,
       });

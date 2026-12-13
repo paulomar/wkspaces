@@ -47,6 +47,7 @@ export function createFakeUiApi(initial: WorkspaceView[] = []) {
     currentWorkspaceId: initial.find((w) => w.status === 'current')?.id ?? null,
     settings: { showLauncherTab: true, workspaceSort: 'manual', taskbarCompanion: false },
     importableTabCount: 0,
+    signInNeeded: false,
   };
   const calls: { name: CommandName; payload: unknown }[] = [];
   const failures = new Map<CommandName, string>();

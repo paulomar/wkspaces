@@ -30,6 +30,8 @@
     permission: ['taskbarBadgeOff', 'off'],
     connecting: ['taskbarBadgeConnecting', 'busy'],
     connected: ['taskbarBadgeConnected', 'ok'],
+    'app-off': ['taskbarBadgeAppOff', 'off'],
+    'app-quit': ['taskbarBadgeAppQuit', 'off'],
     'not-found': ['taskbarBadgeWaiting', 'busy'],
     'update-app': ['taskbarBadgeProblem', 'problem'],
     'update-extension': ['taskbarBadgeProblem', 'problem'],
@@ -38,6 +40,8 @@
   const MESSAGES: Partial<Record<CompanionState, MessageKey>> = {
     connecting: 'taskbarConnecting',
     connected: 'taskbarConnected',
+    'app-off': 'taskbarAppOff',
+    'app-quit': 'taskbarAppQuit',
     'not-found': 'taskbarWaiting',
     'update-app': 'taskbarUpdateApp',
     'update-extension': 'taskbarUpdateExtension',

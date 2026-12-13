@@ -2,7 +2,7 @@ import type { BrowserPorts } from '../ports/browser';
 import { systemClock, uuidGenerator, type Clock, type IdGenerator } from '../shared/env';
 import { isCommandMessage, type CommandMessage, type CommandResponse } from '../shared/messages';
 import { Repository } from '../storage/repository';
-import { KEYS } from '../storage/schema';
+import { AUX_KEYS, KEYS } from '../storage/schema';
 import { ContextMenuManager } from './context-menus';
 import { openSettings } from './extension-pages';
 import { ExtensionRestarter } from './extension-restarter';
@@ -74,7 +74,7 @@ export function createBackground(ports: BrowserPorts, options: BackgroundOptions
     ports,
     clock,
     version: options.version ?? '',
-    onOpenSettings: () => safe(() => openSettings(ports)),
+    onOpenSettings: () => safe(() => openSettings(ports, 'taskbar')),
     timings: options.companion,
   });
   const restarter = new ExtensionRestarter({ ports, delayMs: options.restartDelayMs });
@@ -152,6 +152,8 @@ export function createBackground(ports: BrowserPorts, options: BackgroundOptions
     if (keys.includes(KEYS.workspaces) || keys.includes(KEYS.device)) menus.scheduleRebuild();
     // Device changes (e.g. a window closed) may release a pending update.
     if (keys.includes(KEYS.workspaces) || keys.includes(KEYS.device)) sync.requestSync();
+    if (keys.includes(AUX_KEYS.sync) || keys.includes(AUX_KEYS.syncConfig))
+      safe(() => syncController.updateNotice());
     if (keys.includes(KEYS.device)) launcher.scheduleMarkerRefresh();
     if (keys.includes(KEYS.workspaces) || keys.includes(KEYS.device)) refreshCompanion();
   });
@@ -159,7 +161,10 @@ export function createBackground(ports: BrowserPorts, options: BackgroundOptions
   const refreshCompanion = (): void => companion.scheduleUpdate();
   events.onWindowCreated(refreshCompanion);
   events.onWindowRemoved(refreshCompanion);
-  events.onWindowFocusChanged(refreshCompanion);
+  events.onWindowFocusChanged((windowId) => {
+    safe(() => companion.onFocusChanged(windowId));
+    refreshCompanion();
+  });
   events.onWindowBoundsChanged(refreshCompanion);
   events.onTabActivated(refreshCompanion);
   events.onTabAttached(refreshCompanion);
@@ -221,7 +226,9 @@ export function createBackground(ports: BrowserPorts, options: BackgroundOptions
       await launcher.refreshMarkers();
       await menus.initFocus();
       await menus.rebuild();
+      await restarter.restoreToken();
       await syncController.start();
+      await syncController.updateNotice();
       await companion.update();
       await restarter.resume();
     },

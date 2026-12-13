@@ -86,6 +86,63 @@ describe('taskbar companion', () => {
     expect(window()?.name ?? null).toBeNull();
   });
 
+  it('tells in which order the windows were used', async () => {
+    const { app, browser, work, other, idle } = await connected();
+    const recent = () => [work, other].map((id) => app.current?.windows().get(id)?.recent);
+    expect(recent()).toEqual([undefined, undefined]);
+    for (const id of [work, other, work]) {
+      browser.focusWindow(id);
+      await idle();
+    }
+    expect(recent()).toEqual([0, 1]);
+  });
+
+  it('shows that the user turned the app off, and on again', async () => {
+    const { app, browser, work, status, idle } = await connected();
+    app.current?.reply({ type: 'mode', mode: 'off' });
+    expect((await status()).state).toBe('app-off');
+    // The app keeps the current windows, to name them as soon as it is turned on.
+    const tab = browser.tabsOf(work).find((t) => t.active);
+    browser.navigate(tab?.id ?? -1, 'https://news.test/', 'News');
+    await idle();
+    expect(app.current?.windows().get(work)?.title).toBe('News');
+    app.current?.reply({ type: 'mode', mode: 'on' });
+    expect((await status()).state).toBe('connected');
+    expect(app.started).toHaveLength(1);
+  });
+
+  it('respects that the user quit the app, until it is opened again', async () => {
+    const clock = manualClock();
+    const { app, browser, work, other, idle, call } = await connected(undefined, { clock });
+    /** What an app that is closed does with every new connection. */
+    const refuse = () => {
+      app.current?.reply({ type: 'mode', mode: 'quit' });
+      app.current?.kill();
+    };
+    refuse();
+    app.answers = false;
+    browser.focusWindow(work);
+    await idle();
+    expect(app.started).toHaveLength(1);
+    clock.advance(10_000);
+    browser.focusWindow(other);
+    await idle();
+    expect(app.started).toHaveLength(2);
+    refuse();
+    expect(await call('companion.check', {})).toEqual({
+      state: 'app-quit',
+      version: null,
+      reason: null,
+    });
+    refuse();
+
+    app.answers = true;
+    clock.advance(10_000);
+    browser.focusWindow(work);
+    await idle();
+    expect((await call('companion.check', {})).state).toBe('connected');
+  });
+
   it('closes the app when the option is turned off', async () => {
     const { app, call, status } = await connected();
     await call('settings.update', { taskbarCompanion: false });

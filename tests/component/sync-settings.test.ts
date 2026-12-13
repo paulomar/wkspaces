@@ -102,8 +102,8 @@ describe('SyncSettings', () => {
     });
     render(SyncSettings, { props: { api } });
     const warning = await screen.findByTestId('sync-older-device');
-    expect(warning.textContent).toMatch(/older version of OpenWorkspaces is syncing/);
-    expect(warning.textContent).toMatch(/running in the background/);
+    expect(warning.textContent).toMatch(/old version of OpenWorkspaces/);
+    expect(warning.textContent).toMatch(/do not remove it.*running in the background/);
   });
 
   it('shows no older-device warning normally', async () => {

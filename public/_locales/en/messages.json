@@ -538,7 +538,7 @@
     "message": "Settings"
   },
   "syncOlderDevice": {
-    "message": "A browser with an older version of OpenWorkspaces is syncing (last seen $TIME$). It can undo some of your changes, such as icons. Update it, or quit it - including browsers that keep running in the background.",
+    "message": "Another browser on this Google account is using an old version of OpenWorkspaces (last seen $TIME$), and it can undo recent changes. In that browser, open the extensions page and reload or update OpenWorkspaces; do not remove it, because that deletes its data. Also check browsers without open windows: they can keep running in the background.",
     "placeholders": {
       "time": {
         "content": "$1"
@@ -704,5 +704,23 @@
   },
   "taskbarStepConnectDone": {
     "message": "Allowed. There is nothing else to do here."
+  },
+  "syncPausedTitle": {
+    "message": "Sync is paused: sign in to Google again."
+  },
+  "syncPausedAction": {
+    "message": "Open settings"
+  },
+  "taskbarBadgeAppOff": {
+    "message": "Turned off in the app"
+  },
+  "taskbarBadgeAppQuit": {
+    "message": "App closed"
+  },
+  "taskbarAppOff": {
+    "message": "You turned the app off, so your windows have their normal titles in all browsers. To turn it on, use the grey icon near the Windows clock."
+  },
+  "taskbarAppQuit": {
+    "message": "You quit the app, so your windows have their normal titles in all browsers. To use it again, open OpenWorkspaces Companion from the Start menu."
   }
 }

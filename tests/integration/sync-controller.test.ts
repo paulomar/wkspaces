@@ -1,8 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createFakeDrive, type FakeDrive } from '../../e2e/support/fake-drive.mjs';
 import {
   CHECK_PERIOD_MINUTES,
   FOCUS_CHECK_MS,
+  RENEW_RETRY_MS,
   SYNC_ALARM,
   isLoopbackEndpoint,
 } from '../../src/background/sync-controller';
@@ -198,6 +199,68 @@ describe('sync controller', () => {
       authRequired: false,
       lastError: null,
     });
+  });
+
+  it('renews the connected account, tries again by itself and shows that sync is paused', async () => {
+    const drive = createFakeDrive();
+    const clock = manualClock(1_000_000);
+    const a = await device(drive, { clock });
+    await workspaceIn(a, 'Alpha', ['https://a.test/']);
+    await a.call('sync.connect', {});
+    const { browser } = a;
+    expect(browser.authRequests[0]?.url).not.toContain('login_hint');
+    const needed = async () => (await a.call('view.get', { windowId: 1 })).signInNeeded;
+    expect([browser.notice, await needed()]).toEqual([null, false]);
+
+    const working = browser.authHandler;
+    browser.authHandler = () => `${browser.identity.redirectUrl}#error=interaction_required`;
+    clock.advance(60 * 60 * 1000);
+    browser.fireAlarm(SYNC_ALARM);
+    await a.idle();
+    const renewal = browser.authRequests.at(-1)!;
+    expect(renewal.interactive).toBe(false);
+    expect(new URL(renewal.url).searchParams.get('login_hint')).toBe('tester@example.com');
+    expect([browser.notice, await needed()]).toEqual([
+      'Sync is paused: sign in to Google again.',
+      true,
+    ]);
+
+    browser.authHandler = working;
+    const asked = browser.authRequests.length;
+    browser.fireAlarm(SYNC_ALARM);
+    await a.idle();
+    expect(browser.authRequests).toHaveLength(asked);
+    clock.advance(RENEW_RETRY_MS);
+    browser.fireAlarm(SYNC_ALARM);
+    await a.idle();
+    expect([browser.notice, await needed()]).toEqual([null, false]);
+    expect(await a.call('sync.status.get', {})).toMatchObject({ lastError: null });
+  });
+
+  it('keeps the sign-in when the extension restarts itself', async () => {
+    const drive = createFakeDrive();
+    const a = await device(drive);
+    const { windowId } = await workspaceIn(a, 'Alpha', ['https://a.test/']);
+    await a.call('sync.connect', {});
+    const asked = a.browser.authRequests.length;
+    a.browser.companion.usable = false;
+    await a.call('companion.enable', { windowId });
+    await vi.waitFor(() => expect(a.browser.extensionRestarts).toBe(1));
+
+    const after = await createHarness({ browser: a.browser, idPrefix: 'after' });
+    await after.call('sync.now', {});
+    expect(a.browser.authRequests).toHaveLength(asked);
+    expect(a.browser.local.snapshot('ow.carriedToken')).toBeUndefined();
+  });
+
+  it('opens the sync section of the settings', async () => {
+    const { browser, call } = await device(createFakeDrive());
+    const windowId = browser.createWindow(['https://a.test/']).id;
+    await call('settings.open', { windowId, section: 'taskbar' });
+    await call('settings.open', { windowId, section: 'sync' });
+    expect(browser.urlsOf(windowId).filter((u) => u.includes('options.html'))).toEqual([
+      expect.stringMatching(/options\.html#sync$/),
+    ]);
   });
 
   it('disconnects without touching local workspaces and restores connections on start', async () => {

@@ -13,6 +13,7 @@ import type {
   StorageArea,
   TabsPort,
   WindowsPort,
+  ToolbarPort,
 } from './browser';
 
 /* c8 ignore start -- thin pass-through to chrome.* APIs, exercised by the E2E suite */
@@ -183,6 +184,15 @@ const alarms: AlarmsPort = {
   },
 };
 
+const toolbar: ToolbarPort = {
+  setNotice: async (text) => {
+    await chrome.action.setBadgeText({ text: text ? '!' : '' });
+    if (text) await chrome.action.setBadgeBackgroundColor({ color: '#C42B1C' });
+    // An empty title brings back the one from the manifest.
+    await chrome.action.setTitle({ title: text ? `OpenWorkspaces: ${text}` : '' });
+  },
+};
+
 /** Large enough for 200% display scaling; Windows reduces it for smaller places. */
 const COMPANION_ICON_SIZE = 64;
 
@@ -219,6 +229,7 @@ export function createChromePorts(): BrowserPorts {
     contextMenus,
     identity,
     alarms,
+    toolbar,
     companion,
     restartExtension: () => chrome.runtime.reload(),
     fetch: (input, init) => fetch(input, init),

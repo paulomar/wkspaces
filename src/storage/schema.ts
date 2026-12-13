@@ -15,6 +15,8 @@ export const AUX_KEYS = {
   syncConfig: 'ow.syncConfig',
   /** Settings page to open again after the extension restarted itself. */
   reopenSettings: 'ow.reopenSettings',
+  /** Google token on its way through a restart that the extension made itself. */
+  carriedToken: 'ow.carriedToken',
 } as const;
 
 export const SESSION_KEYS = {
@@ -22,6 +24,8 @@ export const SESSION_KEYS = {
   tabIdMap: 'ow.tabIdMap',
   groupIdMap: 'ow.groupIdMap',
   syncToken: 'ow.syncToken',
+  /** Window ids, the one used last first. */
+  windowOrder: 'ow.windowOrder',
 } as const;
 
 export interface Meta {

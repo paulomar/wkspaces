@@ -1,5 +1,5 @@
 import type { BrowserPorts } from '../ports/browser';
-import { AUX_KEYS } from '../storage/schema';
+import { AUX_KEYS, SESSION_KEYS } from '../storage/schema';
 import { openSettings } from './extension-pages';
 
 interface Reopen {
@@ -27,9 +27,23 @@ export class ExtensionRestarter {
         placeholders.push((await ports.tabs.create({ windowId: win.id, active: false })).id);
     }
     const reopen: Reopen = { windowId, placeholders };
-    await ports.local.set({ [AUX_KEYS.reopenSettings]: reopen });
+    const session = await ports.session.get([SESSION_KEYS.syncToken]);
+    await ports.local.set({
+      [AUX_KEYS.reopenSettings]: reopen,
+      // The browser forgets session data in a restart of the extension.
+      [AUX_KEYS.carriedToken]: session[SESSION_KEYS.syncToken] ?? null,
+    });
     // The page that asked still gets its answer.
     setTimeout(() => ports.restartExtension(), delayMs);
+  }
+
+  /** After a restart: puts the Google sign-in back. Call before anything syncs. */
+  async restoreToken(): Promise<void> {
+    const { local, session } = this.deps.ports;
+    const token = (await local.get([AUX_KEYS.carriedToken]))[AUX_KEYS.carriedToken];
+    if (token === undefined) return;
+    if (token) await session.set({ [SESSION_KEYS.syncToken]: token });
+    await local.remove([AUX_KEYS.carriedToken]);
   }
 
   /** After a restart: opens the settings page where it was. */
@@ -39,7 +53,7 @@ export class ExtensionRestarter {
     const reopen = raw[AUX_KEYS.reopenSettings] as Reopen | undefined;
     if (!reopen) return;
     await ports.local.remove([AUX_KEYS.reopenSettings]);
-    await openSettings(ports, reopen.windowId);
+    await openSettings(ports, 'taskbar', reopen.windowId);
     for (const win of await ports.windows.getAll(true)) {
       const tabs = win.tabs ?? [];
       // A tab that the user has used in the meantime stays.

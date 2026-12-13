@@ -11,10 +11,12 @@ export function buildView(
     status = 'ok',
     pending = new Set(),
     importableTabCount = 0,
+    signInNeeded = false,
   }: {
     status?: LauncherView['status'];
     pending?: ReadonlySet<string>;
     importableTabCount?: number;
+    signInNeeded?: boolean;
   } = {},
 ): LauncherView {
   const openWindowByWs = new Map<string, number>();
@@ -29,6 +31,7 @@ export function buildView(
     currentWorkspaceId,
     settings: state.device.settings,
     importableTabCount,
+    signInNeeded,
     workspaces: orderedWorkspaces(state.workspaces, state.device.settings.workspaceSort).map(
       (ws) => {
         const openIn = openWindowByWs.get(ws.id);

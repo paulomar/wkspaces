@@ -100,6 +100,17 @@ describe('TaskbarSettings', () => {
     expect(screen.queryByTestId('taskbar-get')).toBeNull();
   });
 
+  it.each([
+    ['app-off', 'Turned off in the app', /grey icon near the Windows clock/],
+    ['app-quit', 'App closed', /from the Start menu/],
+  ] as const)('shows %s as the choice of the user', async (state, badge, message) => {
+    await open(state);
+    expect(text('taskbar-badge')).toBe(badge);
+    expect(text('taskbar-state')).toMatch(message);
+    expect(screen.queryByTestId('taskbar-retry')).toBeNull();
+    expect(screen.queryByTestId('taskbar-connect')).toBeNull();
+  });
+
   it('shows the reason of a failure and offers to try again', async () => {
     const { api, user } = await open('failed', null, 'Native host has exited.');
     expect(text('taskbar-badge')).toBe('Needs attention');

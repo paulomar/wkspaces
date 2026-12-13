@@ -8,6 +8,7 @@ export interface SentWindow {
   focused: boolean;
   name: string | null;
   iconKey: string | null;
+  recent?: number;
 }
 
 type Sent = { type: string; key?: string; png?: string; windows?: SentWindow[] };

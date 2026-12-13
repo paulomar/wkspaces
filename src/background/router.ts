@@ -21,7 +21,7 @@ import type { CommandMap, CommandMessage, CommandName, CommandResponse } from '.
 import { ReadOnlyError, type Repository } from '../storage/repository';
 import type { LauncherTabManager } from './launcher-tabs';
 import { buildView } from './view';
-import { openImportGuide } from './extension-pages';
+import { openImportGuide, openSettings } from './extension-pages';
 import type { ExtensionRestarter } from './extension-restarter';
 import type { TaskbarCompanion } from './taskbar-companion';
 import type { WindowBinder } from './window-binder';
@@ -83,6 +83,7 @@ export function createHandlers({
         status,
         pending: new Set(syncStatus.pending),
         importableTabCount: importable,
+        signInNeeded: syncStatus.authRequired,
       });
     },
     'workspace.create': async ({ name, windowId, placement }) => ({
@@ -181,6 +182,10 @@ export function createHandlers({
     },
     'import.open': async ({ windowId }) => {
       await openImportGuide(ports, windowId);
+      return null;
+    },
+    'settings.open': async ({ windowId, section }) => {
+      await openSettings(ports, section, windowId);
       return null;
     },
     'sync.status.get': () => sync.status(),

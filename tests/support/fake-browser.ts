@@ -107,6 +107,13 @@ export class FakeBrowser implements BrowserPorts {
       return this.authHandler(url, interactive);
     },
   };
+  /** Explanation shown on the marked toolbar button, or null. */
+  notice: string | null = null;
+  readonly toolbar = {
+    setNotice: async (text: string | null): Promise<void> => {
+      this.notice = text;
+    },
+  };
   readonly alarmsSet = new Map<string, number>();
   readonly alarms: AlarmsPort = {
     create: async (name, period) => {

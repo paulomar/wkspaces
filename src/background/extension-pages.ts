@@ -1,8 +1,8 @@
 import type { BrowserPorts } from '../ports/browser';
 
 export const IMPORT_PAGE = 'import.html';
-/** Opened for the companion app: shows its section. */
-export const SETTINGS_PAGE = 'options.html#taskbar';
+/** Section to show. */
+export type SettingsSection = 'taskbar' | 'sync';
 
 /** Focuses an open tab of an extension page, or opens it in `windowId` (default: focused window). */
 async function openPage(ports: BrowserPorts, page: string, windowId?: number): Promise<void> {
@@ -13,7 +13,8 @@ async function openPage(ports: BrowserPorts, page: string, windowId?: number): P
     .flatMap((w) => w.tabs ?? [])
     .find((t) => (t.url || t.pendingUrl || '').startsWith(url.split('#')[0] as string));
   if (existing) {
-    await tabs.update(existing.id, { active: true });
+    // Only another section changes the address: that does not load the page again.
+    await tabs.update(existing.id, { active: true, ...(page.includes('#') ? { url } : {}) });
     await windows.focus(existing.windowId);
     return;
   }
@@ -31,5 +32,8 @@ async function openPage(ports: BrowserPorts, page: string, windowId?: number): P
 export const openImportGuide = (ports: BrowserPorts, windowId: number): Promise<void> =>
   openPage(ports, IMPORT_PAGE, windowId);
 
-export const openSettings = (ports: BrowserPorts, windowId?: number): Promise<void> =>
-  openPage(ports, SETTINGS_PAGE, windowId);
+export const openSettings = (
+  ports: BrowserPorts,
+  section: SettingsSection,
+  windowId?: number,
+): Promise<void> => openPage(ports, `options.html#${section}`, windowId);
