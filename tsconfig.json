@@ -9,5 +9,5 @@
     "resolveJsonModule": true,
     "types": ["chrome", "node"]
   },
-  "include": [".wxt/wxt.d.ts", "src", "tests", "e2e", "scripts", "*.ts"]
+  "include": [".wxt/wxt.d.ts", "src", "tests", "e2e", "scripts", "companion/e2e", "*.ts"]
 }

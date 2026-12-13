@@ -24,6 +24,7 @@
     "coverage": "vitest run --coverage",
     "e2e": "wxt build && playwright test",
     "e2e:only": "playwright test",
+    "e2e:companion": "node companion/e2e/prepare.mjs && playwright test -c companion/e2e",
     "store:images": "wxt build && playwright test -c scripts/store-images",
     "icons": "node scripts/generate-icons.mjs",
     "check": "pnpm lint && pnpm typecheck && pnpm coverage && pnpm e2e",

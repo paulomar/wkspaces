@@ -1,0 +1,70 @@
+name: Companion
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # Browser updates can change window titles: check current browsers every week.
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+concurrency:
+  group: companion-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  companion:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Unit tests
+        run: dotnet test companion/Tests
+
+      - name: Build the app
+        run: dotnet publish companion/App -c Release -r win-x64 -o companion-build
+
+      - name: Build the window probe
+        run: dotnet publish companion/Probe -c Release -o probe-build
+
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build the extension
+        run: pnpm build
+
+      - name: Install Playwright browsers
+        run: pnpm exec playwright install chromium msedge
+
+      - name: E2E (Edge)
+        run: pnpm e2e:companion
+        env:
+          OW_BROWSER: msedge
+          OW_COMPANION_SETUP: companion-build/openworkspaces-companion.exe
+          OW_COMPANION_PROBE: probe-build/window-probe.exe
+
+      - name: E2E (Chromium)
+        if: ${{ !cancelled() }}
+        run: pnpm e2e:companion
+        env:
+          OW_BROWSER: chromium
+          OW_COMPANION_SETUP: companion-build/openworkspaces-companion.exe
+          OW_COMPANION_PROBE: probe-build/window-probe.exe
