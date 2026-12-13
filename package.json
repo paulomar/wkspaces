@@ -26,7 +26,8 @@
     "e2e:only": "playwright test",
     "icons": "node scripts/generate-icons.mjs",
     "check": "pnpm lint && pnpm typecheck && pnpm coverage && pnpm e2e",
-    "release:zip": "wxt build && node scripts/release-zip.mjs"
+    "release:zip": "wxt build && node scripts/release-zip.mjs",
+    "release:store": "wxt build && node scripts/release-store.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
