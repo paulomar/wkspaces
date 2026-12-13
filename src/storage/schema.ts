@@ -32,6 +32,8 @@ export interface Settings {
   showLauncherTab: boolean;
   /** Order of workspace lists on this device (the manual order itself is synced). */
   workspaceSort: WorkspaceSort;
+  /** Names the browser windows in the Windows taskbar through the companion app. */
+  taskbarCompanion: boolean;
 }
 
 /** Device-only state: never shared with other devices. */
@@ -47,7 +49,11 @@ export interface AppState {
   device: DeviceState;
 }
 
-export const DEFAULT_SETTINGS: Settings = { showLauncherTab: true, workspaceSort: 'manual' };
+export const DEFAULT_SETTINGS: Settings = {
+  showLauncherTab: true,
+  workspaceSort: 'manual',
+  taskbarCompanion: false,
+};
 
 export function emptyState(deviceId: string): AppState {
   return {

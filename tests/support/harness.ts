@@ -1,4 +1,5 @@
 import { createBackground } from '../../src/background/app';
+import type { CompanionTimings } from '../../src/background/taskbar-companion';
 import type { Clock } from '../../src/shared/env';
 import { COMMAND_CHANNEL, type CommandMap, type CommandName } from '../../src/shared/messages';
 import { KEYS, type AppState } from '../../src/storage/schema';
@@ -31,6 +32,8 @@ export async function createHarness(
     browser?: FakeBrowser;
     clock?: Clock;
     idPrefix?: string;
+    version?: string;
+    companion?: Partial<CompanionTimings>;
   } = {},
 ) {
   const browser = options.browser ?? new FakeBrowser();
@@ -40,6 +43,8 @@ export async function createHarness(
     captureDelayMs: 5,
     heuristicDelayMs: 5,
     syncDebounceMs: 5,
+    version: options.version,
+    companion: { debounceMs: 5, retryMs: [5, 5, 5], ...options.companion },
   });
   if (options.start ?? true) {
     await app.start();

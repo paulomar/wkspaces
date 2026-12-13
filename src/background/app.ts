@@ -11,6 +11,7 @@ import { SnapshotStore } from './snapshot-store';
 import { StateApplier } from './state-applier';
 import { SyncController } from './sync-controller';
 import { SyncEngine } from './sync-engine';
+import { TaskbarCompanion, type CompanionTimings } from './taskbar-companion';
 import { WindowBinder } from './window-binder';
 
 export interface BackgroundOptions {
@@ -19,6 +20,7 @@ export interface BackgroundOptions {
   captureDelayMs?: number;
   heuristicDelayMs?: number;
   syncDebounceMs?: number;
+  companion?: Partial<CompanionTimings>;
   /** OAuth client ID baked into the build. */
   googleClientId?: string | null;
   /** Extension version (manifest), stamped on written sync documents. */
@@ -64,6 +66,13 @@ export function createBackground(ports: BrowserPorts, options: BackgroundOptions
     clock,
     buildClientId: options.googleClientId ?? null,
   });
+  const companion = new TaskbarCompanion({
+    repo,
+    ports,
+    clock,
+    version: options.version ?? '',
+    timings: options.companion,
+  });
   const handlers = createHandlers({
     repo,
     binder,
@@ -73,6 +82,7 @@ export function createBackground(ports: BrowserPorts, options: BackgroundOptions
     snapshots,
     applier,
     sync: syncController,
+    companion,
   });
 
   // Event handlers run detached from the browser event; track them so tests can await quiescence.
@@ -137,6 +147,21 @@ export function createBackground(ports: BrowserPorts, options: BackgroundOptions
     // Device changes (e.g. a window closed) may release a pending update.
     if (keys.includes(KEYS.workspaces) || keys.includes(KEYS.device)) sync.requestSync();
     if (keys.includes(KEYS.device)) launcher.scheduleMarkerRefresh();
+    if (keys.includes(KEYS.workspaces) || keys.includes(KEYS.device)) refreshCompanion();
+  });
+  // The companion needs the current titles, positions and focus of all windows.
+  const refreshCompanion = (): void => companion.scheduleUpdate();
+  events.onWindowCreated(refreshCompanion);
+  events.onWindowRemoved(refreshCompanion);
+  events.onWindowFocusChanged(refreshCompanion);
+  events.onWindowBoundsChanged(refreshCompanion);
+  events.onTabActivated(refreshCompanion);
+  events.onTabAttached(refreshCompanion);
+  events.onTabRemoved(refreshCompanion);
+  events.onTabUpdated((_id, change, tab) => {
+    if (tab.active && (change.title !== undefined || change.status !== undefined)) {
+      refreshCompanion();
+    }
   });
   events.onStartup(() => {
     restorer.onStartup();
@@ -145,7 +170,7 @@ export function createBackground(ports: BrowserPorts, options: BackgroundOptions
   events.onAlarm((name) => safe(() => syncController.onAlarm(name)));
   events.onContextMenuClicked((info, tab) => safe(() => menus.onClicked(info.menuItemId, tab)));
 
-  const debounced = [binder, launcher, restorer, menus, sync];
+  const debounced = [binder, launcher, restorer, menus, sync, companion];
 
   return {
     repo,
@@ -157,6 +182,7 @@ export function createBackground(ports: BrowserPorts, options: BackgroundOptions
     applier,
     sync,
     syncController,
+    companion,
     handle: (message: CommandMessage): Promise<CommandResponse> => dispatch(handlers, message),
     isCommandMessage,
     /**
@@ -190,6 +216,7 @@ export function createBackground(ports: BrowserPorts, options: BackgroundOptions
       await menus.initFocus();
       await menus.rebuild();
       await syncController.start();
+      await companion.update();
     },
   };
 }

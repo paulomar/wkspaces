@@ -29,6 +29,10 @@ export interface UiApi {
   currentTabId(): Promise<number>;
   /** Installed extension version, from the manifest. */
   extensionVersion(): string;
+  /** Operating system: win, mac, linux, cros... */
+  platform(): Promise<string>;
+  /** Asks the user to allow talking to the companion app. Call directly after a click. */
+  requestCompanionPermission(): Promise<boolean>;
 }
 
 /* c8 ignore start -- runtime glue, covered by E2E */
@@ -56,6 +60,12 @@ export const chromeApi: UiApi = {
   },
   extensionVersion() {
     return chrome.runtime.getManifest().version;
+  },
+  async platform() {
+    return (await chrome.runtime.getPlatformInfo()).os;
+  },
+  requestCompanionPermission() {
+    return chrome.permissions.request({ permissions: ['nativeMessaging'] });
   },
 };
 /* c8 ignore stop */

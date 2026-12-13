@@ -556,5 +556,52 @@
   },
   "privacyPolicyUrl": {
     "message": "https://paulomar.github.io/wkspaces/privacy/"
+  },
+  "advancedTitle": {
+    "message": "Advanced"
+  },
+  "settingTaskbar": {
+    "message": "Show workspaces in the Windows taskbar"
+  },
+  "settingTaskbarHelp": {
+    "message": "Puts the workspace's name and icon on its window, so you can tell windows apart in the taskbar preview and Alt+Tab. Needs a small companion app."
+  },
+  "settingTaskbarPrivacy": {
+    "message": "The app runs only on this computer, uses no network and saves no titles. The workspace name becomes part of the window title, so other programs and screen sharing can show it."
+  },
+  "taskbarPermissionNeeded": {
+    "message": "The browser's permission is needed to talk to the companion app. Turn the option on again to allow it."
+  },
+  "taskbarConnecting": {
+    "message": "Connecting to the companion app…"
+  },
+  "taskbarConnected": {
+    "message": "Connected (app version $VERSION$)",
+    "placeholders": {
+      "version": {
+        "content": "$1"
+      }
+    }
+  },
+  "taskbarNotFound": {
+    "message": "The companion app is not installed. Download and open it: this page connects by itself."
+  },
+  "taskbarUpdateApp": {
+    "message": "The companion app is too old for this version of OpenWorkspaces. Download and open the new one."
+  },
+  "taskbarUpdateExtension": {
+    "message": "The companion app is newer than this version of OpenWorkspaces. Update the extension."
+  },
+  "taskbarFailed": {
+    "message": "The companion app stopped several times. The browser's own titles are shown."
+  },
+  "taskbarRetry": {
+    "message": "Try again"
+  },
+  "taskbarDownload": {
+    "message": "Download the companion app"
+  },
+  "taskbarWindowsWarning": {
+    "message": "Windows may show \"Windows protected your PC\", because the app is new and not signed yet. Choose \"More info\" and then \"Run anyway\"."
   }
 }

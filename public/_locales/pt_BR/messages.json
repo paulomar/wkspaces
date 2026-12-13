@@ -556,5 +556,52 @@
   },
   "privacyPolicyUrl": {
     "message": "https://paulomar.github.io/wkspaces/pt-br/privacy/"
+  },
+  "advancedTitle": {
+    "message": "Avançado"
+  },
+  "settingTaskbar": {
+    "message": "Mostrar os workspaces na barra de tarefas do Windows"
+  },
+  "settingTaskbarHelp": {
+    "message": "Coloca o nome e o ícone do workspace na janela dele, para você diferenciar as janelas na prévia da barra de tarefas e no Alt+Tab. Precisa de um pequeno aplicativo auxiliar."
+  },
+  "settingTaskbarPrivacy": {
+    "message": "O aplicativo funciona só neste computador, não usa a rede e não salva títulos. O nome do workspace passa a fazer parte do título da janela, então outros programas e o compartilhamento de tela podem mostrá-lo."
+  },
+  "taskbarPermissionNeeded": {
+    "message": "É preciso a permissão do navegador para conversar com o aplicativo auxiliar. Ligue a opção de novo para permitir."
+  },
+  "taskbarConnecting": {
+    "message": "Conectando ao aplicativo auxiliar…"
+  },
+  "taskbarConnected": {
+    "message": "Conectado (versão $VERSION$ do aplicativo)",
+    "placeholders": {
+      "version": {
+        "content": "$1"
+      }
+    }
+  },
+  "taskbarNotFound": {
+    "message": "O aplicativo auxiliar não está instalado. Baixe e abra-o: esta página se conecta sozinha."
+  },
+  "taskbarUpdateApp": {
+    "message": "O aplicativo auxiliar é antigo demais para esta versão do OpenWorkspaces. Baixe e abra o novo."
+  },
+  "taskbarUpdateExtension": {
+    "message": "O aplicativo auxiliar é mais novo que esta versão do OpenWorkspaces. Atualize a extensão."
+  },
+  "taskbarFailed": {
+    "message": "O aplicativo auxiliar parou várias vezes. Os títulos normais do navegador são mostrados."
+  },
+  "taskbarRetry": {
+    "message": "Tentar de novo"
+  },
+  "taskbarDownload": {
+    "message": "Baixar o aplicativo auxiliar"
+  },
+  "taskbarWindowsWarning": {
+    "message": "O Windows pode mostrar \"O Windows protegeu o computador\", porque o aplicativo é novo e ainda não tem assinatura. Escolha \"Mais informações\" e depois \"Executar assim mesmo\"."
   }
 }

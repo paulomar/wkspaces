@@ -14,10 +14,10 @@
 
 ## 3. Extension
 
-- [ ] 3.1 Native Messaging port, fake companion and `taskbar-companion` service: snapshots, versions, reconnection; unit and integration tests
-- [ ] 3.2 Render workspace icons as PNG from the existing icon definitions; tests for the three styles
-- [ ] 3.3 Device setting and commands, with the option off for existing installations; tests
-- [ ] 3.4 "Advanced" section with all states, download, Windows warning help and privacy note, en and pt-BR; component tests
+- [x] 3.1 Native Messaging port, fake companion and `taskbar-companion` service: snapshots, versions, reconnection; unit and integration tests
+- [x] 3.2 Render workspace icons as PNG from the existing icon definitions; tests for the three styles
+- [x] 3.3 Device setting and commands, with the option off for existing installations; tests
+- [x] 3.4 "Advanced" section with all states, download, Windows warning help and privacy note, en and pt-BR; component tests
 
 ## 4. End-to-end
 

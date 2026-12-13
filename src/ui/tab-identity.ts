@@ -1,5 +1,5 @@
 import type { LauncherView } from '../shared/messages';
-import { APP_ICON_URL, workspaceIconUrl } from './glyph';
+import { APP_ICON_URL, workspaceIconUrl } from '../shared/glyph';
 
 export const APP_TITLE = 'OpenWorkspaces';
 

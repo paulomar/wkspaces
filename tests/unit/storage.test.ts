@@ -56,7 +56,7 @@ describe('Repository', () => {
     expect(state.workspaces).toEqual({});
     expect(state.device).toEqual({
       bindings: {},
-      settings: { showLauncherTab: true, workspaceSort: 'manual' },
+      settings: { showLauncherTab: true, workspaceSort: 'manual', taskbarCompanion: false },
     });
   });
 
@@ -111,12 +111,12 @@ describe('Repository', () => {
     const repo = new Repository(storage, ids());
     expect((await repo.read()).device).toEqual({
       bindings: {},
-      settings: { showLauncherTab: true, workspaceSort: 'manual' },
+      settings: { showLauncherTab: true, workspaceSort: 'manual', taskbarCompanion: false },
     });
     await storage.set({ [KEYS.device]: { settings: {} } });
     expect((await repo.read()).device).toEqual({
       bindings: {},
-      settings: { showLauncherTab: true, workspaceSort: 'manual' },
+      settings: { showLauncherTab: true, workspaceSort: 'manual', taskbarCompanion: false },
     });
   });
 

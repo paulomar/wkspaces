@@ -22,6 +22,7 @@ import { ReadOnlyError, type Repository } from '../storage/repository';
 import type { LauncherTabManager } from './launcher-tabs';
 import { buildView } from './view';
 import { openImportGuide } from './import-guide';
+import type { TaskbarCompanion } from './taskbar-companion';
 import type { WindowBinder } from './window-binder';
 
 export interface RouterDeps {
@@ -33,6 +34,7 @@ export interface RouterDeps {
   snapshots: SnapshotStore;
   applier: StateApplier;
   sync: SyncController;
+  companion: TaskbarCompanion;
 }
 
 type Handlers = {
@@ -48,6 +50,7 @@ export function createHandlers({
   snapshots,
   applier,
   sync,
+  companion,
 }: RouterDeps): Handlers {
   const requireClosed = async (id: string): Promise<void> => {
     if (await binder.isOpen(id)) {
@@ -233,6 +236,7 @@ export function createHandlers({
       );
       return { changed, workspaceCount: Object.keys((await repo.read()).workspaces).length };
     },
+    'companion.check': ({ retry }) => companion.check(retry ?? false),
     'settings.update': async (patch) => {
       if (patch.workspaceSort !== undefined && !WORKSPACE_SORTS.includes(patch.workspaceSort)) {
         throw new DomainError('invalid-input', `Unknown sort ${String(patch.workspaceSort)}`);
@@ -242,6 +246,7 @@ export function createHandlers({
         return { state: { ...s, device: { ...s.device, settings: next } }, result: next };
       });
       if (patch.showLauncherTab !== undefined) await launcher.setEnabled(patch.showLauncherTab);
+      if (patch.taskbarCompanion !== undefined) await companion.update();
       return settings;
     },
   };

@@ -5,6 +5,7 @@
   import Backups from './Backups.svelte';
   import DataTransfer from './DataTransfer.svelte';
   import SyncSettings from './SyncSettings.svelte';
+  import TaskbarSettings from './TaskbarSettings.svelte';
 
   let { api }: { api: UiApi } = $props();
 
@@ -79,6 +80,7 @@
   <SyncSettings {api} />
   <Backups {api} />
   <DataTransfer {api} />
+  <TaskbarSettings {api} />
   <a href={t('privacyPolicyUrl')} target="_blank" rel="noreferrer" data-testid="privacy-policy">
     {t('privacyPolicy')}
   </a>

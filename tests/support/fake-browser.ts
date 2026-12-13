@@ -15,6 +15,7 @@ import type {
   WindowType,
   WindowsPort,
 } from '../../src/ports/browser';
+import { FakeCompanion } from './fake-companion';
 import { MemoryStorage } from './memory-storage';
 
 export const EXTENSION_ORIGIN = 'chrome-extension://testextensionid/';
@@ -47,6 +48,7 @@ export interface RestoredWindow {
 export class FakeBrowser implements BrowserPorts {
   readonly local = new MemoryStorage();
   readonly session = new MemoryStorage();
+  readonly companion = new FakeCompanion();
   readonly launcherUrl = LAUNCHER_URL;
   readonly extensionOrigin = EXTENSION_ORIGIN;
 
@@ -86,6 +88,7 @@ export class FakeBrowser implements BrowserPorts {
     onTabActivated: (cb) => this.on('tabActivated', cb),
     onTabGroupChanged: (cb) => this.on('tabGroupChanged', cb),
     onWindowFocusChanged: (cb) => this.on('windowFocusChanged', cb),
+    onWindowBoundsChanged: (cb) => this.on('windowBoundsChanged', cb),
     onLocalStorageChanged: (cb) => this.on('localStorageChanged', cb),
     onStartup: (cb) => this.on('startup', cb),
     onContextMenuClicked: (cb) => this.on('contextMenuClicked', cb),
@@ -180,6 +183,8 @@ export class FakeBrowser implements BrowserPorts {
       id: w.id,
       type: w.type,
       focused: w.id === this.focusedWindowId,
+      state: 'normal',
+      bounds: { left: w.id * 10, top: 0, width: 800, height: 600 },
       ...(populate ? { tabs: w.tabIds.map((id) => this.copyTab(this.tab(id))) } : {}),
     };
   }

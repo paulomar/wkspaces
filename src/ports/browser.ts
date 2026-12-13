@@ -4,6 +4,8 @@
  * `tests/support/fake-browser.ts` simulates them for tests.
  */
 
+import type { ResolvedIcon } from '../domain/icons';
+
 export interface StorageArea {
   get(keys: string[]): Promise<Record<string, unknown>>;
   set(items: Record<string, unknown>): Promise<void>;
@@ -28,10 +30,20 @@ export interface BrowserTab {
   status?: 'loading' | 'complete' | 'unloaded';
 }
 
+export interface WindowBounds {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
 export interface BrowserWindow {
   id: number;
   type: WindowType;
   focused: boolean;
+  /** normal, minimized, maximized or fullscreen. */
+  state: string;
+  bounds: WindowBounds;
   tabs?: BrowserTab[];
 }
 
@@ -139,6 +151,7 @@ export interface BrowserEvents {
   /** Any create/update/remove/move of a tab group. */
   onTabGroupChanged(cb: (group: { id: number; windowId: number }) => void): void;
   onWindowFocusChanged(cb: (windowId: number) => void): void;
+  onWindowBoundsChanged(cb: (windowId: number) => void): void;
   /** chrome.storage.local changes (keys changed). */
   onLocalStorageChanged(cb: (keys: string[]) => void): void;
   /** Browser (profile) startup - not fired on service-worker wake-ups. */
@@ -147,6 +160,23 @@ export interface BrowserEvents {
     cb: (info: { menuItemId: string }, tab: BrowserTab | undefined) => void,
   ): void;
   onAlarm(cb: (name: string) => void): void;
+}
+
+/** A running copy of the companion app. */
+export interface CompanionConnection {
+  send(message: object): void;
+  onMessage(cb: (message: unknown) => void): void;
+  /** The app ended or could not be started. Not called after `close`. */
+  onDisconnect(cb: (reason: string) => void): void;
+  close(): void;
+}
+
+export interface CompanionPort {
+  /** The user allowed the extension to talk to the app. */
+  permitted(): Promise<boolean>;
+  connect(): CompanionConnection;
+  /** Draws a workspace icon as a PNG (base64). */
+  renderIcon(icon: ResolvedIcon, color: string): Promise<string>;
 }
 
 export interface BrowserPorts {
@@ -158,6 +188,7 @@ export interface BrowserPorts {
   contextMenus: ContextMenusPort;
   identity: IdentityPort;
   alarms: AlarmsPort;
+  companion: CompanionPort;
   /** fetch for network providers (injectable for tests). */
   fetch: typeof fetch;
   events: BrowserEvents;

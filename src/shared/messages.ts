@@ -81,6 +81,26 @@ export interface SyncStatus {
   olderDeviceSeenAt: number | null;
 }
 
+export type CompanionState =
+  | 'off'
+  /** Turned on, but the browser permission is missing. */
+  | 'permission'
+  | 'connecting'
+  | 'connected'
+  /** The app is not installed. */
+  | 'not-found'
+  /** The app is too old for this extension, or the other way around. */
+  | 'update-app'
+  | 'update-extension'
+  /** The app ended several times in a row; the user can try again. */
+  | 'failed';
+
+export interface CompanionStatus {
+  state: CompanionState;
+  /** Version of the connected app. */
+  version: string | null;
+}
+
 /** Request/response contract of every command handled by the service worker. */
 export interface CommandMap {
   'view.get': { req: { windowId: number }; res: LauncherView };
@@ -100,6 +120,8 @@ export interface CommandMap {
   'workspace.open': { req: { id: string; windowId: number; fromLauncherTab: boolean }; res: null };
   'launcher.dismiss': { req: { windowId: number }; res: null };
   'settings.update': { req: Partial<Settings>; res: Settings };
+  /** State of the taskbar companion; looks for a missing app again (`retry`: also after failures). */
+  'companion.check': { req: { retry?: boolean }; res: CompanionStatus };
   'workspace.close': { req: { id: string }; res: null };
   'workspace.tabs.get': { req: { id: string }; res: WorkspaceTabsView };
   'workspace.tabs.remove': { req: { id: string; tabId: string }; res: null };

@@ -2,6 +2,7 @@ import { vi } from 'vitest';
 import type {
   CommandMap,
   CommandName,
+  CompanionStatus,
   EditorTab,
   SnapshotInfo,
   SyncStatus,
@@ -44,7 +45,7 @@ export function createFakeUiApi(initial: WorkspaceView[] = []) {
     status: 'ok',
     workspaces: initial,
     currentWorkspaceId: initial.find((w) => w.status === 'current')?.id ?? null,
-    settings: { showLauncherTab: true, workspaceSort: 'manual' },
+    settings: { showLauncherTab: true, workspaceSort: 'manual', taskbarCompanion: false },
     importableTabCount: 0,
   };
   const calls: { name: CommandName; payload: unknown }[] = [];
@@ -67,6 +68,8 @@ export function createFakeUiApi(initial: WorkspaceView[] = []) {
     needsChoice: false,
   };
 
+  const companion: CompanionStatus = { state: 'off', version: null };
+
   const api: UiApi & {
     view: LauncherView;
     calls: typeof calls;
@@ -75,6 +78,7 @@ export function createFakeUiApi(initial: WorkspaceView[] = []) {
     snapshots: SnapshotInfo[];
     data: typeof data;
     sync: typeof sync;
+    companion: CompanionStatus;
     notify(): void;
   } = {
     view,
@@ -84,10 +88,13 @@ export function createFakeUiApi(initial: WorkspaceView[] = []) {
     snapshots,
     data,
     sync,
+    companion,
     notify: () => listeners.forEach((l) => l()),
     currentWindowId: vi.fn(async () => 7),
     currentTabId: vi.fn(async () => 70),
     extensionVersion: () => '1.3.0',
+    platform: vi.fn(async () => 'linux'),
+    requestCompanionPermission: vi.fn(async () => true),
     subscribe(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);
@@ -106,7 +113,8 @@ export function createFakeUiApi(initial: WorkspaceView[] = []) {
         name !== 'workspace.tabs.get' &&
         name !== 'snapshot.list' &&
         name !== 'data.export' &&
-        name !== 'sync.status.get'
+        name !== 'sync.status.get' &&
+        name !== 'companion.check'
       ) {
         queueMicrotask(() => api.notify());
       }
@@ -266,7 +274,11 @@ export function createFakeUiApi(initial: WorkspaceView[] = []) {
         if (ws) ws.updateAvailable = false;
         return null;
       }
+      case 'companion.check':
+        return { ...companion };
       case 'settings.update':
+        if (payload.taskbarCompanion !== undefined)
+          companion.state = payload.taskbarCompanion ? 'not-found' : 'off';
         view.settings = { ...view.settings, ...(payload as object) };
         return view.settings;
       default:
