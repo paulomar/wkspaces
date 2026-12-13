@@ -3,7 +3,10 @@
 1. On the release branch: update `CHANGELOG.md` (section `## [x.y.z] - date`) and the version in
    `package.json`; run `pnpm check` and the E2E matrix (`OW_BROWSER=chromium|msedge|brave`).
 2. Do the manual checklist below on a build of the branch (`pnpm build`, load unpacked).
-3. Archive the OpenSpec change on the branch, open the PR, wait for green CI, squash-merge.
+3. Archive the OpenSpec change on the branch, open the PR, wait for green CI, squash-merge with
+   `gh pr merge <number> --squash --author-email <no-reply address>`. GitHub writes the merge commit
+   itself and ignores the local Git configuration: without the option, or the account setting "Keep my
+   email addresses private", it publishes the account's private address.
 4. On `main`: `git tag -a vx.y.z -m "..."` and `git push origin vx.y.z`. The `Release` workflow
    checks the tag against `package.json`, builds `openworkspaces-x.y.z.zip` and publishes the
    GitHub release with the changelog section as notes. The OAuth client ID baked into the zip
