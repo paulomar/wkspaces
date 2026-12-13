@@ -31,10 +31,10 @@
 - [x] 5.3 `open-settings` message; the settings page is opened or focused; tests
 - [x] 5.4 Settings page: shared styles, groups and header; every section uses them; both languages, light and dark
 - [x] 5.5 "Windows taskbar" section: illustration, explanation, steps, all states; component tests
-- [ ] 5.6 Companion: program icon, setup, removal and status with task dialogs, Start menu entry, both languages; tests
-- [ ] 5.7 Companion: icon near the clock, reports from the browser copies, menu; tests
+- [x] 5.6 Companion: program icon, setup, removal and status with task dialogs, Start menu entry, both languages; tests
+- [x] 5.7 Companion: icon near the clock, reports from the browser copies, menu; tests
 - [ ] 5.8 Windows CI: real permission, setup, icon and status, with pictures; visual review of every picture
-- [ ] 5.9 Update README, companion README, changelogs, architecture, product, privacy and store texts
+- [x] 5.9 Update README, companion README, changelogs, architecture, product, privacy and store texts
 
 ## 6. Release preparation
 

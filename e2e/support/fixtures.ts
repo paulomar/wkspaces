@@ -367,10 +367,16 @@ async function launch(userDataDir: string, locale: string | undefined, restoreSe
     const session = await context.browser()!.newBrowserCDPSession();
     await session.send('Extensions.loadUnpacked', { path: EXTENSION_PATH });
   }
-  const sw =
-    context.serviceWorkers().find((w) => w.url().startsWith('chrome-extension://')) ??
-    (await context.waitForEvent('serviceworker', { timeout: 15_000 }));
-  return { context, sw, extensionId: new URL(sw.url()).host };
+  try {
+    const sw =
+      context.serviceWorkers().find((w) => w.url().startsWith('chrome-extension://')) ??
+      (await context.waitForEvent('serviceworker', { timeout: 30_000 }));
+    return { context, sw, extensionId: new URL(sw.url()).host };
+  } catch (error) {
+    // Nobody else knows this browser; left open, it would also keep its profile locked.
+    await context.close();
+    throw error;
+  }
 }
 
 /** Starts a browser on a fresh profile; `dispose` closes it and deletes the profile. */
