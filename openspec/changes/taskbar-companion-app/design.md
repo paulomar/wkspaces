@@ -11,7 +11,7 @@ It had no installer, version negotiation or settings, and was tested on one PC a
 **Goals:** a small download without prerequisites; no effect on people who do not use it; updates of
 extension and app in any order.
 
-**Non-Goals:** other systems; a tray icon or window of its own.
+**Non-Goals:** other systems; starting with Windows.
 
 ## Decisions
 
@@ -24,9 +24,9 @@ Rejected: self-contained .NET (a much larger download), requiring the runtime (e
 
 ### D2. One executable is both installer and app
 
-- Started by the user: asks for confirmation, copies itself to
-  `%LOCALAPPDATA%\Programs\OpenWorkspaces Companion`, registers itself under `HKCU` and shows the result
-  in Portuguese or English.
+- Started by the user: shows the setup (D8), copies itself to
+  `%LOCALAPPDATA%\Programs\OpenWorkspaces Companion`, registers itself under `HKCU` and adds a Start
+  menu entry. Started from there, it shows the status window.
 - Started by a browser (which passes the extension's origin): runs as the companion.
 - `--uninstall`, called by Windows Settings: ends running copies normally, so that titles are restored,
   then removes files and registrations.
@@ -84,7 +84,44 @@ cannot give windows the focus, that part runs locally after telling the user.
   that the file came from this repository.
 - The code signing policy required by SignPath Foundation is written, and the user submits the request.
 
+### D8. Windows' own dialogs for setup and status
+
+Setup, removal and status use the Windows task dialog (`TaskDialogIndirect`): native look, keyboard and
+screen reader support, dark text scaling and links, without a UI framework. Each dialog has a title that
+says what happens, a short text, named buttons instead of Yes/No, and expandable details.
+The last setup page waits for the browser and changes to "Connected" by itself.
+Rejected: own windows (much code for the same result), WinUI or a web view (large download).
+
+### D9. One icon near the clock for all browsers
+
+- A separate copy (`--tray`), one per Windows user, owns the icon. The installer starts it, and so does
+  every copy that a browser starts. It does not start with Windows: it appears with the first connection.
+- Browser copies report browser name and window counts to it with `WM_COPYDATA`, never titles or names.
+  It watches their processes, so that a killed copy disappears too.
+- Blue icon: connected. Grey: no browser connected. The menu shows the state, and offers status,
+  extension settings and quit.
+- "Extension settings" is a new optional message `open-settings` from app to extension, which older
+  extensions ignore. The protocol version stays 1.
+
+### D10. Restart the extension after the first permission
+
+Contexts that were running when the permission was granted cannot use it (`review.md`). The background
+therefore restarts the extension once, right after the user connects, and opens the settings page again
+in the same window. Every store update restarts it the same way, so windows and workspaces are safe.
+A restart closes the extension's own pages: a window that has nothing else first gets a new tab.
+If the app still cannot be used after the restart, the page shows the reason; there is no second restart.
+Rejected: a required permission (asks everyone), waiting for the worker to end (may take minutes).
+
+### D11. Settings page
+
+Groups in the order of use: general, Windows taskbar, sync, import, backups, export. Shared styles for
+cards, buttons and switches live in one stylesheet instead of in each component. The taskbar section has
+an illustration, always visible steps and one main action for each state.
+
 ## Risks / Trade-offs
+
+- [Windows 11 hides new icons behind the arrow near the clock] → the setup says where to look, and a
+  notification appears at the first connection.
 
 - [An antivirus blocks the unsigned app] → the page shows "not connected", and nothing else is affected;
   signing is the follow-up.
@@ -103,5 +140,5 @@ cannot give windows the focus, that part runs locally after telling the user.
   companion; component tests for every state of the Advanced section; coverage gates as today.
 - End-to-end on Windows: install, connect, label, 100+ title changes within the spec's time limit, turn
   off, kill and recover, uninstall; on Edge and Chromium in CI, on Brave and Chrome before the release.
-- The permission prompt cannot be clicked by automation: E2E uses a test build that already has the
-  permission, and the prompt itself is in the manual check.
+- The real permission prompt is accepted through Windows UI Automation in CI, with the normal build.
+- CI takes pictures of the setup, status window, icon menu and settings page for the visual review.

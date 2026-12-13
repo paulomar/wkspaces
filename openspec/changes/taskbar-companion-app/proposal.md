@@ -8,13 +8,16 @@ and icon there reliably on Brave, Edge and Chrome, and the user approved the res
 
 ## What Changes
 
-- **OpenWorkspaces Companion**, an optional Windows app without a window of its own. The browser starts
-  it when needed, and it shows `<workspace> · <page title>` and the workspace icon on each window.
-- A new **Advanced** section in the settings page, on Windows only: turn it on, download the app, see
-  whether it is connected. Off by default.
-- The extension asks for permission to talk to the app only when the option is turned on.
-- One small file installs the app for the current user, without administrator rights, and it can be
-  removed in Windows Settings.
+- **OpenWorkspaces Companion**, an optional Windows app. The browser starts it when needed, and it shows
+  `<workspace> · <page title>` and the workspace icon on each window.
+- An **icon near the clock** tells whether the app is connected and to which browsers, and opens a status
+  window, the extension's settings and the removal.
+- One small file installs the app for the current user, without administrator rights. The **installer**
+  explains what the app is, that it belongs to the extension, what it changes and what to do next.
+- A **redesigned settings page**: clear groups, one visual style, and a section "Windows taskbar" that
+  explains the app and guides through installing and connecting it. Off by default, on Windows only.
+- The extension asks for permission to talk to the app only when the user connects it, and **connects
+  without a manual reload** (see `review.md`).
 - Extension and app agree on a protocol version, so they can be updated at different times.
 - The app has its own releases (`companion-v1.0.0`), built by CI. The extension is released as v1.6.0.
 
@@ -37,6 +40,7 @@ this one. The store review does not have to be finished.
 ### Modified Capabilities
 
 - `release`: companion app releases.
+- `settings-page`: groups and visual style of the page.
 
 ## Impact
 
