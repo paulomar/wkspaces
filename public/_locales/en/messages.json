@@ -683,7 +683,7 @@
     "message": "The blue icon near the Windows clock shows that the app is running. If you do not see it, click the arrow next to the clock."
   },
   "taskbarTurnOff": {
-    "message": "Turn off"
+    "message": "Disconnect this browser"
   },
   "taskbarReason": {
     "message": "Details: $REASON$",

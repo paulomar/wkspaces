@@ -683,7 +683,7 @@
     "message": "O ícone azul perto do relógio do Windows mostra que o aplicativo está funcionando. Se não o encontrar, clique na seta ao lado do relógio."
   },
   "taskbarTurnOff": {
-    "message": "Desativar"
+    "message": "Desconectar este navegador"
   },
   "taskbarReason": {
     "message": "Detalhes: $REASON$",

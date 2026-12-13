@@ -201,12 +201,14 @@ test.describe('taskbar companion', () => {
         await world.sw.evaluate((w) => void chrome.windows.update(w, { focused: true }), ids[i]!);
         await pause(700);
       }
+      // Long enough that the extension does not add this end of the app to the earlier one.
+      await pause(10_000);
       const [pid] = pidsOf('browser');
       execFileSync('taskkill', ['/PID', String(pid), '/F']);
       await expect.poll(() => pidsOf('browser')).not.toContain(pid);
       await expect.poll(() => pidsOf('browser').length).toBe(1);
       await expect
-        .poll(() => recorder.current().map((s) => s.title.replace(/ [-–—].*$/, '')))
+        .poll(() => recorder.current().map((s) => s.title.replace(/(Page same).*$/, '$1')))
         .toEqual(expect.arrayContaining(['Alpha · Page same', 'Beta · Page same']));
       await navigate(0, 'w0-later');
       await navigate(1, 'w1-later');
