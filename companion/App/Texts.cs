@@ -12,6 +12,9 @@ internal sealed class Texts(bool portuguese)
     public static Texts For(ushort language) => (language & 0x3FF) == 0x16 ? Portuguese : English;
     public static Texts ForUser() => For(Win32.GetUserDefaultUILanguage());
 
+    /// <summary>Starts another copy in the same language.</summary>
+    public string Argument => portuguese ? "--language=pt" : "--language=en";
+
     private string T(string english, string inPortuguese) => portuguese ? inPortuguese : english;
 
     public string About => T(

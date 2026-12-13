@@ -107,11 +107,11 @@ internal sealed class Installer(RegistryKey root, string folder, string menuFold
     }
 
     /// <summary>Shows the icon near the clock, unless it is already there.</summary>
-    public void StartIcon(bool welcome)
+    public void StartIcon(bool welcome, string arguments = "")
     {
         if (Tray.IsRunning || !File.Exists(Exe)) return;
         // Through the shell: the new process must not keep the browser's connection open.
-        Process.Start(new ProcessStartInfo(Exe, welcome ? "--tray --welcome" : "--tray") { UseShellExecute = true })?.Dispose();
+        Process.Start(new ProcessStartInfo(Exe, $"--tray{(welcome ? " --welcome" : "")} {arguments}") { UseShellExecute = true })?.Dispose();
     }
 
     /// <summary>Ends all installed copies; those that browsers started restore the titles first.</summary>

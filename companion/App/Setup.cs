@@ -14,7 +14,7 @@ internal sealed class Setup(Installer installer, Texts texts, string version)
             case Install:
                 installer.StopRunning();
                 installer.Install(Environment.ProcessPath!);
-                installer.StartIcon(welcome: installed is null);
+                installer.StartIcon(welcome: installed is null, texts.Argument);
                 Dialogs.Show(Next);
                 return 0;
             case Status: return ShowStatus();
@@ -25,7 +25,7 @@ internal sealed class Setup(Installer installer, Texts texts, string version)
 
     public int ShowStatus()
     {
-        installer.StartIcon(welcome: false);
+        installer.StartIcon(welcome: false, texts.Argument);
         Dialogs.Show(StatusPage(Tray.ReadStatus));
         return 0;
     }

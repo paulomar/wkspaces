@@ -20,6 +20,37 @@ public static class Native {
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindowW(string type, string title);
   [DllImport("user32.dll")] public static extern bool PostMessageW(IntPtr hwnd, uint message, IntPtr w, IntPtr l);
   [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int w, int h, uint flags);
+  [StructLayout(LayoutKind.Sequential)] public struct Rect { public int Left, Top, Right, Bottom; }
+  [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr hwnd, out Rect area);
+  [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
+  [DllImport("user32.dll")] static extern void mouse_event(uint flags, int x, int y, int data, UIntPtr extra);
+  [DllImport("user32.dll")] static extern IntPtr SendMessageW(IntPtr hwnd, uint message, IntPtr w, IntPtr l);
+  [DllImport("user32.dll")] static extern int GetMenuItemCount(IntPtr menu);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetMenuStringW(IntPtr menu, uint item, StringBuilder text, int max, uint flags);
+  [DllImport("user32.dll")] static extern bool GetMenuItemRect(IntPtr hwnd, IntPtr menu, uint item, out Rect area);
+  /// A real click: posted ones are ignored while the window is not active.
+  public static void Click(Rect area) {
+    SetCursorPos((area.Left + area.Right) / 2, (area.Top + area.Bottom) / 2);
+    System.Threading.Thread.Sleep(200);
+    mouse_event(2, 0, 0, 0, UIntPtr.Zero);
+    mouse_event(4, 0, 0, 0, UIntPtr.Zero);
+  }
+  public static Rect AreaOf(IntPtr window) { Rect area; GetWindowRect(window, out area); return area; }
+  /// In front of other windows: topmost and back, without moving, resizing or activating.
+  public static void Raise(IntPtr window) {
+    SetWindowPos(window, new IntPtr(-1), 0, 0, 0, 0, 0x13);
+    SetWindowPos(window, new IntPtr(-2), 0, 0, 0, 0, 0x13);
+  }
+  /// Items of an open popup menu (MN_GETHMENU).
+  public static Dictionary<string, Rect> MenuItems(IntPtr window) {
+    var found = new Dictionary<string, Rect>();
+    var menu = SendMessageW(window, 0x1E1, IntPtr.Zero, IntPtr.Zero);
+    for (uint i = 0; i < GetMenuItemCount(menu); i++) {
+      var text = new StringBuilder(256); Rect area;
+      if (GetMenuStringW(menu, i, text, 256, 0x400) > 0 && GetMenuItemRect(IntPtr.Zero, menu, i, out area)) found[text.ToString()] = area;
+    }
+    return found;
+  }
   delegate bool Each(IntPtr hwnd, IntPtr param);
   [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr parent, Each callback, IntPtr param);
   [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr hwnd);
@@ -66,7 +97,7 @@ function Get-Windows {
     return $ui::RootElement.FindAll($scope::Children, $own)
   }
   return $ui::RootElement.FindAll($scope::Children, [System.Windows.Automation.Condition]::TrueCondition) |
-    Where-Object { $_.Current.Name -eq 'OpenWorkspaces Companion' -or $_.Current.ClassName -eq '#32768' }
+    Where-Object { $_.Current.ClassName -eq '#32768' -or ($_.Current.Name -eq 'OpenWorkspaces Companion' -and -not $IconMenu) }
 }
 
 $until = (Get-Date).AddSeconds($Seconds)
@@ -79,9 +110,7 @@ if ($Picture) {
       Start-Sleep -Milliseconds 250
     } while ((Get-Date) -lt $until)
     if (-not $window) { 'no window'; exit 1 }
-    # In front of the browser for the picture: topmost and back, without moving, resizing or activating.
-    $handle = [IntPtr]$window.Current.NativeWindowHandle
-    foreach ($place in -1, -2) { [void][Native]::SetWindowPos($handle, [IntPtr]$place, 0, 0, 0, 0, 0x13) }
+    if (-not $IconMenu) { [Native]::Raise([IntPtr]$window.Current.NativeWindowHandle) }
     Start-Sleep -Milliseconds 400
     $r = $window.Current.BoundingRectangle
     $area = [System.Drawing.Rectangle]::new([int]$r.X, [int]$r.Y, [int]$r.Width, [int]$r.Height)
@@ -96,10 +125,24 @@ if (-not $Press) { exit 0 }
 $seen = @{}
 while ((Get-Date) -lt $until) {
   foreach ($window in Get-Windows) {
-    foreach ($button in [Native]::Buttons([IntPtr]$window.Current.NativeWindowHandle).GetEnumerator()) {
+    $handle = [IntPtr]$window.Current.NativeWindowHandle
+    if ($window.Current.ClassName -eq '#32768') {
+      foreach ($item in [Native]::MenuItems($handle).GetEnumerator()) {
+        $seen[$item.Key] = $true
+        if (-not $item.Key.StartsWith($Press)) { continue }
+        [Native]::Click($item.Value)
+        Start-Sleep -Milliseconds 500
+        "pressed $($item.Key)"
+        exit 0
+      }
+      continue
+    }
+    foreach ($button in [Native]::Buttons($handle).GetEnumerator()) {
       $seen[$button.Value] = $true
       if (-not $button.Value.StartsWith($Press)) { continue }
-      [void][Native]::PostMessageW($button.Key, 0xF5, [IntPtr]::Zero, [IntPtr]::Zero)
+      [Native]::Raise($handle)
+      Start-Sleep -Milliseconds 200
+      [Native]::Click([Native]::AreaOf($button.Key))
       Start-Sleep -Milliseconds 500
       "pressed $($button.Value)"
       exit 0
