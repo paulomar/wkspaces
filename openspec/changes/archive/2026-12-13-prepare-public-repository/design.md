@@ -80,3 +80,11 @@ Until step 4 makes it public, undoing means deleting the new repository and rena
 The gate in D3 is the test of the migration. The secret scan is tested with a temporary pull request
 that contains a fake secret and must fail, then is closed. The full unit, integration and E2E suites
 run on the first pull request of the new repository.
+
+## Outcome (2026-12-13)
+
+The first attempt published the private address for about 22 seconds: the squash merge of the first pull
+request was written by GitHub with the account's address, which the gate had not covered. That repository
+was deleted. The second one was published after two additions to the gate: a test merge while still
+private, and a scan of every object, including the commits GitHub keeps for pull requests. The
+repository ruleset for `main` (D5) was verified in the first repository and has to be added again.
