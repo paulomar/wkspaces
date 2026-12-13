@@ -3,12 +3,17 @@ name: Release
 on:
   push:
     tags: ['v*']
+  # Submits an existing version to the store again: run it on the tag, not on a branch.
+  workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   release:
+    if: github.event_name == 'push'
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -50,3 +55,38 @@ jobs:
         run: |
           gh release create "${GITHUB_REF_NAME}" "openworkspaces-${GITHUB_REF_NAME#v}.zip" \
             --title "OpenWorkspaces ${GITHUB_REF_NAME}" --notes-file release-notes.md
+
+  store:
+    needs: release
+    # After a release, or alone when started by hand for a tag that already has one.
+    if: >-
+      !cancelled() && startsWith(github.ref, 'refs/tags/v') &&
+      (needs.release.result == 'success' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: chrome-web-store
+    concurrency: chrome-web-store
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+
+      # The published build itself, so GitHub and the store always have the same code.
+      - name: Package the released build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          gh release download "${GITHUB_REF_NAME}" --pattern "openworkspaces-${version}.zip"
+          unzip -q "openworkspaces-${version}.zip" -d released
+          node scripts/release-store.mjs --from released
+
+      - name: Submit to the Chrome Web Store
+        env:
+          CWS_SERVICE_ACCOUNT_KEY: ${{ secrets.CWS_SERVICE_ACCOUNT_KEY }}
+          CWS_PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID }}
+        run: node scripts/submit-store.mjs "openworkspaces-${GITHUB_REF_NAME#v}-store.zip"

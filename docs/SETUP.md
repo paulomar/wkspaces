@@ -21,8 +21,9 @@ https://bblpicoebkcelbigkaebbggeonbpogan.chromiumapp.org/
 2. User type **External**; app name `OpenWorkspaces`; your email as support and developer contact.
 3. **Data access / Scopes**: add `https://www.googleapis.com/auth/drive.file` (non-sensitive:
    the extension only sees files it created).
-4. **Audience**: keep the app in **Testing** and add every Google account that will sync as a
-   **test user** (verification is not needed for personal use).
+4. **Audience**: in **Testing**, only the Google accounts added as **test users** can sign in, and
+   Google ends their access after 7 days. **Publish app** ("In production") removes both limits; see
+   [store/SETUP.md](store/SETUP.md#3-google-sign-in-for-everyone).
 
 ## 3. Create the OAuth client
 

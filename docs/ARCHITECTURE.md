@@ -161,3 +161,8 @@ non-empty window. `import.html` is a static guide (`ImportGuide`), opened or foc
 - CI (GitHub Actions): lint, typecheck, unit/integration/component with coverage, build, E2E on
   Chromium and Edge, and a gitleaks scan of the whole history (exceptions in `.gitleaks.toml`).
   Third-party actions are pinned by commit and updated by Dependabot.
+- Releases: one build per tag. `scripts/release-zip.mjs` zips it for GitHub; `scripts/release-store.mjs`
+  derives the Chrome Web Store package from it (no manifest `key`, forbidden files rejected) and
+  `scripts/submit-store.mjs` submits it through the store API v2 with a service account.
+- `site/` is the static public site (home page and privacy policy), published by GitHub Pages. Update
+  the policy whenever stored or transmitted data changes.

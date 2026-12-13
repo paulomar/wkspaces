@@ -2,6 +2,14 @@
 
 All notable changes to OpenWorkspaces. Versions follow [Semantic Versioning](https://semver.org).
 
+## [1.5.0] - 2026-12-13
+
+### Added
+
+- Privacy policy, in English and Portuguese, linked from the settings page.
+- Package and automatic submission for the Chrome Web Store (unlisted item). Until the item is
+  approved, install from the GitHub release as before.
+
 ## [1.4.1] - 2026-12-08
 
 ### Fixed

@@ -79,6 +79,9 @@
   <SyncSettings {api} />
   <Backups {api} />
   <DataTransfer {api} />
+  <a href={t('privacyPolicyUrl')} target="_blank" rel="noreferrer" data-testid="privacy-policy">
+    {t('privacyPolicy')}
+  </a>
 </main>
 
 <style>
@@ -111,6 +114,10 @@
   }
   small {
     color: var(--text-muted);
+  }
+  a {
+    align-self: flex-start;
+    color: var(--accent);
   }
   .error {
     color: var(--danger);

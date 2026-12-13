@@ -550,5 +550,11 @@
   },
   "manageSelectCancel": {
     "message": "Cancel"
+  },
+  "privacyPolicy": {
+    "message": "Privacy policy"
+  },
+  "privacyPolicyUrl": {
+    "message": "https://paulomar.github.io/wkspaces/privacy/"
   }
 }

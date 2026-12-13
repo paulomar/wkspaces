@@ -12,6 +12,11 @@
    GitHub release with the changelog section as notes. The OAuth client ID baked into the zip
    comes from the repository variable `WXT_GOOGLE_CLIENT_ID` (Settings -> Secrets and
    variables -> Actions -> Variables); without it users paste their own in the settings page.
+5. The `store` job then submits the same build to the Chrome Web Store (idle until
+   [store/SETUP.md](store/SETUP.md) is done). Google reviews it before browsers update. If the job
+   fails, the GitHub release is not affected; start it again with
+   `gh workflow run release.yml --ref vx.y.z`. If the screens changed, regenerate the images with
+   `pnpm store:images` and replace them in the dashboard.
 
 ## Manual checklist
 

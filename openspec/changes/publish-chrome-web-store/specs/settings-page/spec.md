@@ -3,8 +3,8 @@
 ## ADDED Requirements
 
 ### Requirement: Privacy policy link
-The settings page SHALL link to the public privacy policy, in Portuguese when the browser language is
-Portuguese and in English otherwise.
+The settings page SHALL link to the public privacy policy, in the language in which the page is shown
+(English or Brazilian Portuguese).
 
 #### Scenario: Open the policy
 - **WHEN** the user clicks "Privacy policy" in the settings page
