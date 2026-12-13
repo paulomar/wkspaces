@@ -20,6 +20,9 @@ browsers through your own Google Drive.
 The extension ID is always `bblpicoebkcelbigkaebbggeonbpogan`. To update, replace the folder's
 contents and click the reload button on the extensions page; your data stays.
 
+A Chrome Web Store item, which updates by itself in Chrome, Edge and Brave, is being prepared. To
+move a browser to it, follow [docs/store/MIGRATE.md](docs/store/MIGRATE.md).
+
 ## Use
 
 - **Launcher:** the pinned tab at the left of every window, or the toolbar button (`Alt+W`).
@@ -64,6 +67,11 @@ device only: they are not in Google Drive or in a folder, are not synced, and ar
 the extension. Settings shows the space they use; use Export for a copy in a file. The settings
 page also shows the installed version.
 
+## Privacy
+
+Your data stays in your browser and, only if you connect it, in your own Google Drive:
+[privacy policy](https://paulomar.github.io/wkspaces/privacy/).
+
 ## Development
 
 | Command                        | Purpose                                                                                 |
@@ -74,6 +82,8 @@ page also shows the installed version.
 | `pnpm e2e`                     | Build + Playwright E2E (`OW_BROWSER=chromium\|msedge\|brave`, `OW_HEADLESS=0` to watch) |
 | `pnpm check`                   | Everything above                                                                        |
 | `pnpm release:zip`             | Build `openworkspaces-<version>.zip` (see [docs/RELEASE.md](docs/RELEASE.md))           |
+| `pnpm release:store`           | Build the Chrome Web Store package (see [docs/store/SETUP.md](docs/store/SETUP.md))     |
+| `pnpm store:images`            | Regenerate the store screenshots                                                        |
 
 ## License
 
