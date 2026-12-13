@@ -2,15 +2,15 @@
 
 ## 1. Foundations
 
-- [ ] 1.1 Verify that Chrome, Edge and Brave accept `nativeMessaging` as an optional permission; pause if one does not
+- [x] 1.1 Verify that Chrome, Edge and Brave accept `nativeMessaging` as an optional permission; pause if one does not
 - [ ] 1.2 `companion/` solution with Native AOT build and tests; Windows CI job; verify that the runner can open and focus browser windows
 
 ## 2. Companion app
 
-- [ ] 2.1 Protocol: hello, icons, windows, validation and limits; unit tests
-- [ ] 2.2 Window matching from the POC, with scaling and several profiles; unit tests
-- [ ] 2.3 Labeling: title, PNG icon, change events, restore, leftovers of an ended copy; tests
-- [ ] 2.4 Install, update and uninstall for the current user, in Portuguese and English; tests that other programs' registrations stay
+- [x] 2.1 Protocol: hello, icons, windows, validation and limits; unit tests
+- [x] 2.2 Window matching from the POC, with scaling and several profiles; unit tests
+- [x] 2.3 Labeling: title, PNG icon, change events, restore, leftovers of an ended copy; tests
+- [x] 2.4 Install, update and uninstall for the current user, in Portuguese and English; tests that other programs' registrations stay
 
 ## 3. Extension
 

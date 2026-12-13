@@ -1,0 +1,11 @@
+<Project>
+  <PropertyGroup>
+    <!-- Releases use .NET 10 (long-term support). Override to run the tests with another SDK. -->
+    <CompanionFramework Condition="'$(CompanionFramework)' == ''">net10.0-windows</CompanionFramework>
+    <TargetFramework>$(CompanionFramework)</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+</Project>
