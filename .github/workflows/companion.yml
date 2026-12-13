@@ -63,6 +63,18 @@ jobs:
       - name: Install Playwright browsers
         run: pnpm exec playwright install chromium msedge
 
+      - name: Permission prompt (Edge)
+        run: pnpm exec playwright test -c companion/e2e permission
+        env:
+          OW_BROWSER: msedge
+          OW_EXTENSION_PATH: .output/chrome-mv3
+
+      - name: Permission prompt (Chromium)
+        run: pnpm exec playwright test -c companion/e2e permission
+        env:
+          OW_BROWSER: chromium
+          OW_EXTENSION_PATH: .output/chrome-mv3
+
       - name: E2E (Edge)
         run: pnpm e2e:companion
         env:

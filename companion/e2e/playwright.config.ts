@@ -3,7 +3,7 @@ import base from '../../playwright.config';
 
 // The taskbar only knows real windows: this suite always shows the browser.
 process.env.OW_HEADLESS = '0';
-process.env.OW_EXTENSION_PATH = '.output/companion-test';
+process.env.OW_EXTENSION_PATH ??= '.output/companion-test';
 
 /** The companion app with a real browser (`pnpm e2e:companion`, Windows only). */
 export default defineConfig({
