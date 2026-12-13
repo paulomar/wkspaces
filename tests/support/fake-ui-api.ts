@@ -2,6 +2,7 @@ import { vi } from 'vitest';
 import type {
   CommandMap,
   CommandName,
+  CompanionStatus,
   EditorTab,
   SnapshotInfo,
   SyncStatus,
@@ -44,14 +45,15 @@ export function createFakeUiApi(initial: WorkspaceView[] = []) {
     status: 'ok',
     workspaces: initial,
     currentWorkspaceId: initial.find((w) => w.status === 'current')?.id ?? null,
-    settings: { showLauncherTab: true, workspaceSort: 'manual' },
+    settings: { showLauncherTab: true, workspaceSort: 'manual', taskbarCompanion: false },
     importableTabCount: 0,
+    signInNeeded: false,
   };
   const calls: { name: CommandName; payload: unknown }[] = [];
   const failures = new Map<CommandName, string>();
   const tabs = new Map<string, EditorTab[]>();
   const snapshots: SnapshotInfo[] = [];
-  const data = { workspaceCount: 2, changed: true, bytesInUse: 2560 };
+  const data = { workspaceCount: 2, changed: true, bytesInUse: 2560, restarting: false };
   const sync: SyncStatus & { needsChoice: boolean } = {
     clientIdAvailable: false,
     clientId: null,
@@ -67,6 +69,8 @@ export function createFakeUiApi(initial: WorkspaceView[] = []) {
     needsChoice: false,
   };
 
+  const companion: CompanionStatus = { state: 'off', version: null, reason: null };
+
   const api: UiApi & {
     view: LauncherView;
     calls: typeof calls;
@@ -75,6 +79,7 @@ export function createFakeUiApi(initial: WorkspaceView[] = []) {
     snapshots: SnapshotInfo[];
     data: typeof data;
     sync: typeof sync;
+    companion: CompanionStatus;
     notify(): void;
   } = {
     view,
@@ -84,10 +89,13 @@ export function createFakeUiApi(initial: WorkspaceView[] = []) {
     snapshots,
     data,
     sync,
+    companion,
     notify: () => listeners.forEach((l) => l()),
     currentWindowId: vi.fn(async () => 7),
     currentTabId: vi.fn(async () => 70),
     extensionVersion: () => '1.3.0',
+    platform: vi.fn(async () => 'linux'),
+    requestCompanionPermission: vi.fn(async () => true),
     subscribe(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);
@@ -106,7 +114,8 @@ export function createFakeUiApi(initial: WorkspaceView[] = []) {
         name !== 'workspace.tabs.get' &&
         name !== 'snapshot.list' &&
         name !== 'data.export' &&
-        name !== 'sync.status.get'
+        name !== 'sync.status.get' &&
+        name !== 'companion.check'
       ) {
         queueMicrotask(() => api.notify());
       }
@@ -266,7 +275,14 @@ export function createFakeUiApi(initial: WorkspaceView[] = []) {
         if (ws) ws.updateAvailable = false;
         return null;
       }
+      case 'companion.check':
+        return { ...companion };
+      case 'companion.enable':
+        companion.state = 'not-found';
+        return { restarting: data.restarting };
       case 'settings.update':
+        if (payload.taskbarCompanion !== undefined)
+          companion.state = payload.taskbarCompanion ? 'not-found' : 'off';
         view.settings = { ...view.settings, ...(payload as object) };
         return view.settings;
       default:

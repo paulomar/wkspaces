@@ -31,11 +31,21 @@
         </li>
         <li>
           If you connect Google Drive: the name and email address of that Google account (shown in
-          the settings), the identifiers of the sync file, and a copy of the last synced data. The
-          temporary access token is kept only in memory, until the browser closes.
+          the settings), the identifiers of the sync files, and a copy of the last synced data. The
+          temporary access token is kept only in memory, until the browser closes; if the extension
+          has to restart itself, it is on disk for that moment.
         </li>
       </ul>
       <p>The extension does not read or change the content of the pages you visit.</p>
+      <h2>Optional Windows companion app</h2>
+      <p>
+        If you install the companion app and connect it in the settings, the extension tells it the
+        title, position and workspace (name and icon) of each browser window, on the same computer.
+        The app uses this only to show the workspace on the windows. Its status window also tells
+        which of Chrome, Edge and Brave are running without windows. It does not use the network,
+        and it saves only whether you turned it off; it logs nothing. The workspace name becomes
+        part of the window title, so other programs on the computer and screen sharing can show it.
+      </p>
       <h2>What is sent, and to whom</h2>
       <p>
         Nothing is sent unless you click "Connect Google Drive". From then on, the extension talks
@@ -46,9 +56,9 @@
           Google's sign-in page, where you allow access. The extension never sees your password.
         </li>
         <li>
-          Google Drive, where your workspaces are stored in one file in the folder "OpenWorkspaces"
-          of your Drive. The permission requested only gives access to files created by the
-          extension, not to your other files.
+          Google Drive, where your workspaces and their icons are stored in two files in the folder
+          "OpenWorkspaces" of your Drive. The permission requested only gives access to files
+          created by the extension, not to your other files.
         </li>
       </ul>
       <p>
@@ -77,6 +87,7 @@
           <strong>In the browser:</strong> delete workspaces or backups in the extension, or remove
           the extension to delete everything it stored.
         </li>
+        <li><strong>Companion app:</strong> remove it in Windows Settings, under Apps.</li>
         <li>
           <strong>In Google Drive:</strong> delete the "OpenWorkspaces" folder and empty the trash.
           "Disconnect" in the settings stops the sync but keeps the file.

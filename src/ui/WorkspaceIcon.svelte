@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { workspaceIconUrl } from './glyph';
+  import { workspaceIconUrl } from '../shared/glyph';
 
   interface Props {
     name: string;

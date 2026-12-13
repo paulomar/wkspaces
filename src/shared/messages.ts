@@ -22,6 +22,8 @@ export interface LauncherView {
   settings: Settings;
   /** Syncable tabs a new workspace would adopt from this window (0 when it is bound). */
   importableTabCount: number;
+  /** Syncing is paused until the user signs in to Google again. */
+  signInNeeded: boolean;
 }
 
 /** Where a new workspace lives: adopt the current window (and its tabs) or a new window. */
@@ -81,6 +83,31 @@ export interface SyncStatus {
   olderDeviceSeenAt: number | null;
 }
 
+export type CompanionState =
+  | 'off'
+  /** Turned on, but the browser permission is missing. */
+  | 'permission'
+  | 'connecting'
+  | 'connected'
+  /** The user turned the app off, or quit it, for all browsers. */
+  | 'app-off'
+  | 'app-quit'
+  /** The app is not installed. */
+  | 'not-found'
+  /** The app is too old for this extension, or the other way around. */
+  | 'update-app'
+  | 'update-extension'
+  /** The app ended several times in a row; the user can try again. */
+  | 'failed';
+
+export interface CompanionStatus {
+  state: CompanionState;
+  /** Version of the connected app. */
+  version: string | null;
+  /** What the browser or the app said when the connection failed. */
+  reason: string | null;
+}
+
 /** Request/response contract of every command handled by the service worker. */
 export interface CommandMap {
   'view.get': { req: { windowId: number }; res: LauncherView };
@@ -100,6 +127,13 @@ export interface CommandMap {
   'workspace.open': { req: { id: string; windowId: number; fromLauncherTab: boolean }; res: null };
   'launcher.dismiss': { req: { windowId: number }; res: null };
   'settings.update': { req: Partial<Settings>; res: Settings };
+  /** State of the taskbar companion; looks for a missing app again (`retry`: also after failures). */
+  'companion.check': { req: { retry?: boolean }; res: CompanionStatus };
+  /**
+   * Turns the companion on. After the first permission the extension restarts itself to use it, and
+   * the settings page opens again in `windowId`.
+   */
+  'companion.enable': { req: { windowId: number }; res: { restarting: boolean } };
   'workspace.close': { req: { id: string }; res: null };
   'workspace.tabs.get': { req: { id: string }; res: WorkspaceTabsView };
   'workspace.tabs.remove': { req: { id: string; tabId: string }; res: null };
@@ -122,6 +156,8 @@ export interface CommandMap {
     req: { json: string; mode: 'merge' | 'replace' };
     res: { changed: boolean; workspaceCount: number };
   };
+  /** Shows a section of the settings page. */
+  'settings.open': { req: { windowId: number; section: 'taskbar' | 'sync' }; res: null };
   'sync.status.get': { req: Record<string, never>; res: SyncStatus };
   'sync.config.set': {
     req: { clientId?: string | null; endpoint?: string | null; liveApply?: boolean };

@@ -197,13 +197,13 @@
     "message": "Exportar e importar"
   },
   "exportHelp": {
-    "message": "Salve todos os espaços de trabalho em um arquivo JSON ou importe um arquivo exportado pelo OpenWorkspaces."
+    "message": "Salve todos os espaços de trabalho em um arquivo JSON."
   },
   "exportButton": {
     "message": "Exportar"
   },
   "importFile": {
-    "message": "Importar arquivo"
+    "message": "Importar um arquivo"
   },
   "importModeMerge": {
     "message": "Mesclar com meus espaços de trabalho"
@@ -538,7 +538,7 @@
     "message": "Configurações"
   },
   "syncOlderDevice": {
-    "message": "Um navegador com uma versão antiga do OpenWorkspaces está sincronizando (visto por último em $TIME$). Ele pode desfazer algumas mudanças, como os ícones. Atualize-o ou feche-o, inclusive navegadores que continuam rodando em segundo plano.",
+    "message": "Outro navegador nesta conta Google está usando uma versão antiga do OpenWorkspaces (visto por último em $TIME$) e pode desfazer mudanças recentes. Nesse navegador, abra a página de extensões e recarregue ou atualize o OpenWorkspaces; não o remova, porque isso apaga os dados dele. Verifique também navegadores sem janelas abertas: eles podem continuar rodando em segundo plano.",
     "placeholders": {
       "time": {
         "content": "$1"
@@ -556,5 +556,171 @@
   },
   "privacyPolicyUrl": {
     "message": "https://paulomar.github.io/wkspaces/pt-br/privacy/"
+  },
+  "settingTaskbarPrivacy": {
+    "message": "O aplicativo funciona só neste computador, não usa a rede e não salva títulos. O nome do espaço de trabalho passa a fazer parte do título da janela, então outros programas e o compartilhamento de tela podem mostrá-lo."
+  },
+  "taskbarPermissionNeeded": {
+    "message": "Sem a permissão, a extensão não consegue conversar com o aplicativo. Escolha \"Conectar\" de novo e permita."
+  },
+  "taskbarConnecting": {
+    "message": "Conectando ao aplicativo…"
+  },
+  "taskbarConnected": {
+    "message": "Conectado (versão $VERSION$ do aplicativo)",
+    "placeholders": {
+      "version": {
+        "content": "$1"
+      }
+    }
+  },
+  "taskbarUpdateApp": {
+    "message": "O aplicativo instalado é antigo demais para esta versão do OpenWorkspaces. Baixe e abra o novo."
+  },
+  "taskbarUpdateExtension": {
+    "message": "O aplicativo é mais novo que esta versão do OpenWorkspaces. Atualize a extensão no navegador."
+  },
+  "taskbarFailed": {
+    "message": "Não foi possível iniciar o aplicativo, por isso suas janelas continuam com os títulos normais. Tente de novo; se não resolver, instale o aplicativo outra vez."
+  },
+  "taskbarRetry": {
+    "message": "Tentar de novo"
+  },
+  "taskbarDownload": {
+    "message": "Baixar o Companion"
+  },
+  "taskbarWindowsWarning": {
+    "message": "O Windows pode mostrar \"O Windows protegeu o computador\", porque o aplicativo é novo e ainda não tem assinatura digital. Escolha \"Mais informações\" e depois \"Executar assim mesmo\"."
+  },
+  "generalTitle": {
+    "message": "Geral"
+  },
+  "syncClientIdHelp": {
+    "message": "Só é necessário para sincronizar pelo seu próprio projeto do Google Cloud."
+  },
+  "importOpenGuide": {
+    "message": "Abrir o guia"
+  },
+  "exportTitle": {
+    "message": "Exportar"
+  },
+  "importFileHelp": {
+    "message": "Escolha um arquivo exportado pelo OpenWorkspaces."
+  },
+  "chooseFile": {
+    "message": "Escolher arquivo…"
+  },
+  "projectPage": {
+    "message": "Página do projeto e ajuda"
+  },
+  "taskbarTitle": {
+    "message": "Espaços de trabalho na barra de tarefas do Windows"
+  },
+  "taskbarIntro": {
+    "message": "Veja o nome e o ícone de cada espaço de trabalho ao passar o mouse no navegador na barra de tarefas ou usar Alt+Tab."
+  },
+  "taskbarBefore": {
+    "message": "Sem"
+  },
+  "taskbarAfter": {
+    "message": "Com"
+  },
+  "taskbarPreviewAlt": {
+    "message": "Sem o aplicativo, as duas prévias mostram só o título da página. Com ele, começam pelo espaço de trabalho: Trabalho e Viagem."
+  },
+  "taskbarSampleWork": {
+    "message": "Trabalho"
+  },
+  "taskbarSampleTravel": {
+    "message": "Viagem"
+  },
+  "taskbarSamplePage1": {
+    "message": "Caixa de entrada"
+  },
+  "taskbarSamplePage2": {
+    "message": "Mapas"
+  },
+  "taskbarWhy": {
+    "message": "Para isso é preciso o OpenWorkspaces Companion, um pequeno aplicativo gratuito para Windows. Os navegadores não deixam uma extensão mudar o título das janelas, então o aplicativo faz isso."
+  },
+  "taskbarStepInstall": {
+    "message": "Instale o aplicativo"
+  },
+  "taskbarStepInstallHelp": {
+    "message": "Baixe o arquivo, abra-o e siga a instalação. Ela vale só para o seu usuário do Windows e não exige administrador."
+  },
+  "taskbarWarningTitle": {
+    "message": "O Windows mostrou um aviso?"
+  },
+  "taskbarStepConnect": {
+    "message": "Conecte este navegador"
+  },
+  "taskbarStepConnectHelp": {
+    "message": "O navegador pergunta se a extensão pode conversar com o aplicativo. Escolha permitir. Esta página pode fechar e abrir de novo sozinha."
+  },
+  "taskbarConnect": {
+    "message": "Conectar"
+  },
+  "taskbarWaiting": {
+    "message": "Aguardando o aplicativo. Esta página se conecta sozinha assim que ele for instalado."
+  },
+  "taskbarBadgeOff": {
+    "message": "Não configurado"
+  },
+  "taskbarBadgeConnecting": {
+    "message": "Conectando…"
+  },
+  "taskbarBadgeConnected": {
+    "message": "Conectado"
+  },
+  "taskbarBadgeWaiting": {
+    "message": "Aplicativo não instalado"
+  },
+  "taskbarBadgeProblem": {
+    "message": "Requer atenção"
+  },
+  "taskbarConnectedHelp": {
+    "message": "O ícone azul perto do relógio do Windows mostra que o aplicativo está funcionando. Se não o encontrar, clique na seta ao lado do relógio."
+  },
+  "taskbarTurnOff": {
+    "message": "Desconectar este navegador"
+  },
+  "taskbarReason": {
+    "message": "Detalhes: $REASON$",
+    "placeholders": {
+      "reason": {
+        "content": "$1"
+      }
+    }
+  },
+  "taskbarPrivacyTitle": {
+    "message": "Privacidade e remoção"
+  },
+  "taskbarRemoval": {
+    "message": "Para remover, abra Configurações do Windows > Aplicativos > Aplicativos instalados e desinstale o OpenWorkspaces Companion."
+  },
+  "syncMoreOptions": {
+    "message": "Mais opções"
+  },
+  "taskbarStepConnectDone": {
+    "message": "Permitido. Não há mais nada a fazer aqui."
+  },
+  "syncPausedTitle": {
+    "message": "Sincronização pausada: entre no Google de novo."
+  },
+  "syncPausedAction": {
+    "message": "Abrir configurações"
+  },
+  "taskbarBadgeAppOff": {
+    "message": "Desligado no aplicativo"
+  },
+  "taskbarBadgeAppQuit": {
+    "message": "Aplicativo fechado"
+  },
+  "taskbarAppOff": {
+    "message": "Você desligou o aplicativo, por isso suas janelas estão com os títulos normais em todos os navegadores. Para ligar, use o ícone cinza perto do relógio do Windows."
+  },
+  "taskbarAppQuit": {
+    "message": "Você fechou o aplicativo, por isso suas janelas estão com os títulos normais em todos os navegadores. Para usar de novo, abra o OpenWorkspaces Companion pelo menu Iniciar."
   }
 }

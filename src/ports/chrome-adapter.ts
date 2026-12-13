@@ -1,6 +1,9 @@
+import { COMPANION_HOST } from '../shared/companion';
+import { drawIcon } from '../shared/glyph';
 import type {
   AlarmsPort,
   BrowserEvents,
+  CompanionPort,
   IdentityPort,
   ContextMenusPort,
   TabGroupsPort,
@@ -10,6 +13,7 @@ import type {
   StorageArea,
   TabsPort,
   WindowsPort,
+  ToolbarPort,
 } from './browser';
 
 /* c8 ignore start -- thin pass-through to chrome.* APIs, exercised by the E2E suite */
@@ -34,6 +38,13 @@ function toWindow(win: chrome.windows.Window): BrowserWindow {
     id: win.id ?? -1,
     type: (win.type ?? 'normal') as BrowserWindow['type'],
     focused: win.focused,
+    state: win.state ?? 'normal',
+    bounds: {
+      left: win.left ?? 0,
+      top: win.top ?? 0,
+      width: win.width ?? 0,
+      height: win.height ?? 0,
+    },
     tabs: win.tabs?.map(toTab),
   };
 }
@@ -142,6 +153,7 @@ const events: BrowserEvents = {
     chrome.tabGroups.onMoved.addListener(forward);
   },
   onWindowFocusChanged: (cb) => chrome.windows.onFocusChanged.addListener(cb),
+  onWindowBoundsChanged: (cb) => chrome.windows.onBoundsChanged.addListener((w) => cb(w.id ?? -1)),
   onLocalStorageChanged: (cb) =>
     chrome.storage.onChanged.addListener((changes, area) => {
       if (area === 'local') cb(Object.keys(changes));
@@ -172,6 +184,41 @@ const alarms: AlarmsPort = {
   },
 };
 
+const toolbar: ToolbarPort = {
+  setNotice: async (text) => {
+    await chrome.action.setBadgeText({ text: text ? '!' : '' });
+    if (text) await chrome.action.setBadgeBackgroundColor({ color: '#C42B1C' });
+    // An empty title brings back the one from the manifest.
+    await chrome.action.setTitle({ title: text ? `OpenWorkspaces: ${text}` : '' });
+  },
+};
+
+/** Large enough for 200% display scaling; Windows reduces it for smaller places. */
+const COMPANION_ICON_SIZE = 64;
+
+const companion: CompanionPort = {
+  permitted: () => chrome.permissions.contains({ permissions: ['nativeMessaging'] }),
+  available: () => typeof chrome.runtime.connectNative === 'function',
+  connect: () => {
+    const port = chrome.runtime.connectNative(COMPANION_HOST);
+    return {
+      send: (message) => port.postMessage(message),
+      onMessage: (cb) => port.onMessage.addListener(cb),
+      onDisconnect: (cb) =>
+        port.onDisconnect.addListener(() => cb(chrome.runtime.lastError?.message ?? '')),
+      close: () => port.disconnect(),
+    };
+  },
+  renderIcon: async (icon, color) => {
+    const canvas = new OffscreenCanvas(COMPANION_ICON_SIZE, COMPANION_ICON_SIZE);
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('No canvas context');
+    drawIcon(ctx, COMPANION_ICON_SIZE, icon, color, (data) => new Path2D(data));
+    const blob = await canvas.convertToBlob({ type: 'image/png' });
+    return btoa(String.fromCharCode(...new Uint8Array(await blob.arrayBuffer())));
+  },
+};
+
 export function createChromePorts(): BrowserPorts {
   return {
     local: storageArea(chrome.storage.local),
@@ -182,6 +229,9 @@ export function createChromePorts(): BrowserPorts {
     contextMenus,
     identity,
     alarms,
+    toolbar,
+    companion,
+    restartExtension: () => chrome.runtime.reload(),
     fetch: (input, init) => fetch(input, init),
     events,
     launcherUrl: chrome.runtime.getURL('/launcher.html'),

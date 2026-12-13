@@ -33,6 +33,21 @@ describe('Launcher', () => {
     expect(screen.getByText('1 tab')).toBeTruthy();
   });
 
+  it('tells that sync is paused and opens the sync settings', async () => {
+    const { api, onClose, user } = setup();
+    await waitFor(() => expect(names()).toHaveLength(3));
+    expect(screen.queryByTestId('sign-in-needed')).toBeNull();
+    api.view.signInNeeded = true;
+    api.notify();
+    await waitFor(() => expect(screen.getByTestId('sign-in-needed')).toBeTruthy());
+    await user.click(screen.getByTestId('open-sync'));
+    expect(lastCommand(api)).toEqual({
+      name: 'settings.open',
+      payload: { windowId: 7, section: 'sync' },
+    });
+    expect(onClose).toHaveBeenCalled();
+  });
+
   it('focuses the filter and filters case-insensitively', async () => {
     const { user } = setup();
     await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('filter')));

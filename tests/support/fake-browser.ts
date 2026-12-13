@@ -15,6 +15,7 @@ import type {
   WindowType,
   WindowsPort,
 } from '../../src/ports/browser';
+import { FakeCompanion } from './fake-companion';
 import { MemoryStorage } from './memory-storage';
 
 export const EXTENSION_ORIGIN = 'chrome-extension://testextensionid/';
@@ -47,6 +48,7 @@ export interface RestoredWindow {
 export class FakeBrowser implements BrowserPorts {
   readonly local = new MemoryStorage();
   readonly session = new MemoryStorage();
+  readonly companion = new FakeCompanion();
   readonly launcherUrl = LAUNCHER_URL;
   readonly extensionOrigin = EXTENSION_ORIGIN;
 
@@ -86,6 +88,7 @@ export class FakeBrowser implements BrowserPorts {
     onTabActivated: (cb) => this.on('tabActivated', cb),
     onTabGroupChanged: (cb) => this.on('tabGroupChanged', cb),
     onWindowFocusChanged: (cb) => this.on('windowFocusChanged', cb),
+    onWindowBoundsChanged: (cb) => this.on('windowBoundsChanged', cb),
     onLocalStorageChanged: (cb) => this.on('localStorageChanged', cb),
     onStartup: (cb) => this.on('startup', cb),
     onContextMenuClicked: (cb) => this.on('contextMenuClicked', cb),
@@ -102,6 +105,13 @@ export class FakeBrowser implements BrowserPorts {
     launchWebAuthFlow: async (url, interactive) => {
       this.authRequests.push({ url, interactive });
       return this.authHandler(url, interactive);
+    },
+  };
+  /** Explanation shown on the marked toolbar button, or null. */
+  notice: string | null = null;
+  readonly toolbar = {
+    setNotice: async (text: string | null): Promise<void> => {
+      this.notice = text;
     },
   };
   readonly alarmsSet = new Map<string, number>();
@@ -180,6 +190,8 @@ export class FakeBrowser implements BrowserPorts {
       id: w.id,
       type: w.type,
       focused: w.id === this.focusedWindowId,
+      state: 'normal',
+      bounds: { left: w.id * 10, top: 0, width: 800, height: 600 },
       ...(populate ? { tabs: w.tabIds.map((id) => this.copyTab(this.tab(id))) } : {}),
     };
   }
@@ -334,6 +346,9 @@ export class FakeBrowser implements BrowserPorts {
   };
 
   // ---------- simulation helpers (user actions) ----------
+  allTabs(): BrowserTab[] {
+    return [...this.tabsById.values()].map((t) => this.copyTab(t));
+  }
   createWindow(urls: string[], type: WindowType = 'normal', focused = true): WindowRecord {
     const win: WindowRecord = { id: this.nextWindowId++, type, tabIds: [] };
     this.windowsById.set(win.id, win);
@@ -453,6 +468,21 @@ export class FakeBrowser implements BrowserPorts {
     this.pendingRestore = restored;
     return [];
   }
+
+  /** How often the extension restarted itself. Create a new background instance afterwards. */
+  extensionRestarts = 0;
+  /** Like chrome.runtime.reload(): the extension's tabs close and nobody is listening. */
+  restartExtension = (): void => {
+    this.extensionRestarts++;
+    this.listeners = new Map();
+    this.session.clear();
+    this.menu.clear();
+    this.companion.current?.close();
+    this.companion.usable = true;
+    for (const tab of [...this.tabsById.values()])
+      if (tab.url?.startsWith(EXTENSION_ORIGIN)) this.removeTabInternal(tab.id, false);
+    this.local.onChange((keys) => this.emit('localStorageChanged', keys));
+  };
 
   private pendingRestore: RestoredWindow[] = [];
 

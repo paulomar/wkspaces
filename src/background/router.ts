@@ -21,7 +21,9 @@ import type { CommandMap, CommandMessage, CommandName, CommandResponse } from '.
 import { ReadOnlyError, type Repository } from '../storage/repository';
 import type { LauncherTabManager } from './launcher-tabs';
 import { buildView } from './view';
-import { openImportGuide } from './import-guide';
+import { openImportGuide, openSettings } from './extension-pages';
+import type { ExtensionRestarter } from './extension-restarter';
+import type { TaskbarCompanion } from './taskbar-companion';
 import type { WindowBinder } from './window-binder';
 
 export interface RouterDeps {
@@ -33,6 +35,8 @@ export interface RouterDeps {
   snapshots: SnapshotStore;
   applier: StateApplier;
   sync: SyncController;
+  companion: TaskbarCompanion;
+  restarter: ExtensionRestarter;
 }
 
 type Handlers = {
@@ -48,6 +52,8 @@ export function createHandlers({
   snapshots,
   applier,
   sync,
+  companion,
+  restarter,
 }: RouterDeps): Handlers {
   const requireClosed = async (id: string): Promise<void> => {
     if (await binder.isOpen(id)) {
@@ -77,6 +83,7 @@ export function createHandlers({
         status,
         pending: new Set(syncStatus.pending),
         importableTabCount: importable,
+        signInNeeded: syncStatus.authRequired,
       });
     },
     'workspace.create': async ({ name, windowId, placement }) => ({
@@ -177,6 +184,10 @@ export function createHandlers({
       await openImportGuide(ports, windowId);
       return null;
     },
+    'settings.open': async ({ windowId, section }) => {
+      await openSettings(ports, section, windowId);
+      return null;
+    },
     'sync.status.get': () => sync.status(),
     'sync.config.set': (input) => sync.configure(input),
     'sync.connect': () => sync.connect(),
@@ -233,6 +244,17 @@ export function createHandlers({
       );
       return { changed, workspaceCount: Object.keys((await repo.read()).workspaces).length };
     },
+    'companion.check': ({ retry }) => companion.check(retry ?? false),
+    'companion.enable': async ({ windowId }) => {
+      await repo.mutate((s) => ({
+        ...s,
+        device: { ...s.device, settings: { ...s.device.settings, taskbarCompanion: true } },
+      }));
+      const restarting = (await ports.companion.permitted()) && !ports.companion.available();
+      if (restarting) await restarter.restart(windowId);
+      else await companion.update();
+      return { restarting };
+    },
     'settings.update': async (patch) => {
       if (patch.workspaceSort !== undefined && !WORKSPACE_SORTS.includes(patch.workspaceSort)) {
         throw new DomainError('invalid-input', `Unknown sort ${String(patch.workspaceSort)}`);
@@ -242,6 +264,7 @@ export function createHandlers({
         return { state: { ...s, device: { ...s.device, settings: next } }, result: next };
       });
       if (patch.showLauncherTab !== undefined) await launcher.setEnabled(patch.showLauncherTab);
+      if (patch.taskbarCompanion !== undefined) await companion.update();
       return settings;
     },
   };

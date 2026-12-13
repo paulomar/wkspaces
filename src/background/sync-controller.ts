@@ -1,6 +1,7 @@
 import { DomainError } from '../domain/types';
 import type { BrowserPorts } from '../ports/browser';
 import type { Clock } from '../shared/env';
+import { t } from '../shared/i18n';
 import type { FirstSyncMode, SyncStatus } from '../shared/messages';
 import type { Repository } from '../storage/repository';
 import { AUX_KEYS } from '../storage/schema';
@@ -18,6 +19,8 @@ export const SYNC_ALARM = 'ow.sync';
 export const CHECK_PERIOD_MINUTES = 0.5;
 /** Window focus triggers a remote check at most this often. */
 export const FOCUS_CHECK_MS = 10_000;
+/** A failed silent sign-in is tried again this often: at startup the network may not be ready. */
+export const RENEW_RETRY_MS = 10 * 60 * 1000;
 
 export interface SyncConfig {
   provider: 'google-drive' | null;
@@ -75,6 +78,7 @@ export class SyncController {
       session: deps.ports.session,
       clock: deps.clock,
       clientId: async () => (await this.readConfig()).clientId ?? deps.buildClientId ?? null,
+      account: async () => (await this.readConfig()).account?.email ?? null,
     });
   }
 
@@ -136,6 +140,12 @@ export class SyncController {
           ? state.olderWriterSeenAt
           : null,
     };
+  }
+
+  /** Shows on the toolbar button whether syncing waits for the user. */
+  async updateNotice(): Promise<void> {
+    const { authRequired } = await this.status();
+    await this.deps.ports.toolbar.setNotice(authRequired ? t('syncPausedTitle') : null);
   }
 
   async configure(input: {
@@ -222,10 +232,14 @@ export class SyncController {
     const drive = this.drive;
     if (!drive || !this.deps.engine.connected) return;
     const state = await this.deps.engine.readState();
-    if (state.lastErrorCode === 'AuthRequiredError') return;
+    if (
+      state.lastErrorCode === 'AuthRequiredError' &&
+      this.deps.clock.now() - (state.lastErrorAt ?? 0) < RENEW_RETRY_MS
+    )
+      return;
     try {
       const revision = await drive.revision();
-      if (revision !== state.revision) await this.deps.engine.sync();
+      if (state.lastError !== null || revision !== state.revision) await this.deps.engine.sync();
     } catch (error) {
       await this.deps.engine.recordError(error);
     }

@@ -2,6 +2,30 @@
 
 All notable changes to OpenWorkspaces. Versions follow [Semantic Versioning](https://semver.org).
 
+## [1.6.0] - 2026-12-13
+
+### Added
+
+- Windows: the taskbar preview and Alt+Tab can show each workspace's name and icon. Set it up in
+  Settings -> Workspaces in the Windows taskbar; it needs the small OpenWorkspaces Companion app,
+  offered there. It is off by default, and the new browser permission is requested only when you connect.
+- A "!" on the toolbar button and a notice in the workspace list tell when sync waits for a new Google
+  sign-in.
+
+### Fixed
+
+- Workspace icons stay safe when a browser with an older OpenWorkspaces version syncs, also for a newly
+  connected browser: Google Drive now keeps a second file, `openworkspaces-icons.json`.
+- The Google sign-in lasts longer: silent renewal names the connected account, is tried again after a
+  failure, and a restart of the extension for the companion app keeps the sign-in.
+
+### Changed
+
+- The warning about an older OpenWorkspaces version says what to do, and no longer comes and goes while the
+  older browser keeps syncing.
+- New settings page: clear groups, one style for all buttons and switches, and technical options behind
+  "More options".
+
 ## [1.5.0] - 2026-12-13
 
 ### Added

@@ -54,6 +54,29 @@ move a browser to it, follow [docs/store/MIGRATE.md](docs/store/MIGRATE.md).
 - **Settings** (right-click the toolbar icon -> Options): launcher tab on/off, sync, backups,
   export/import (JSON).
 
+## Workspaces in the Windows taskbar
+
+Windows of different workspaces look alike in the taskbar preview and Alt+Tab. With the optional
+OpenWorkspaces Companion app, each window shows `<workspace> · <page title>` and the workspace's icon.
+Open the extension's settings, section **Workspaces in the Windows taskbar**:
+
+1. **Download Companion** and open the file. The setup explains what it changes and installs for your
+   Windows user, without administrator rights. It is not signed yet, so Windows may show "Windows
+   protected your PC": choose **More info**, then **Run anyway**.
+2. **Connect**, and allow the browser's question. The page opens again by itself and shows "Connected".
+   Other browsers only need this step.
+
+A blue icon near the Windows clock shows that the app is running (Windows may hide it behind the arrow).
+Click it for the connected browsers and the settings; it is grey while no browser is connected or while
+the app is turned off. Right-click it to **turn off** the names and icons in all browsers, to turn them on
+again, or to **quit** the app; after that it only runs again when you open it from the Start menu.
+
+Windows with the same page in the same place can stay without a name until you click them once; the status
+tells how many. The
+name becomes part of the window title, so other programs and screen sharing can show it. To remove
+the app: Windows Settings -> Apps. See also the [code signing policy](docs/CODE_SIGNING.md) and
+[companion/](companion/README.md).
+
 ## Sync with Google Drive
 
 After the one-time setup in [docs/SETUP.md](docs/SETUP.md), click **Connect Google Drive** in
@@ -81,6 +104,7 @@ Your data stays in your browser and, only if you connect it, in your own Google 
 | `pnpm test` / `pnpm coverage`  | Unit, integration and component tests (coverage gate 85%)                               |
 | `pnpm e2e`                     | Build + Playwright E2E (`OW_BROWSER=chromium\|msedge\|brave`, `OW_HEADLESS=0` to watch) |
 | `pnpm check`                   | Everything above                                                                        |
+| `pnpm e2e:companion`           | Windows companion app with a real browser (see [companion/](companion/README.md))       |
 | `pnpm release:zip`             | Build `openworkspaces-<version>.zip` (see [docs/RELEASE.md](docs/RELEASE.md))           |
 | `pnpm release:store`           | Build the Chrome Web Store package (see [docs/store/SETUP.md](docs/store/SETUP.md))     |
 | `pnpm store:images`            | Regenerate the store screenshots                                                        |

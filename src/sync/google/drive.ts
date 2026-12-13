@@ -5,6 +5,8 @@ import { AuthRequiredError, type TokenSource } from './auth';
 export const DRIVE_API = 'https://www.googleapis.com';
 export const FOLDER_NAME = 'OpenWorkspaces';
 export const FILE_NAME = 'openworkspaces-sync.json';
+/** Copy of the workspace icons. Versions before icons rewrite the sync file, but not this one. */
+export const ICONS_FILE_NAME = 'openworkspaces-icons.json';
 const FOLDER_MIME = 'application/vnd.google-apps.folder';
 
 export class DriveError extends Error {
@@ -123,7 +125,11 @@ export class DriveClient {
 export interface DriveLocation {
   folderId?: string | undefined;
   fileId?: string | undefined;
+  iconsFileId?: string | undefined;
 }
+
+type FileKey = 'fileId' | 'iconsFileId';
+const NAMES: Record<FileKey, string> = { fileId: FILE_NAME, iconsFileId: ICONS_FILE_NAME };
 
 /** SyncProvider storing the shared document as one JSON file in a visible Drive folder. */
 export class GoogleDriveProvider implements SyncProvider {
@@ -149,21 +155,52 @@ export class GoogleDriveProvider implements SyncProvider {
     return found.id;
   }
 
-  /** The sync file, or null when it does not exist yet. */
-  private async file(): Promise<DriveFile | null> {
-    if (this.location.fileId) {
-      const meta = await this.client.metadata(this.location.fileId);
+  /** One of the two files, or null when it does not exist yet. */
+  private async file(key: FileKey = 'fileId'): Promise<DriveFile | null> {
+    const known = this.location[key];
+    if (known) {
+      const meta = await this.client.metadata(known);
       if (meta) return meta;
     }
     const folderId = await this.folder();
     const found = await this.client.find(
-      `name = '${FILE_NAME}' and '${folderId}' in parents and trashed = false`,
+      `name = '${NAMES[key]}' and '${folderId}' in parents and trashed = false`,
     );
-    if (found) {
-      this.location = { ...this.location, fileId: found.id };
-      await this.remember(this.location);
-    }
+    if (found) await this.locate(key, found.id);
     return found;
+  }
+
+  private async create(key: FileKey): Promise<DriveFile> {
+    const folderId = await this.folder();
+    const file = await this.client.create({
+      name: NAMES[key],
+      mimeType: 'application/json',
+      parents: [folderId],
+    });
+    await this.locate(key, file.id);
+    return file;
+  }
+
+  private async locate(key: FileKey, id: string): Promise<void> {
+    this.location = { ...this.location, [key]: id };
+    await this.remember(this.location);
+  }
+
+  async readIcons(): Promise<Record<string, string>> {
+    const file = await this.file('iconsFileId');
+    const text = file ? await this.client.download(file.id) : '';
+    if (!text.trim()) return {};
+    const { icons } = JSON.parse(text) as { icons?: Record<string, unknown> };
+    return Object.fromEntries(
+      Object.entries(icons ?? {}).filter(
+        (entry): entry is [string, string] => typeof entry[1] === 'string',
+      ),
+    );
+  }
+
+  async writeIcons(icons: Record<string, string>): Promise<void> {
+    const file = (await this.file('iconsFileId')) ?? (await this.create('iconsFileId'));
+    await this.client.upload(file.id, JSON.stringify({ format: 1, icons }));
   }
 
   /** Current remote revision (one metadata request when the file id is known). */
@@ -182,16 +219,7 @@ export class GoogleDriveProvider implements SyncProvider {
   async write(doc: SyncDoc, expectedRevision: string | null): Promise<{ revision: string }> {
     let file = await this.file();
     if ((file?.version ?? null) !== expectedRevision) throw new SyncConflictError();
-    if (!file) {
-      const folderId = await this.folder();
-      file = await this.client.create({
-        name: FILE_NAME,
-        mimeType: 'application/json',
-        parents: [folderId],
-      });
-      this.location = { ...this.location, fileId: file.id };
-      await this.remember(this.location);
-    }
+    file ??= await this.create('fileId');
     const written = await this.client.upload(file.id, JSON.stringify(doc));
     return { revision: written.version };
   }

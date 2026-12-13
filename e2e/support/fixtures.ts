@@ -318,8 +318,15 @@ function launchOptions() {
     case 'chromium':
       return { channel: 'chromium', headless, args };
     case 'msedge':
-    case 'chrome':
       return { channel: browser, headless, args };
+    case 'chrome':
+      // Branded Chrome ignores --load-extension: `launch` loads the extension through CDP.
+      return {
+        channel: browser,
+        headless,
+        args: ['--enable-unsafe-extension-debugging'],
+        ignoreDefaultArgs: ['--disable-extensions'],
+      };
     case 'brave':
       return { executablePath: process.env.OW_BRAVE_PATH ?? BRAVE_DEFAULT, headless, args };
     default:
@@ -356,10 +363,20 @@ async function launch(userDataDir: string, locale: string | undefined, restoreSe
     timeout: 30_000,
     ...(locale ? { locale } : {}),
   });
-  const sw =
-    context.serviceWorkers().find((w) => w.url().startsWith('chrome-extension://')) ??
-    (await context.waitForEvent('serviceworker', { timeout: 15_000 }));
-  return { context, sw, extensionId: new URL(sw.url()).host };
+  if (process.env.OW_BROWSER === 'chrome') {
+    const session = await context.browser()!.newBrowserCDPSession();
+    await session.send('Extensions.loadUnpacked', { path: EXTENSION_PATH });
+  }
+  try {
+    const sw =
+      context.serviceWorkers().find((w) => w.url().startsWith('chrome-extension://')) ??
+      (await context.waitForEvent('serviceworker', { timeout: 30_000 }));
+    return { context, sw, extensionId: new URL(sw.url()).host };
+  } catch (error) {
+    // Nobody else knows this browser; left open, it would also keep its profile locked.
+    await context.close();
+    throw error;
+  }
 }
 
 /** Starts a browser on a fresh profile; `dispose` closes it and deletes the profile. */

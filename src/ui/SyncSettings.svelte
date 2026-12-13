@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import { t, type MessageKey } from '../shared/i18n';
   import type { FirstSyncMode, SyncStatus } from '../shared/messages';
   import type { UiApi } from './api';
@@ -9,6 +9,7 @@
   let status = $state<SyncStatus | null>(null);
   let clientId = $state('');
   let busy = $state(false);
+  let section = $state<HTMLElement>();
   let error = $state('');
 
   async function refresh(): Promise<void> {
@@ -22,7 +23,11 @@
 
   onMount(() => {
     const unsubscribe = api.subscribe(() => void refresh());
-    void refresh();
+    void (async () => {
+      await refresh();
+      await tick();
+      if (location.hash === '#sync') section?.scrollIntoView?.();
+    })();
     return unsubscribe;
   });
 
@@ -55,17 +60,17 @@
   ];
 </script>
 
-<section class="card" data-testid="sync">
-  <span class="title">
-    <strong>{t('syncTitle')}</strong>
-    <small>{t('syncIntro')}</small>
-  </span>
+<section class="group" id="sync" data-testid="sync" bind:this={section}>
+  <div>
+    <h2>{t('syncTitle')}</h2>
+    <p class="muted">{t('syncIntro')}</p>
+  </div>
 
   {#if status}
     {#if status.awaitingChoice}
       <div class="wizard" data-testid="sync-wizard">
-        <strong>{t('syncChoiceTitle')}</strong>
-        <small>{t('syncChoiceIntro')}</small>
+        <h3>{t('syncChoiceTitle')}</h3>
+        <p class="muted">{t('syncChoiceIntro')}</p>
         {#each CHOICES as choice (choice.mode)}
           <button
             type="button"
@@ -75,25 +80,34 @@
             data-testid={`sync-choice-${choice.mode}`}
           >
             <span>{t(choice.label)}</span>
-            <small>{t(choice.help)}</small>
+            <span class="muted">{t(choice.help)}</span>
           </button>
         {/each}
-        <button type="button" disabled={busy} onclick={disconnect} data-testid="sync-cancel">
+        <button
+          type="button"
+          class="btn"
+          disabled={busy}
+          onclick={disconnect}
+          data-testid="sync-cancel"
+        >
           {t('cancel')}
         </button>
       </div>
     {:else if status.connected}
-      <p data-testid="sync-account">{t('syncAccount', status.account?.email ?? '')}</p>
-      <small data-testid="sync-last">
-        {status.lastSyncAt
-          ? t('syncLast', new Date(status.lastSyncAt).toLocaleString())
-          : t('syncNever')}
-      </small>
+      <div>
+        <p data-testid="sync-account">{t('syncAccount', status.account?.email ?? '')}</p>
+        <p class="muted" data-testid="sync-last">
+          {status.lastSyncAt
+            ? t('syncLast', new Date(status.lastSyncAt).toLocaleString())
+            : t('syncNever')}
+        </p>
+      </div>
       {#if status.authRequired}
         <p class="error" data-testid="sync-auth-required">
           {t('syncAuthRequired')}
           <button
             type="button"
+            class="btn"
             disabled={busy}
             onclick={reauthorize}
             data-testid="sync-reauthorize"
@@ -110,43 +124,62 @@
         </p>
       {/if}
       <div class="row">
-        <button type="button" disabled={busy} onclick={syncNow} data-testid="sync-now">
+        <button
+          type="button"
+          class="btn primary"
+          disabled={busy}
+          onclick={syncNow}
+          data-testid="sync-now"
+        >
           {t('syncNow')}
         </button>
-        <button type="button" disabled={busy} onclick={disconnect} data-testid="sync-disconnect">
+        <button
+          type="button"
+          class="btn"
+          disabled={busy}
+          onclick={disconnect}
+          data-testid="sync-disconnect"
+        >
           {t('syncDisconnect')}
         </button>
       </div>
-      <label class="toggle">
+      <label class="line">
+        <span>
+          {t('syncLiveApply')}
+          <span class="muted help">{t('syncLiveApplyHelp')}</span>
+        </span>
         <input
           type="checkbox"
+          role="switch"
+          class="switch"
           checked={status.liveApply}
           disabled={busy}
           onchange={(e) => setLiveApply((e.currentTarget as HTMLInputElement).checked)}
           data-testid="sync-live-apply"
         />
-        <span>
-          {t('syncLiveApply')}
-          <small>{t('syncLiveApplyHelp')}</small>
-        </span>
       </label>
     {:else}
       {#if !status.clientIdAvailable}
-        <small data-testid="sync-needs-client-id">{t('syncNeedsClientId')}</small>
+        <p class="note" data-testid="sync-needs-client-id">{t('syncNeedsClientId')}</p>
       {/if}
-      <button
-        type="button"
-        class="primary"
-        disabled={busy || !status.clientIdAvailable}
-        onclick={connect}
-        data-testid="sync-connect"
-      >
-        {t('syncConnect')}
-      </button>
+      <div>
+        <button
+          type="button"
+          class="btn primary"
+          disabled={busy || !status.clientIdAvailable}
+          onclick={connect}
+          data-testid="sync-connect"
+        >
+          {t('syncConnect')}
+        </button>
+      </div>
       <details open={!status.clientIdAvailable}>
-        <summary>{t('syncClientId')}</summary>
+        <summary>{t('syncMoreOptions')}</summary>
+        <label for="sync-client-id">{t('syncClientId')}</label>
+        <p class="muted">{t('syncClientIdHelp')}</p>
         <div class="row">
           <input
+            id="sync-client-id"
             type="text"
             bind:value={clientId}
             placeholder="xxxx.apps.googleusercontent.com"
@@ -154,6 +187,7 @@
           />
           <button
             type="button"
+            class="btn"
             disabled={busy}
             onclick={saveClientId}
             data-testid="sync-client-id-save"
@@ -168,72 +202,30 @@
 </section>
 
 <style>
-  .card {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    border-top: 1px solid var(--border);
-    padding-top: 12px;
-    align-items: flex-start;
-  }
-  .title,
-  .wizard,
-  .toggle span {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
   .wizard {
-    gap: 6px;
-    align-self: stretch;
-  }
-  .row {
     display: flex;
-    gap: 8px;
-    align-items: center;
-    flex-wrap: wrap;
-  }
-  .toggle {
-    display: flex;
-    gap: 10px;
+    flex-direction: column;
     align-items: flex-start;
-  }
-  small {
-    color: var(--text-muted);
-  }
-  button {
-    border: 1px solid var(--border);
-    background: transparent;
-    color: var(--text);
-    border-radius: 6px;
-    padding: 4px 10px;
-    cursor: pointer;
-  }
-  button.primary {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--accent-text);
-  }
-  button:disabled {
-    opacity: 0.5;
-    cursor: default;
+    gap: 8px;
   }
   .choice {
+    width: 100%;
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
     text-align: left;
-    padding: 8px 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--control-border);
+    border-radius: 8px;
+    background: transparent;
+    cursor: pointer;
   }
-  input[type='text'] {
-    min-width: 280px;
-    padding: 4px 8px;
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    background: var(--bg);
-    color: var(--text);
+  .choice:hover:not(:disabled) {
+    background: var(--surface-hover);
   }
-  .error {
-    color: var(--danger);
+  .help {
+    display: block;
+  }
+  details .row {
+    margin-top: 6px;
   }
 </style>

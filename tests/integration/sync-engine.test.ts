@@ -1,14 +1,18 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { sameWorkspaces } from '../../src/domain/sync/document';
 import { LAUNCHER_URL } from '../support/fake-browser';
-import { createHarness } from '../support/harness';
+import { OLDER_WRITER_GONE_MS } from '../../src/background/sync-engine';
+import { createHarness, manualClock } from '../support/harness';
 import { MemoryProvider } from '../support/memory-provider';
 
 type Harness = Awaited<ReturnType<typeof createHarness>>;
 
 let devices = 0;
-async function device(provider: MemoryProvider | null = null): Promise<Harness> {
-  const h = await createHarness({ idPrefix: `dev${++devices}` });
+async function device(
+  provider: MemoryProvider | null = null,
+  clock?: ReturnType<typeof manualClock>,
+): Promise<Harness> {
+  const h = await createHarness({ idPrefix: `dev${++devices}`, ...(clock ? { clock } : {}) });
   if (provider) h.app.sync.setProvider(provider);
   return h;
 }
@@ -402,7 +406,8 @@ describe('older devices', () => {
 
   it('keeps icons an older device dropped, rewrites them and records the warning', async () => {
     const provider = new MemoryProvider();
-    const a = await device(provider);
+    const clock = manualClock();
+    const a = await device(provider, clock);
     const { id } = await workspaceIn(a, 'Work', ['https://w.test/']);
     await a.call('workspace.setIcon', { id, icon: 'badge:B' });
     await a.app.sync.sync();
@@ -415,15 +420,78 @@ describe('older devices', () => {
     const seen = (await a.app.sync.readState()).olderWriterSeenAt;
     expect(seen).not.toBeNull();
 
-    // Reading back its own write keeps the warning; a current device's write clears it.
+    // Its own write and, for some minutes, a current device's write keep the warning.
     await a.app.sync.sync();
     expect((await a.app.sync.readState()).olderWriterSeenAt).toBe(seen);
-    const b = await device(provider);
+    const b = await device(provider, clock);
     await b.app.sync.sync();
     await workspaceIn(b, 'Other', ['https://o.test/']);
     await b.app.sync.sync();
     await a.app.sync.sync();
+    expect((await a.app.sync.readState()).olderWriterSeenAt).toBe(seen);
+    clock.advance(OLDER_WRITER_GONE_MS);
+    await workspaceIn(b, 'Third', ['https://t.test/']);
+    await b.app.sync.sync();
+    await a.app.sync.sync();
     expect((await a.app.sync.readState()).olderWriterSeenAt).toBeNull();
+  });
+
+  it('gives a new device the icons that an older device removed', async () => {
+    const provider = new MemoryProvider();
+    const a = await device(provider);
+    const work = await workspaceIn(a, 'Work', ['https://w.test/']);
+    const home = await workspaceIn(a, 'Home', ['https://h.test/']);
+    await a.call('workspace.setIcon', { id: work.id, icon: 'badge:B' });
+    await a.app.sync.sync();
+    expect(provider.icons).toEqual({ [work.id]: 'badge:B' });
+
+    olderDeviceRewrites(provider);
+    const b = await device(provider);
+    expect(await b.app.sync.sync()).toMatchObject({ status: 'ok', pushed: true });
+    expect(b.stored().workspaces[work.id]?.icon).toBe('badge:B');
+    expect(b.stored().workspaces[home.id]?.icon).toBeUndefined();
+    expect(provider.doc?.workspaces[work.id]?.icon).toBe('badge:B');
+    // Nothing changed in the copy, so nobody writes it again.
+    await a.app.sync.sync();
+    expect(provider.iconWrites).toBe(1);
+
+    await a.call('workspace.delete', { id: work.id });
+    await a.call('workspace.setIcon', { id: home.id, icon: 'glyph:H' });
+    await a.app.sync.sync();
+    expect(provider.icons).toEqual({ [home.id]: 'glyph:H' });
+  });
+
+  it('prefers a known icon over an outdated copy', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const provider = new MemoryProvider();
+    const a = await device(provider);
+    const { id } = await workspaceIn(a, 'Work', ['https://w.test/']);
+    await a.call('workspace.setIcon', { id, icon: 'badge:B' });
+    await a.app.sync.sync();
+    const outdated = provider.icons;
+    provider.icons = null;
+    await a.call('workspace.setIcon', { id, icon: 'badge:C' });
+    // The copy fails, the sync does not.
+    expect(await a.app.sync.sync()).toMatchObject({ status: 'ok' });
+    provider.icons = outdated;
+    olderDeviceRewrites(provider);
+    await a.app.sync.sync();
+    expect(a.stored().workspaces[id]?.icon).toBe('badge:C');
+    expect(provider.icons).toEqual({ [id]: 'badge:C' });
+    vi.restoreAllMocks();
+  });
+
+  it('syncs without the icon copy when it cannot be read', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const provider = new MemoryProvider();
+    const a = await device(provider);
+    await workspaceIn(a, 'Work', ['https://w.test/']);
+    await a.app.sync.sync();
+    provider.icons = null;
+    const b = await device(provider);
+    expect(await b.app.sync.sync()).toMatchObject({ status: 'ok', changedLocal: true });
+    expect(warn).toHaveBeenCalled();
+    vi.restoreAllMocks();
   });
 
   it('a reset to the app icon on one device reaches the other', async () => {

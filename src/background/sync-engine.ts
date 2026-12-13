@@ -25,7 +25,13 @@ export interface SyncProvider {
   read(): Promise<{ doc: SyncDoc | null; revision: string | null }>;
   /** Writes `doc` if the remote revision is still `expectedRevision`; else SyncConflictError. */
   write(doc: SyncDoc, expectedRevision: string | null): Promise<{ revision: string }>;
+  /** Workspace icons kept where versions before icons do not write: workspace id -> icon. */
+  readIcons?(): Promise<Record<string, string>>;
+  writeIcons?(icons: Record<string, string>): Promise<void>;
 }
+
+/** An older device that still writes is seen again within this time: the warning stays. */
+export const OLDER_WRITER_GONE_MS = 10 * 60 * 1000;
 
 /** First connection (no base): merge both sides, take the remote, or push the local data. */
 export type { FirstSyncMode };
@@ -42,6 +48,8 @@ export interface SyncState {
   pending: string[];
   /** Last time a document written by another device with an older version (no writer) was read. */
   olderWriterSeenAt: number | null;
+  /** Icons (as JSON) this device last found or wrote in the provider's icon copy. */
+  savedIcons: string | null;
 }
 
 export type SyncResult =
@@ -60,6 +68,7 @@ const EMPTY_STATE: SyncState = {
   lastErrorCode: null,
   pending: [],
   olderWriterSeenAt: null,
+  savedIcons: null,
 };
 
 export interface SyncEngineDeps {
@@ -147,6 +156,53 @@ export class SyncEngine {
     return this.sync({ force: [workspaceId] });
   }
 
+  /**
+   * Adds icons that a version before icons removed from the document. An icon this device has seen
+   * stays as it is there: the merge keeps it, and the copy could be older.
+   */
+  private async restoreIcons(
+    provider: SyncProvider,
+    doc: SyncDoc | null,
+    base: SyncDoc | null,
+  ): Promise<SyncDoc | null> {
+    if (!doc || !provider.readIcons || (doc.writer && base)) return doc;
+    const missing = Object.values(doc.workspaces).filter(
+      (ws) => ws.icon === undefined && base?.workspaces[ws.id]?.icon === undefined,
+    );
+    if (missing.length === 0) return doc;
+    try {
+      const icons = await provider.readIcons();
+      const workspaces = { ...doc.workspaces };
+      for (const ws of missing) {
+        const icon = icons[ws.id];
+        if (icon !== undefined) workspaces[ws.id] = { ...ws, icon };
+      }
+      return { ...doc, workspaces };
+    } catch (error) {
+      console.warn('[OpenWorkspaces] icon copy could not be read', error);
+      return doc;
+    }
+  }
+
+  /** Updates the copy of the icons after a successful sync. A failure is tried again next time. */
+  private async saveIcons(provider: SyncProvider, doc: SyncDoc): Promise<void> {
+    if (!provider.readIcons || !provider.writeIcons) return;
+    const mine = iconsOf(doc);
+    if (Object.keys(mine).length === 0) return;
+    const json = JSON.stringify(mine);
+    if (json === (await this.readState()).savedIcons) return;
+    try {
+      const saved = await provider.readIcons();
+      // Icons of workspaces whose icon this device does not know stay in the copy.
+      const kept = Object.entries(saved).filter(([id]) => doc.workspaces[id]);
+      const next = sorted({ ...Object.fromEntries(kept), ...mine });
+      if (JSON.stringify(next) !== JSON.stringify(sorted(saved))) await provider.writeIcons(next);
+      await this.writeState({ savedIcons: json });
+    } catch (error) {
+      console.warn('[OpenWorkspaces] icon copy could not be written', error);
+    }
+  }
+
   /** One full cycle: read, merge, apply locally, write back (retrying on conflicts). */
   sync(options: { mode?: FirstSyncMode; force?: string[] } = {}): Promise<SyncResult> {
     return this.mutex.run(async () => {
@@ -163,20 +219,20 @@ export class SyncEngine {
           // A document changed by another device (revision differs from ours) without a writer
           // stamp was written by an older version; a stamped one by a current version.
           const foreign = remote.doc !== null && remote.revision !== state.revision;
-          const olderWriterSeenAt = !foreign
-            ? state.olderWriterSeenAt
-            : remote.doc?.writer
-              ? null
-              : now;
+          let { olderWriterSeenAt } = state;
+          if (foreign && !remote.doc?.writer) olderWriterSeenAt = now;
+          else if (foreign && now - (olderWriterSeenAt ?? 0) >= OLDER_WRITER_GONE_MS)
+            olderWriterSeenAt = null;
+          const remoteDoc = await this.restoreIcons(provider, remote.doc, state.base);
           let merged: SyncDoc | null = null;
           let base: SyncDoc | null = null;
           let pending: string[] = [];
           const result = await applier.apply(
             (current, open) => {
               const local = toSyncDoc(current, state.base, now);
-              if (mode === 'upload-local' || !remote.doc) merged = local;
-              else if (mode === 'replace-local') merged = pruneDoc(remote.doc, now);
-              else merged = pruneDoc(mergeDocs(state.base, local, remote.doc), now);
+              if (mode === 'upload-local' || !remoteDoc) merged = local;
+              else if (mode === 'replace-local') merged = pruneDoc(remoteDoc, now);
+              else merged = pruneDoc(mergeDocs(state.base, local, remoteDoc), now);
               const next: Record<string, WorkspaceMap[string]> = { ...fromSyncDoc(merged) };
               base = merged;
               pending = [];
@@ -219,6 +275,7 @@ export class SyncEngine {
               lastErrorAt: null,
               lastErrorCode: null,
             });
+            await this.saveIcons(provider, doc);
             return { status: 'ok', changedLocal, pushed: false };
           }
           try {
@@ -234,6 +291,7 @@ export class SyncEngine {
               lastErrorAt: null,
               lastErrorCode: null,
             });
+            await this.saveIcons(provider, doc);
             return { status: 'ok', changedLocal, pushed: true };
           } catch (error) {
             if (!(error instanceof SyncConflictError)) throw error;
@@ -245,4 +303,13 @@ export class SyncEngine {
       }
     });
   }
+}
+
+const sorted = (icons: Record<string, string>): Record<string, string> =>
+  Object.fromEntries(Object.entries(icons).sort(([a], [b]) => (a < b ? -1 : 1)));
+
+function iconsOf(doc: SyncDoc): Record<string, string> {
+  const icons: Record<string, string> = {};
+  for (const ws of Object.values(doc.workspaces)) if (ws.icon !== undefined) icons[ws.id] = ws.icon;
+  return sorted(icons);
 }

@@ -237,6 +237,11 @@
     if (mode === 'popup') onClose();
   }
 
+  async function openSyncSettings(): Promise<void> {
+    const ok = await run(() => api.call('settings.open', { windowId, section: 'sync' }));
+    if (ok && mode === 'popup') onClose();
+  }
+
   function openTabEditor(): void {
     if (!menuFor) return;
     tabsFor = menuFor.id;
@@ -341,6 +346,15 @@
 
   {#if readOnly}
     <p class="banner error" role="alert" data-testid="future-version">{t('errorFutureVersion')}</p>
+  {/if}
+
+  {#if view?.signInNeeded}
+    <p class="banner notice" role="status" data-testid="sign-in-needed">
+      <span>{t('syncPausedTitle')}</span>
+      <button class="ghost" type="button" onclick={openSyncSettings} data-testid="open-sync">
+        {t('syncPausedAction')}
+      </button>
+    </p>
   {/if}
 
   {#if tabsFor}
@@ -678,6 +692,20 @@
   .filter:focus,
   .rename:focus {
     border-color: var(--accent);
+  }
+  .banner.notice {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 8px;
+    border-radius: 6px;
+    background: var(--danger-bg);
+    color: var(--danger);
+    font-size: 12px;
+  }
+  .banner.notice button {
+    flex: none;
   }
   .field-error,
   .banner.error {

@@ -13,6 +13,21 @@ export class MemoryProvider implements SyncProvider {
   /** Runs before each write (e.g. to simulate another device writing first). */
   beforeWrite: (() => void | Promise<void>) | null = null;
 
+  /** Copy of the icons; null makes reading and writing it fail. */
+  icons: Record<string, string> | null = {};
+  iconWrites = 0;
+
+  async readIcons(): Promise<Record<string, string>> {
+    if (!this.icons) throw new Error('icon copy unavailable');
+    return { ...this.icons };
+  }
+
+  async writeIcons(icons: Record<string, string>): Promise<void> {
+    if (!this.icons) throw new Error('icon copy unavailable');
+    this.icons = { ...icons };
+    this.iconWrites++;
+  }
+
   async read(): Promise<{ doc: SyncDoc | null; revision: string | null }> {
     this.reads++;
     if (this.failRead) {

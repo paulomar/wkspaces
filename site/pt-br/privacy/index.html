@@ -34,12 +34,23 @@
         </li>
         <li>
           Se você conectar o Google Drive: o nome e o e-mail dessa conta Google (mostrados nas
-          configurações), os identificadores do arquivo de sincronização e uma cópia dos últimos
+          configurações), os identificadores dos arquivos de sincronização e uma cópia dos últimos
           dados sincronizados. O token de acesso temporário fica só na memória, até o navegador ser
-          fechado.
+          fechado; se a extensão precisar reiniciar a si mesma, ele fica no disco durante esse
+          momento.
         </li>
       </ul>
       <p>A extensão não lê nem altera o conteúdo das páginas que você visita.</p>
+      <h2>Aplicativo auxiliar opcional para Windows</h2>
+      <p>
+        Se você instalar o aplicativo auxiliar e conectá-lo nas configurações, a extensão informa a
+        ele o título, a posição e o espaço de trabalho (nome e ícone) de cada janela do navegador,
+        no mesmo computador. O aplicativo usa isso só para mostrar o espaço de trabalho nas janelas.
+        A janela de status também mostra quais navegadores, entre Chrome, Edge e Brave, estão
+        rodando sem janelas. Ele não usa a rede, salva apenas se você o desligou e não registra
+        nada. O nome do espaço de trabalho passa a fazer parte do título da janela, então outros
+        programas do computador e o compartilhamento de tela podem mostrá-lo.
+      </p>
       <h2>O que é enviado, e para quem</h2>
       <p>
         Nada é enviado a menos que você clique em "Conectar ao Google Drive". A partir daí, a
@@ -50,9 +61,9 @@
           A página de login do Google, onde você permite o acesso. A extensão nunca vê a sua senha.
         </li>
         <li>
-          O Google Drive, onde os espaços de trabalho ficam em um arquivo na pasta "OpenWorkspaces"
-          do seu Drive. A permissão pedida só dá acesso aos arquivos criados pela extensão, não aos
-          seus outros arquivos.
+          O Google Drive, onde os espaços de trabalho e seus ícones ficam em dois arquivos na pasta
+          "OpenWorkspaces" do seu Drive. A permissão pedida só dá acesso aos arquivos criados pela
+          extensão, não aos seus outros arquivos.
         </li>
       </ul>
       <p>
@@ -82,6 +93,9 @@
         <li>
           <strong>No navegador:</strong> exclua espaços de trabalho ou cópias de segurança na
           extensão, ou remova a extensão para apagar tudo o que ela guardou.
+        </li>
+        <li>
+          <strong>Aplicativo auxiliar:</strong> remova-o em Configurações do Windows, Aplicativos.
         </li>
         <li>
           <strong>No Google Drive:</strong> exclua a pasta "OpenWorkspaces" e esvazie a lixeira.

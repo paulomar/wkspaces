@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { ICON_SYMBOLS } from '../../src/domain/icons';
+import { ICON_SYMBOLS, type ResolvedIcon } from '../../src/domain/icons';
 import {
   APP_COLOR,
   APP_ICON_URL,
+  drawIcon,
   iconSvg,
   inkFor,
   svgDataUrl,
   workspaceIconUrl,
-} from '../../src/ui/glyph';
+} from '../../src/shared/glyph';
 
 describe('inkFor', () => {
   it('uses white on dark fills and near-black on light fills', () => {
@@ -60,5 +61,61 @@ describe('icon URLs', () => {
       svgDataUrl(iconSvg({ style: 'app' }, '#881798')),
     );
     expect(decodeURIComponent(APP_ICON_URL)).toContain(APP_COLOR);
+  });
+});
+
+describe('drawIcon', () => {
+  /** Records what is drawn, with the style in effect. */
+  function draw(icon: ResolvedIcon, color: string) {
+    const log: string[] = [];
+    const ctx = {
+      globalAlpha: 1,
+      beginPath: () => undefined,
+      save: () => undefined,
+      restore: () => void (ctx.globalAlpha = 1),
+      translate: () => undefined,
+      scale: (x: number) => log.push(`scale ${x}`),
+      roundRect: (...args: number[]) => log.push(`rect ${args.join(' ')} @${ctx.globalAlpha}`),
+      arc: (x: number, y: number, r: number) => log.push(`circle ${x} ${y} ${r}`),
+      fill: () => log.push(`fill ${ctx.fillStyle}`),
+      stroke: (path?: string) => log.push(`stroke ${ctx.strokeStyle} ${path ?? ''}`.trim()),
+      fillText: (text: string, x: number, y: number) =>
+        log.push(`text ${text} ${x} ${y} ${ctx.fillStyle}`),
+    } as Record<string, unknown>;
+    drawIcon(ctx as never, 48, icon, color, (data) => data as never);
+    return log;
+  }
+
+  it('draws the four squares of the app icon', () => {
+    expect(draw({ style: 'app' }, '#107c10')).toEqual([
+      'scale 2',
+      'rect 3 3 8 8 2 @1',
+      'fill #107C10',
+      'rect 13 3 8 8 2 @0.75',
+      'fill #107C10',
+      'rect 3 13 8 8 2 @0.75',
+      'fill #107C10',
+      'rect 13 13 8 8 2 @0.5',
+      'fill #107C10',
+    ]);
+  });
+
+  it('adds the badge with its letter', () => {
+    const log = draw({ style: 'badge', text: 'W' }, '#FFEB3B');
+    expect(log.slice(-4)).toEqual([
+      'circle 16.5 16.5 7',
+      'fill #FFEB3B',
+      'stroke #FFFFFF',
+      'text W 16.5 20 #1B1B1B',
+    ]);
+  });
+
+  it('draws replacement letters and symbols on a square', () => {
+    expect(draw({ style: 'glyph', text: '7' }, '#008272').slice(1)).toEqual([
+      'rect 0 0 24 24 5 @1',
+      'fill #008272',
+      'text 7 12 17.6 #FFFFFF',
+    ]);
+    expect(draw({ style: 'glyph', symbol: 'home' }, '#008272').at(-1)).toMatch(/^stroke #FFFFFF M/);
   });
 });

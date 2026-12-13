@@ -52,7 +52,7 @@ describe('migration v1 -> v2', () => {
     });
     expect(state.device).toEqual({
       bindings: { '7': 'w1' },
-      settings: { showLauncherTab: false, workspaceSort: 'manual' },
+      settings: { showLauncherTab: false, workspaceSort: 'manual', taskbarCompanion: false },
     });
   });
 });

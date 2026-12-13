@@ -12,11 +12,11 @@ src/
   sync/google/ Google auth (launchWebAuthFlow), Drive REST client, GoogleDriveProvider
   background/  service-worker services: WindowBinder, LauncherTabManager, SessionRestorer,
                ContextMenuManager, SnapshotStore, StateApplier,
-               SyncEngine, SyncController, router, view
-  shared/      message contracts, i18n, clock/id generators
+               SyncEngine, SyncController, TaskbarCompanion, router, view
+  shared/      message contracts, i18n, clock/id generators; glyph.ts draws workspace icons as
+               SVG data URLs (lists, launcher tab favicon) or on a canvas (taskbar)
   ui/          Svelte components (Launcher, ManageWorkspaces, IconPicker, TabEditor, ImportGuide,
-               LauncherTab, Settings) + UiApi client; glyph.ts draws workspace icons as SVG
-               data URLs (list images and the launcher tab favicon)
+               LauncherTab, Settings) + UiApi client
   entrypoints/ WXT entrypoints: background, launcher and import (unlisted pages), popup, options
 ```
 
@@ -34,6 +34,7 @@ src/
  |    |-- StateApplier ------- external changes -> storage + open windows  |
  |    |-- SyncEngine --------- read/merge/apply/write via SyncProvider     |
  |    |-- SyncController ----- Drive connection, wizard, alarms/focus checks|
+ |    |-- TaskbarCompanion --- windows and icons -> Windows companion app   |
  |    '-- Repository -------- FIFO mutex: read -> pure op -> write diff  |
  +----------------------------------|------------------------------------+
                                     v
@@ -53,16 +54,17 @@ src/
 
 ## Data model (schema v2)
 
-| Key                        | Content                                                                                   | Shared by sync |
-| -------------------------- | ----------------------------------------------------------------------------------------- | -------------- |
-| `ow.meta`                  | `{ schemaVersion, deviceId }`                                                             | no             |
-| `ow.workspaces`            | `{ [id]: Workspace }` (below)                                                             | yes (future)   |
-| `ow.device`                | `{ bindings: { [windowId]: workspaceId }, settings: { showLauncherTab, workspaceSort } }` | no             |
-| `ow.sync`                  | engine state: last merged document (base), revision, last sync/error                      | no             |
-| `ow.snapshots`             | backups `{ id, createdAt, reason, workspaceCount, workspaces }`                           | no             |
-| session `ow.tabIdMap`      | live tab id -> stable saved tab id                                                        | no             |
-| session `ow.groupIdMap`    | live group id -> stable saved group id                                                    | no             |
-| session `ow.lastActiveTab` | window id -> last non-launcher tab                                                        | no             |
+| Key                        | Content                                                                                                     | Shared by sync |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------- | -------------- |
+| `ow.meta`                  | `{ schemaVersion, deviceId }`                                                                               | no             |
+| `ow.workspaces`            | `{ [id]: Workspace }` (below)                                                                               | yes (future)   |
+| `ow.device`                | `{ bindings: { [windowId]: workspaceId }, settings: { showLauncherTab, workspaceSort, taskbarCompanion } }` | no             |
+| `ow.sync`                  | engine state: last merged document (base), revision, last sync/error, saved icons                           | no             |
+| `ow.snapshots`             | backups `{ id, createdAt, reason, workspaceCount, workspaces }`                                             | no             |
+| session `ow.tabIdMap`      | live tab id -> stable saved tab id                                                                          | no             |
+| session `ow.groupIdMap`    | live group id -> stable saved group id                                                                      | no             |
+| session `ow.lastActiveTab` | window id -> last non-launcher tab                                                                          | no             |
+| session `ow.windowOrder`   | window ids, used last first (companion)                                                                     | no             |
 
 ```
 Workspace  = { id, name, color, icon?, sortKey, tabs: SavedTab[], groups: SavedGroup[], createdAt, updatedAt }
@@ -77,7 +79,8 @@ SavedGroup = { id, title, color: grey|blue|red|yellow|green|pink|purple|cyan|ora
   never wins; a reset to the app icon is stored as an explicit `app`.
 - The sync document carries `writer: { version, at }` (ignored by comparisons). A document changed
   by another device without it was written by an older version: the engine records
-  `olderWriterSeenAt` and settings warn for 24 hours. The launcher tab sets
+  `olderWriterSeenAt` and settings warn for 24 hours; a current document ends the warning only when the
+  last sighting is 10 minutes old, because both devices may write in turns. The launcher tab sets
   its own `document.title` and favicon from the window's workspace (`ui/tab-identity.ts`).
 - IDs are UUIDs; saved tab and group IDs stay stable across navigation, close/reopen and browser
   restarts (live tabs are matched to saved tabs by URL, in order: `matchTabs`).
@@ -136,11 +139,56 @@ non-empty window. `import.html` is a static guide (`ImportGuide`), opened or foc
   again"). `GoogleDriveProvider` stores one JSON file in the `OpenWorkspaces` folder; the Drive
   file `version` is the revision (checked right before each upload; a lost race is merged on the
   next cycle).
+- **Icon copy:** versions before icons drop them when they rewrite the document, so `openworkspaces-icons.json`
+  keeps `{ [workspaceId]: icon }` in the same folder. It is written when icons changed, and read when the
+  document has no writer stamp or at a first sync, for icons that neither document nor base know. Its
+  failures never fail a sync.
+- **Sign-in:** the silent renewal sends the connected account as `login_hint`; after a failure it is tried
+  again every 10 minutes. Meanwhile the toolbar button has a "!" (`ToolbarPort`) and the launcher a notice.
+  `ExtensionRestarter` carries the token through its own restart in `ow.carriedToken`.
 - **Latency/cost:** push = 2 s debounce + metadata + upload (~1-2 s). Pull = alarm every 30 s,
   browser startup, window focus (throttled to 10 s): one metadata request, a full sync only when
   the version changed. Idle cost ~2 small requests per minute per browser.
 - **Test endpoint:** `ow.syncConfig.endpoint` may point the Drive client at a loopback fake Drive
   (static token, no Google sign-in); non-loopback URLs are rejected.
+
+## Windows companion app
+
+`TaskbarCompanion` (extension) talks to `companion/` (C#, Native AOT) through Native Messaging while the
+device setting `taskbarCompanion` is on. Extensions cannot change window titles or icons; the app can.
+
+```
+ extension                                companion
+   hello {protocol: 1, extension}  --->
+                                   <---   hello {protocols: [1], version}
+   icon {key, png}                 --->   once per distinct icon and connection
+   windows [{id, title, bounds,    --->   match, label, restore
+     state, focused, name, iconKey,
+     recent?}]
+                                   <---   error {code}
+                                   <---   open-settings {}
+                                   <---   mode {mode: on | off | quit}
+```
+
+- A context that was running when `nativeMessaging` was granted cannot use it. After the first permission
+  `ExtensionRestarter` therefore restarts the extension once and opens the settings page again. Windows
+  that only hold pages of the extension get a temporary tab first, because the browser closes those pages.
+- The browser starts one copy per profile and ends it by closing the connection; the app then restores
+  titles and icons. After an unexpected end the extension starts it again after 1, 2 and 4 s.
+- `Matcher` pairs the extension's window ids with window handles by title, then position, then settled focus,
+  then the order of last use (`recent` against the z-order, for complete groups of equal windows). A new
+  pair must hold for 200 ms, and focus held for 1.5 s corrects a wrong one. `Labeler.Tick` compares again
+  every second, so that late titles and replaced icons need no event. A window property marks the windows
+  labeled by a running copy, so that another profile of the same browser leaves them alone.
+- The browser's own title changes are caught by a window event hook and get the name back at once.
+- Registration under `HKCU` for Chrome (also read by Brave), Edge and Chromium, only for this extension's
+  ID. `nativeMessaging` is an optional permission, requested when the user connects.
+- `ModeStore` (`HKCU\Software\OpenWorkspaces Companion`) holds the user's choice for all browsers. `off`: copies
+  stay connected and restore the windows. `quit`: all copies end, and copies started later end at once;
+  the extension then tries again when the browser is used, at most every 10 s. Opening the app ends `quit`.
+- The icon near the clock is a separate copy (`--tray`), one per Windows user, started by the setup or by
+  any browser's copy. Browser copies report browser and window counts to it with `WM_COPYDATA`, never
+  titles or names. Setup and status use the Windows task dialog (`Dialogs`, `Setup`, `Texts`).
 
 ## Testing
 
@@ -150,17 +198,21 @@ non-empty window. `import.html` is a static guide (`ImportGuide`), opened or foc
 | Integration | Vitest + fake browser (+ in-memory provider, fake Drive) | `tests/integration` |
 | Component   | Vitest + jsdom + Testing Library                         | `tests/component`   |
 | E2E         | Playwright loading the real unpacked build               | `e2e/`              |
+| Companion   | xUnit; Playwright with real windows on Windows           | `companion/`        |
 
 - Coverage gate: 85% lines/branches/functions/statements on domain, storage, background, shared, sync.
-- E2E browser: `OW_BROWSER=chromium|msedge|brave` (headless by default; `OW_HEADLESS=0` shows
-  windows). Branded Google Chrome (137+) ignores `--load-extension`, so Chrome coverage comes from
-  Playwright Chromium. The E2E profile disables browser close-confirmation prompts; restart
+- E2E browser: `OW_BROWSER=chromium|msedge|brave|chrome` (headless by default; `OW_HEADLESS=0` shows
+  windows). CI covers Chrome through Playwright Chromium. Branded Google Chrome (`chrome`) ignores
+  `--load-extension`, so the fixtures load the extension through CDP there. The E2E profile disables browser close-confirmation prompts; restart
   scenarios relaunch the same profile with `--restore-last-session`. Multi-device scenarios start
   a second profile (`newDevice` fixture) and sync through the fake Drive served by
   `e2e/support/server.mjs` (`/drive-api/<namespace>`, shared with unit tests).
 - CI (GitHub Actions): lint, typecheck, unit/integration/component with coverage, build, E2E on
   Chromium and Edge, and a gitleaks scan of the whole history (exceptions in `.gitleaks.toml`).
   Third-party actions are pinned by commit and updated by Dependabot.
+- The `Companion` workflow tests the Windows app on every change and weekly, with real windows on Edge
+  and Chromium. Its test build has `nativeMessaging` granted, because automation cannot answer the
+  browser's permission question.
 - Releases: one build per tag. `scripts/release-zip.mjs` zips it for GitHub; `scripts/release-store.mjs`
   derives the Chrome Web Store package from it (no manifest `key`, forbidden files rejected) and
   `scripts/submit-store.mjs` submits it through the store API v2 with a service account.

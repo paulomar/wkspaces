@@ -23,6 +23,7 @@ them with `pnpm store:images`.
 > • Reattaches your windows after the browser restarts
 > • Optional sync between Chrome, Edge and Brave through your own Google Drive
 > • Automatic backups, and export to a file
+> • Windows: show each workspace in the taskbar and Alt+Tab (optional, needs a small free app)
 >
 > Your data stays in your browser and, only if you connect it, in your own Google Drive. No account,
 > ads or tracking. Free and open source.
@@ -38,6 +39,8 @@ them with `pnpm store:images`.
 > • Reconecta as janelas depois que o navegador reinicia
 > • Sincronização opcional entre Chrome, Edge e Brave pelo seu próprio Google Drive
 > • Cópias de segurança automáticas e exportação para um arquivo
+> • Windows: mostre cada espaço de trabalho na barra de tarefas e no Alt+Tab (opcional, precisa de um
+> pequeno aplicativo gratuito)
 >
 > Seus dados ficam no seu navegador e, só se você conectar, no seu próprio Google Drive. Sem conta,
 > anúncios ou rastreamento. Gratuito e de código aberto.
@@ -47,15 +50,16 @@ them with `pnpm store:images`.
 **Single purpose:** Organize browser windows into workspaces: save the tabs of each window, restore
 them later and, optionally, sync them through the user's own Google Drive.
 
-| Permission           | Justification                                                                                                                                                                |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `tabs`               | A workspace is a saved list of tabs. The extension reads the address and title of the tabs in workspace windows to save them and to reopen them. Page content is never read. |
-| `tabGroups`          | Saves and restores the title, color and collapsed state of the tab groups in a workspace.                                                                                    |
-| `storage`            | Keeps workspaces, settings and backups in the browser.                                                                                                                       |
-| `contextMenus`       | Adds "Move tab to workspace" to the page's context menu.                                                                                                                     |
-| `identity`           | Opens Google's sign-in page when the user clicks "Connect Google Drive".                                                                                                     |
-| `alarms`             | Checks Google Drive periodically for changes made in another browser, only while connected.                                                                                  |
-| `www.googleapis.com` | Reads and writes the sync file in the user's Google Drive (scope `drive.file`: only files created by the extension), only while connected.                                   |
+| Permission                   | Justification                                                                                                                                                                                                                                                                                    |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `tabs`                       | A workspace is a saved list of tabs. The extension reads the address and title of the tabs in workspace windows to save them and to reopen them. Page content is never read.                                                                                                                     |
+| `tabGroups`                  | Saves and restores the title, color and collapsed state of the tab groups in a workspace.                                                                                                                                                                                                        |
+| `storage`                    | Keeps workspaces, settings and backups in the browser.                                                                                                                                                                                                                                           |
+| `contextMenus`               | Adds "Move tab to workspace" to the page's context menu.                                                                                                                                                                                                                                         |
+| `identity`                   | Opens Google's sign-in page when the user clicks "Connect Google Drive".                                                                                                                                                                                                                         |
+| `alarms`                     | Checks Google Drive periodically for changes made in another browser, only while connected.                                                                                                                                                                                                      |
+| `www.googleapis.com`         | Reads and writes the sync file in the user's Google Drive (scope `drive.file`: only files created by the extension), only while connected.                                                                                                                                                       |
+| `nativeMessaging` (optional) | Requested only when the user chooses "Connect" under "Workspaces in the Windows taskbar". Sends window titles, positions and workspace names to the optional open source companion app on the same computer, which shows the workspace in the Windows taskbar. Everything else works without it. |
 
 **Remote code:** No.
 
@@ -74,3 +78,6 @@ Visibility **Unlisted**, all regions, free.
 
 > No account is needed: all features except sync work offline. To try it, click the toolbar button,
 > then "New", and give the workspace a name.
+>
+> On Windows, the settings page offers an optional companion app. The extension never downloads or installs
+> it: the user does, from https://github.com/paulomar/wkspaces/releases. Its source is in `companion/`.

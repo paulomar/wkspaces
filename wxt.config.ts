@@ -13,6 +13,8 @@ export default defineConfig({
     // Fixed public key: keeps the unpacked extension ID identical on every browser/machine.
     key: extensionKey.key,
     permissions: ['tabs', 'tabGroups', 'storage', 'contextMenus', 'identity', 'alarms'],
+    // Requested only when the user turns on the taskbar companion.
+    optional_permissions: ['nativeMessaging'],
     host_permissions: ['https://www.googleapis.com/*'],
     action: {
       default_title: '__MSG_extName__',
