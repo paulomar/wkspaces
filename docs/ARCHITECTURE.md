@@ -159,4 +159,5 @@ non-empty window. `import.html` is a static guide (`ImportGuide`), opened or foc
   a second profile (`newDevice` fixture) and sync through the fake Drive served by
   `e2e/support/server.mjs` (`/drive-api/<namespace>`, shared with unit tests).
 - CI (GitHub Actions): lint, typecheck, unit/integration/component with coverage, build, E2E on
-  Chromium.
+  Chromium and Edge, and a gitleaks scan of the whole history (exceptions in `.gitleaks.toml`).
+  Third-party actions are pinned by commit and updated by Dependabot.

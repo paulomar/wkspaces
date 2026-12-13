@@ -15,7 +15,7 @@ context: |
   Quality gates: unit + integration + E2E tests are mandatory for every behavior change;
   coverage >= 85% lines/branches on domain, storage and sync layers; CI (GitHub Actions)
   must be green before merging.
-  Git: private repo github.com/paulomar/wkspaces; one branch per OpenSpec change
+  Git: public repo github.com/paulomar/wkspaces; one branch per OpenSpec change
   (feat/<change-name>), Conventional Commits, PR, squash-merge to main after green CI,
   annotated SemVer tag per merged change (0.x until v1.0.0).
   Docs: keep docs/PRODUCT.md (product overview + decisions) and docs/ARCHITECTURE.md

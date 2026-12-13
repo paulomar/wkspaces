@@ -1,0 +1,13 @@
+title = "OpenWorkspaces secret scan"
+
+[extend]
+useDefault = true
+
+# The manifest "key" is the extension's public key (it fixes the extension ID), not a secret.
+# The prefix only matches public keys: a private key in this file is still reported.
+[[allowlists]]
+description = "Public key of the extension"
+condition = "AND"
+paths = ['''^extension-key\.json$''']
+regexTarget = "line"
+regexes = ['''"key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8A''']
