@@ -42,9 +42,18 @@
 - [x] 6.2 Update README, `docs/PRODUCT.md`, `docs/ARCHITECTURE.md`, `docs/RELEASE.md`, the privacy policy and the store texts
 - [x] 6.3 Code signing policy and ready-to-send SignPath Foundation request for the user
 
-## 7. Release
+## 7. Second revision after the user's installation
 
-- [ ] 7.1 CHANGELOG and version 1.6.0; all checks and coverage; pull request with green CI; squash-merge
-- [ ] 7.2 Tag `companion-v1.0.0`, verify the published installer, then tag `v1.6.0`
-- [ ] 7.3 User check with the downloaded installer: Windows warning, permission prompt, preview and Alt+Tab
-- [ ] 7.4 Archive the change through a pull request with green CI
+- [ ] 7.1 Labels: comparison every second and on any title change, order of last use, correction by focus, waiting windows; unit tests
+- [ ] 7.2 App: `off`/`quit` mode, menu and status buttons, browsers in the background, version 1.1.0; unit tests
+- [ ] 7.3 Extension: order of last use, app modes, quiet reconnection after quit, settings page states; tests
+- [ ] 7.4 Icons file on Drive, restore after an older device, steadier and clearer warning; unit and integration tests
+- [ ] 7.5 Google sign-in: account in the renewal, kept during the own restart, visible when lost; tests
+- [ ] 7.6 Windows CI: late titles, equal windows, off/on, quit and open again, with pictures; all suites, coverage, docs
+
+## 8. Release
+
+- [ ] 8.1 CHANGELOG and version 1.6.0; all checks and coverage; pull request with green CI; squash-merge
+- [ ] 8.2 Tag `companion-v1.1.0`, verify the published installer, then tag `v1.6.0`
+- [ ] 8.3 User check with the downloaded installer: Windows warning, permission prompt, preview and Alt+Tab
+- [ ] 8.4 Archive the change through a pull request with green CI

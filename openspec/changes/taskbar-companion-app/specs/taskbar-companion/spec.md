@@ -27,13 +27,30 @@ without a workspace SHALL keep the browser's title and icon.
 - **WHEN** a window is not bound to a workspace, or its workspace is deleted
 - **THEN** it has the browser's own title and icon
 
+### Requirement: No window left behind
+While the feature is on and connected, the app SHALL check all windows at least every two seconds and give
+missing names and icons back, without waiting for an action of the user.
+
+#### Scenario: Title arrives late
+- **WHEN** Windows shows the new title of a window later than the extension reports it
+- **THEN** the window gets its name and icon within two seconds, without a change of tab or focus
+
+#### Scenario: Icon replaced
+- **WHEN** the browser puts its own icon back on a window with a workspace
+- **THEN** the window shows the workspace's icon again within two seconds
+
 ### Requirement: Never a wrong name
-A window SHALL only be labeled when it is identified without ambiguity. An ambiguous window SHALL stay
-without a name until it can be identified, at the latest after it has had focus for one second.
+A window SHALL only be labeled when it is identified without ambiguity by its title, position, focus or the
+order in which the windows were last used. An ambiguous window SHALL stay without a name until it can be
+identified, at the latest after it has had focus for one second, and the status SHALL say that it waits.
 
 #### Scenario: Same page in the same position
 - **WHEN** two windows of different workspaces show the same page at the same position
-- **THEN** neither shows the other's name, and each shows its own after it has had focus
+- **THEN** neither shows the other's name, and each shows its own at the latest after it has had focus
+
+#### Scenario: Wrong order corrected
+- **WHEN** two windows with the same page got each other's name, and one of them has focus for two seconds
+- **THEN** both show their own name
 
 #### Scenario: Several browsers and profiles
 - **WHEN** two browsers, or two profiles of one browser, use the feature at the same time
@@ -104,8 +121,9 @@ Windows.
 
 ### Requirement: Visible state
 The app SHALL show one icon near the Windows clock while it runs, which tells whether a browser is
-connected. Its menu SHALL open a status window with the connected browsers, the settings page of the
-extension, and SHALL allow closing the icon. The Start menu SHALL have an entry that opens the status.
+connected. Its menu SHALL open a status window with the connected browsers and the settings page of the
+extension. The status SHALL also list browsers that run without any window. The Start menu SHALL have an
+entry that opens the status.
 
 #### Scenario: Connected
 - **WHEN** Brave and Edge are connected
@@ -118,6 +136,34 @@ extension, and SHALL allow closing the icon. The Start menu SHALL have an entry 
 #### Scenario: Browser closed
 - **WHEN** a connected browser closes or its copy of the app ends
 - **THEN** the icon stops showing it as connected within 5 seconds
+
+#### Scenario: Browser in the background
+- **WHEN** Chrome keeps running after its last window was closed
+- **THEN** the status says that Google Chrome runs in the background without windows, connected or not
+
+### Requirement: Turn off and quit
+The icon's menu and the status window SHALL turn the app off and on for all browsers. While it is off, all
+windows SHALL have the browser's titles and icons, and the icon SHALL stay, in grey. The menu SHALL also
+quit the app: all its processes end, and it SHALL stay ended until the user opens it again. Both choices
+SHALL survive restarts of the browser and of Windows, and the extension's settings page SHALL show them as
+the user's choice, not as a problem.
+
+#### Scenario: Turn off and on
+- **WHEN** the user turns the app off in the icon's menu, and later on
+- **THEN** within two seconds all windows lose, and later get back, names and icons, in every browser
+
+#### Scenario: Still off after a restart
+- **WHEN** the app is off and the browser is closed and opened
+- **THEN** the windows keep the browser's titles, and the icon is grey
+
+#### Scenario: Quit
+- **WHEN** the user quits the app
+- **THEN** its icon and processes are gone, also after using the browser, and the settings page says that the
+  app was closed and how to open it
+
+#### Scenario: Opened again
+- **WHEN** the user opens the app from the Start menu after quitting it
+- **THEN** the icon is back, and the browsers connect again after the next use, without opening the settings
 
 ### Requirement: Installation without administrator rights
 The app SHALL install, update and uninstall for the current Windows user without administrator rights,

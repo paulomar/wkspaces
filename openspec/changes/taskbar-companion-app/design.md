@@ -98,8 +98,8 @@ Rejected: own windows (much code for the same result), WinUI or a web view (larg
   every copy that a browser starts. It does not start with Windows: it appears with the first connection.
 - Browser copies report browser name and window counts to it with `WM_COPYDATA`, never titles or names.
   It watches their processes, so that a killed copy disappears too.
-- Blue icon: connected. Grey: no browser connected. The menu shows the state, and offers status,
-  extension settings and quit.
+- Blue icon: connected. Grey: no browser connected, or turned off. The menu shows the state, and offers
+  status, extension settings, turn off/on and quit (D13).
 - "Extension settings" is a new optional message `open-settings` from app to extension, which older
   extensions ignore. The protocol version stays 1.
 
@@ -118,7 +118,59 @@ Groups in the order of use: general, Windows taskbar, sync, import, backups, exp
 cards, buttons and switches live in one stylesheet instead of in each component. The taskbar section has
 an illustration, always visible steps and one main action for each state.
 
+### D12. Check all windows every second
+
+The first version looked at the windows only after a message or a change of focus. When Windows showed a
+title later than the extension reported it, nothing looked again, and the window stayed unnamed. Now a
+title change of any window and a timer of one second start a new comparison, which also puts replaced
+icons back.
+
+Windows with the same title and position are now told apart by use: the extension adds the rank of each
+window in the order of last use (`recent`, optional field), and Windows lists windows front to back. The
+order only counts when all windows concerned are known on both sides and none is minimized, and when it
+does not contradict windows that are already identified. If it was wrong, the window that has had focus
+for 1.5 s corrects both. The status counts the windows that still wait.
+
+### D13. One switch for all browsers, in the registry
+
+`HKCU\Software\OpenWorkspaces Companion`, value `Mode`: absent (on), `off` or `quit`. Every copy reads it
+twice a second; that needs no channel between processes and survives restarts.
+
+- `off`: browser copies stay connected, restore all windows and tell the extension (`{type: "mode"}`).
+- `quit`: browser copies tell the extension and end; the icon ends. A copy that a browser starts later does
+  the same at once. The extension does not count this as a failure, and tries again when the browser is
+  used, at most every 10 seconds, because nothing else tells it that the app was opened again.
+- Opening the app (Start menu or setup) ends `quit`, but not `off`.
+
+Rejected: stopping only the icon (the first version; the user had no control), turning off the extension's
+setting from the app (each browser would have to be connected again by hand).
+
+### D14. Browsers in the background are information, not a warning
+
+The status compares running browser processes with visible browser windows. No notification, because
+browsers keep running for good reasons, and no button to end them, because that can lose data. The app
+cannot see the extension's version in a browser that is not connected.
+
+### D15. Icons in a second Drive file
+
+Versions before 1.4.0 write the sync document from the fields they know, so any field added there is lost.
+They never touch `openworkspaces-icons.json`. Current versions write it when icons changed, and read it only
+when the document has no writer stamp. The document stays the truth between current versions.
+Rejected: a new document format (old versions would stop syncing without an explanation).
+
+### D16. Keep the Google sign-in
+
+The stored failures were `interaction_required` from Google's silent renewal. The request did not say which
+account to renew, which Google cannot answer alone when the browser has several. It now sends `login_hint`
+with the connected account. The session storage is empty after a restart of the extension, so the restart of
+D10 carries the token in local storage until the extension runs again. Other restarts use the renewal.
+A lost sign-in shows "!" on the toolbar button and a notice in the workspace list.
+
 ## Risks / Trade-offs
+
+- [Google still asks for interaction, for example because the browser blocks its cookies] → the mark and the
+  notice make it visible; signing in again is one click.
+- [A wrong order of use gives two equal windows each other's name] → corrected by focus (D12).
 
 - [Windows 11 hides new icons behind the arrow near the clock] → the setup says where to look, and a
   notification appears at the first connection.
