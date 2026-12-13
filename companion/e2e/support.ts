@@ -30,6 +30,8 @@ export function refuseIfInstalled(): void {
   if (isInstalled()) throw new Error('The companion is installed: uninstall it first');
 }
 export function removeLeftovers(): void {
+  // Setup windows that a failed test left open.
+  for (const pid of pidsOf('dialog')) process.kill(pid);
   if (isInstalled()) uninstallQuietly();
 }
 export async function expectNothingLeft(): Promise<void> {
@@ -95,8 +97,9 @@ const PICTURES = path.resolve(
 export const press = (name: string, pid?: number) =>
   desktop('-Press', name, ...(pid ? ['-ProcessId', String(pid)] : []));
 export const picture = (name: string) => desktop('-Picture', path.join(PICTURES, `${name}.png`));
+/** The whole screen, with the icons near the clock. */
 export const screenPicture = (name: string) =>
-  desktop('-Screen', '-Picture', path.join(PICTURES, `${name}.png`));
+  desktop('-Screen', '-HiddenIcons', '-Picture', path.join(PICTURES, `${name}.png`));
 /** Opens the menu of the icon, takes a picture and chooses an item. */
 export function iconMenu(name: string, item: string): void {
   desktop('-IconMenu', '-Picture', path.join(PICTURES, `${name}.png`), '-Press', item);

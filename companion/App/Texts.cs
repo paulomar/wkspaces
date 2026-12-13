@@ -48,7 +48,7 @@ internal sealed class Texts(bool portuguese)
         "O ícone azul perto do relógio mostra que o aplicativo está funcionando. Se não o encontrar, clique na seta (^) ao lado do relógio.");
 
     public string ConnectedTitle(IEnumerable<BrowserStatus> browsers) =>
-        T("Connected to ", "Conectado a ") + Join(browsers.Select(b => b.Browser.Name()));
+        T("Connected to ", "Conectado ") + Join(browsers.Select(b => T("", "ao ") + b.Browser.Name()));
     public string NotConnectedTitle => T("No browser is connected", "Nenhum navegador conectado");
     public string NotConnectedText => T(
         "Open your browser. If it was never connected, open the settings of the OpenWorkspaces extension and choose Connect under \"Workspaces in the Windows taskbar\".",

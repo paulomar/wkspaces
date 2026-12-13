@@ -62,7 +62,7 @@ public class ConnectionsTests
     {
         BrowserStatus[] two = [new(Browser.Brave, 1), new(Browser.Edge, 3)];
         Assert.Equal("Connected to Brave and Microsoft Edge", Texts.English.ConnectedTitle(two));
-        Assert.Equal("Conectado a Brave e Microsoft Edge", Texts.Portuguese.ConnectedTitle(two));
+        Assert.Equal("Conectado ao Brave e ao Microsoft Edge", Texts.Portuguese.ConnectedTitle(two));
         Assert.Equal("Brave: 1 window with a workspace", Texts.English.BrowserLine(two[0]));
         Assert.Equal("Microsoft Edge: 3 janelas com espaço de trabalho", Texts.Portuguese.BrowserLine(two[1]));
         // Windows cuts the text of the icon at 127 characters.

@@ -2,21 +2,39 @@
 #   -Press <name>       presses a button, or a menu item, whose name starts with <name>
 #   -Picture <file>     saves the window (or, with -Screen, the whole screen) as PNG
 #   -IconMenu           opens the menu of the app's icon
+#   -HiddenIcons        opens the area with the icons that Windows hides
 param(
   [int]$ProcessId,
   [string]$Press,
   [string]$Picture,
   [switch]$Screen,
   [switch]$IconMenu,
+  [switch]$HiddenIcons,
   [int]$Seconds = 20
 )
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms, System.Drawing
 Add-Type @'
-using System; using System.Runtime.InteropServices;
+using System; using System.Collections.Generic; using System.Runtime.InteropServices; using System.Text;
 public static class Native {
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindowW(string type, string title);
   [DllImport("user32.dll")] public static extern bool PostMessageW(IntPtr hwnd, uint message, IntPtr w, IntPtr l);
+  delegate bool Each(IntPtr hwnd, IntPtr param);
+  [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr parent, Each callback, IntPtr param);
+  [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr hwnd);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowTextW(IntPtr hwnd, StringBuilder text, int max);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassNameW(IntPtr hwnd, StringBuilder text, int max);
+  /// Classic buttons inside a window (UI Automation does not list those of the task dialog).
+  public static Dictionary<IntPtr, string> Buttons(IntPtr window) {
+    var found = new Dictionary<IntPtr, string>();
+    EnumChildWindows(window, (h, _) => {
+      var type = new StringBuilder(64); var text = new StringBuilder(256);
+      GetClassNameW(h, type, 64); GetWindowTextW(h, text, 256);
+      if (type.ToString() == "Button" && IsWindowVisible(h)) found[h] = text.ToString().Replace("&", "");
+      return true;
+    }, IntPtr.Zero);
+    return found;
+  }
 }
 '@
 $ui = [System.Windows.Automation.AutomationElement]
@@ -29,6 +47,16 @@ if ($IconMenu) {
   # What Windows sends for a right click on the icon (position, then WM_CONTEXTMENU).
   [void][Native]::PostMessageW($window, 0x8001, [IntPtr]((400 -shl 16) -bor 400), [IntPtr]0x7B)
   Start-Sleep -Milliseconds 700
+}
+
+if ($HiddenIcons) {
+  $taskbar = $ui::RootElement.FindFirst($scope::Children,
+    [System.Windows.Automation.PropertyCondition]::new($ui::ClassNameProperty, 'Shell_TrayWnd'))
+  $arrow = $taskbar.FindAll($scope::Descendants, [System.Windows.Automation.Condition]::TrueCondition) |
+    Where-Object { $_.Current.Name -match 'Hidden Icons' } | Select-Object -First 1
+  if (-not $arrow) { 'no arrow next to the clock'; exit 1 }
+  $arrow.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+  Start-Sleep -Milliseconds 900
 }
 
 function Get-Windows {
@@ -64,6 +92,14 @@ if (-not $Press) { exit 0 }
 $seen = @{}
 while ((Get-Date) -lt $until) {
   foreach ($window in Get-Windows) {
+    foreach ($button in [Native]::Buttons([IntPtr]$window.Current.NativeWindowHandle).GetEnumerator()) {
+      $seen[$button.Value] = $true
+      if (-not $button.Value.StartsWith($Press)) { continue }
+      [void][Native]::PostMessageW($button.Key, 0xF5, [IntPtr]::Zero, [IntPtr]::Zero)
+      Start-Sleep -Milliseconds 500
+      "pressed $($button.Value)"
+      exit 0
+    }
     foreach ($e in $window.FindAll($scope::Descendants, [System.Windows.Automation.Condition]::TrueCondition)) {
       if ($e.Current.ControlType -notin $types::Button, $types::MenuItem) { continue }
       $seen[$e.Current.Name] = $true
