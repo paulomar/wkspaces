@@ -29,10 +29,12 @@ export const uninstallQuietly = () =>
 export function refuseIfInstalled(): void {
   if (isInstalled()) throw new Error('The companion is installed: uninstall it first');
 }
-export function removeLeftovers(): void {
+export async function removeLeftovers(): Promise<void> {
   // Setup windows that a failed test left open.
   for (const pid of pidsOf('dialog')) process.kill(pid);
   if (isInstalled()) uninstallQuietly();
+  // The program file is deleted shortly after the removal has ended.
+  await expect.poll(isInstalled).toBe(false);
 }
 export async function expectNothingLeft(): Promise<void> {
   await expect.poll(() => existsSync(path.dirname(INSTALLED))).toBe(false);
