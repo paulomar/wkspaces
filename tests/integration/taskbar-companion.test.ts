@@ -209,7 +209,7 @@ describe('taskbar companion', () => {
     browser.focusWindow(work);
     app.current?.reply({ type: 'open-settings' });
     await idle();
-    const settings = () => browser.allTabs().filter((t) => t.url?.endsWith('/options.html'));
+    const settings = () => browser.allTabs().filter((t) => t.url?.includes('/options.html'));
     expect(settings()).toMatchObject([{ windowId: work, active: true }]);
     browser.focusWindow(other);
     app.current?.reply({ type: 'open-settings' });
@@ -219,7 +219,7 @@ describe('taskbar companion', () => {
   });
 
   describe('first permission', () => {
-    const SETTINGS = `${EXTENSION_ORIGIN}options.html`;
+    const SETTINGS = `${EXTENSION_ORIGIN}options.html#taskbar`;
 
     /** The permission was just granted, so the running extension cannot use it yet. */
     async function enable(urls: string[]) {

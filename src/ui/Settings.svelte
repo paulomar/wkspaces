@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { PROJECT_URL } from '../shared/companion';
   import { t } from '../shared/i18n';
   import type { UiApi } from './api';
   import Backups from './Backups.svelte';
@@ -49,79 +50,80 @@
   }
 </script>
 
-<main>
-  <h1>
-    {t('settingsTitle')}
-    <span class="version" data-testid="settings-version">v{api.extensionVersion()}</span>
-  </h1>
-  <label class="setting">
-    <input
-      type="checkbox"
-      checked={showLauncherTab}
-      disabled={!loaded}
-      onchange={onToggle}
-      data-testid="toggle-launcher-tab"
-    />
-    <span>
-      <strong>{t('settingShowLauncherTab')}</strong>
-      <small>{t('settingShowLauncherTabHelp')}</small>
-    </span>
-  </label>
-  <section class="setting">
-    <span>
-      <strong>{t('importTitle')}</strong>
-      <small>{t('importIntro')}</small>
-    </span>
-    <button type="button" onclick={openImporter} data-testid="open-importer">
-      {t('importButton')}
-    </button>
-  </section>
+<main class="page">
+  <header>
+    <img src="/icon/48.png" alt="" width="32" height="32" />
+    <h1>
+      {t('settingsTitle')}
+      <span class="version" data-testid="settings-version">v{api.extensionVersion()}</span>
+    </h1>
+  </header>
   {#if error}<p class="error" role="alert">{error}</p>{/if}
+  <section class="group" data-testid="general">
+    <h2>{t('generalTitle')}</h2>
+    <label class="line">
+      <span>
+        {t('settingShowLauncherTab')}
+        <span class="muted help">{t('settingShowLauncherTabHelp')}</span>
+      </span>
+      <input
+        type="checkbox"
+        role="switch"
+        class="switch"
+        checked={showLauncherTab}
+        disabled={!loaded}
+        onchange={onToggle}
+        data-testid="toggle-launcher-tab"
+      />
+    </label>
+  </section>
+  <TaskbarSettings {api} />
   <SyncSettings {api} />
+  <section class="group">
+    <div class="line stack">
+      <div>
+        <h2>{t('importTitle')}</h2>
+        <p class="muted">{t('importIntro')}</p>
+      </div>
+      <button type="button" class="btn" onclick={openImporter} data-testid="open-importer">
+        {t('importOpenGuide')}
+      </button>
+    </div>
+  </section>
   <Backups {api} />
   <DataTransfer {api} />
-  <TaskbarSettings {api} />
-  <a href={t('privacyPolicyUrl')} target="_blank" rel="noreferrer" data-testid="privacy-policy">
-    {t('privacyPolicy')}
-  </a>
+  <footer>
+    <a href={t('privacyPolicyUrl')} target="_blank" rel="noreferrer" data-testid="privacy-policy">
+      {t('privacyPolicy')}
+    </a>
+    <a href={PROJECT_URL} target="_blank" rel="noreferrer">{t('projectPage')}</a>
+  </footer>
 </main>
 
 <style>
+  header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 4px 4px;
+  }
+  h1 {
+    font-size: 20px;
+    font-weight: 600;
+  }
   .version {
-    margin-left: 8px;
-    font-size: 0.6em;
+    margin-left: 6px;
+    font-size: 13px;
     font-weight: normal;
     color: var(--text-muted);
   }
-  main {
-    padding: 16px;
-    max-width: 560px;
+  .help {
+    display: block;
+  }
+  footer {
     display: flex;
-    flex-direction: column;
-    gap: 14px;
-  }
-  h1 {
-    font-size: 16px;
-  }
-  .setting {
-    display: flex;
-    gap: 10px;
-    align-items: flex-start;
-    cursor: pointer;
-  }
-  .setting span {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-  small {
-    color: var(--text-muted);
-  }
-  a {
-    align-self: flex-start;
-    color: var(--accent);
-  }
-  .error {
-    color: var(--danger);
+    gap: 20px;
+    padding: 4px;
+    font-size: 13px;
   }
 </style>

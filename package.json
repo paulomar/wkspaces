@@ -26,6 +26,7 @@
     "e2e:only": "playwright test",
     "e2e:companion": "node companion/e2e/prepare.mjs && playwright test -c companion/e2e taskbar",
     "store:images": "wxt build && playwright test -c scripts/store-images",
+    "ui:images": "wxt build && playwright test -c scripts/ui-images",
     "icons": "node scripts/generate-icons.mjs",
     "check": "pnpm lint && pnpm typecheck && pnpm coverage && pnpm e2e",
     "release:zip": "wxt build && node scripts/release-zip.mjs",

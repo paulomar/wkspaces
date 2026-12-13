@@ -61,17 +61,27 @@
   }
 </script>
 
-<section class="card" data-testid="data-transfer">
-  <span class="title">
-    <strong>{t('exportImportTitle')}</strong>
-    <small>{t('exportHelp')}</small>
-  </span>
-  <div class="row">
-    <button type="button" onclick={exportAll} data-testid="export">{t('exportButton')}</button>
-    <label class="file">
-      <span>{t('importFile')}</span>
+<section class="group" data-testid="data-transfer">
+  <h2>{t('exportImportTitle')}</h2>
+  <div class="line stack">
+    <div>
+      <h3>{t('exportTitle')}</h3>
+      <p class="muted">{t('exportHelp')}</p>
+    </div>
+    <button type="button" class="btn" onclick={exportAll} data-testid="export">
+      {t('exportButton')}
+    </button>
+  </div>
+  <div class="line stack import">
+    <div>
+      <h3>{t('importFile')}</h3>
+      <p class="muted">{t('importFileHelp')}</p>
+    </div>
+    <label class="btn file">
+      {t('chooseFile')}
       <input
         bind:this={input}
+        class="hidden-input"
         type="file"
         accept="application/json,.json"
         onchange={onFile}
@@ -80,6 +90,7 @@
     </label>
   </div>
   <fieldset>
+    <legend class="hidden-input">{t('importFile')}</legend>
     <label>
       <input
         type="radio"
@@ -102,17 +113,22 @@
     </label>
   </fieldset>
   {#if pending}
-    <p class="confirm">
+    <p class="row">
       <small>{t('importReplaceConfirm')}</small>
       <button
         type="button"
-        class="danger"
+        class="btn danger"
         onclick={() => importJson(pending as string, 'replace')}
         data-testid="confirm-import"
       >
         {t('confirm')}
       </button>
-      <button type="button" onclick={() => (pending = null)} data-testid="cancel-import">
+      <button
+        type="button"
+        class="btn"
+        onclick={() => (pending = null)}
+        data-testid="cancel-import"
+      >
         {t('cancel')}
       </button>
     </p>
@@ -122,52 +138,21 @@
 </section>
 
 <style>
-  .card {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    border-top: 1px solid var(--border);
-    padding-top: 12px;
-  }
-  .title {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-  .row,
-  .confirm {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
   fieldset {
     border: none;
     display: flex;
-    flex-direction: column;
-    gap: 4px;
+    flex-wrap: wrap;
+    gap: 6px 20px;
   }
-  .file input {
-    margin-left: 6px;
+  .import {
+    border-top: 1px solid var(--border);
+    padding-top: 14px;
   }
-  small {
-    color: var(--text-muted);
+  .file {
+    position: relative;
   }
-  button {
-    border: 1px solid var(--border);
-    background: transparent;
-    color: var(--text);
-    border-radius: 6px;
-    padding: 4px 10px;
-    cursor: pointer;
-  }
-  .danger {
-    color: var(--danger);
-  }
-  .ok {
-    color: var(--current-text);
-  }
-  .error {
-    color: var(--danger);
+  .file:focus-within {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
   }
 </style>

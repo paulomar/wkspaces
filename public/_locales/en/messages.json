@@ -197,13 +197,13 @@
     "message": "Export and import"
   },
   "exportHelp": {
-    "message": "Save all workspaces to a JSON file, or import a file exported by OpenWorkspaces."
+    "message": "Save all workspaces to a JSON file."
   },
   "exportButton": {
     "message": "Export"
   },
   "importFile": {
-    "message": "Import file"
+    "message": "Import a file"
   },
   "importModeMerge": {
     "message": "Merge with my workspaces"
@@ -557,23 +557,14 @@
   "privacyPolicyUrl": {
     "message": "https://paulomar.github.io/wkspaces/privacy/"
   },
-  "advancedTitle": {
-    "message": "Advanced"
-  },
-  "settingTaskbar": {
-    "message": "Show workspaces in the Windows taskbar"
-  },
-  "settingTaskbarHelp": {
-    "message": "Puts the workspace's name and icon on its window, so you can tell windows apart in the taskbar preview and Alt+Tab. Needs a small companion app."
-  },
   "settingTaskbarPrivacy": {
-    "message": "The app runs only on this computer, uses no network and saves no titles. The workspace name becomes part of the window title, so other programs and screen sharing can show it."
+    "message": "The app works only on this computer, uses no network and saves no titles. The workspace name becomes part of the window title, so other programs and screen sharing can show it."
   },
   "taskbarPermissionNeeded": {
-    "message": "The browser's permission is needed to talk to the companion app. Turn the option on again to allow it."
+    "message": "Without the permission, the extension cannot talk to the app. Choose \"Connect\" again and allow it."
   },
   "taskbarConnecting": {
-    "message": "Connecting to the companion app…"
+    "message": "Connecting to the app…"
   },
   "taskbarConnected": {
     "message": "Connected (app version $VERSION$)",
@@ -583,25 +574,135 @@
       }
     }
   },
-  "taskbarNotFound": {
-    "message": "The companion app is not installed. Download and open it: this page connects by itself."
-  },
   "taskbarUpdateApp": {
-    "message": "The companion app is too old for this version of OpenWorkspaces. Download and open the new one."
+    "message": "The installed app is too old for this version of OpenWorkspaces. Download and open the new one."
   },
   "taskbarUpdateExtension": {
-    "message": "The companion app is newer than this version of OpenWorkspaces. Update the extension."
+    "message": "The app is newer than this version of OpenWorkspaces. Update the extension in your browser."
   },
   "taskbarFailed": {
-    "message": "The companion app stopped several times. The browser's own titles are shown."
+    "message": "The app could not be started, so your windows keep their normal titles. Try again; if it does not help, install the app again."
   },
   "taskbarRetry": {
     "message": "Try again"
   },
   "taskbarDownload": {
-    "message": "Download the companion app"
+    "message": "Download Companion"
   },
   "taskbarWindowsWarning": {
-    "message": "Windows may show \"Windows protected your PC\", because the app is new and not signed yet. Choose \"More info\" and then \"Run anyway\"."
+    "message": "Windows can show \"Windows protected your PC\", because the app is new and not signed yet. Choose \"More info\" and then \"Run anyway\"."
+  },
+  "generalTitle": {
+    "message": "General"
+  },
+  "syncClientIdHelp": {
+    "message": "Only needed to sync through your own Google Cloud project."
+  },
+  "importOpenGuide": {
+    "message": "Open guide"
+  },
+  "exportTitle": {
+    "message": "Export"
+  },
+  "importFileHelp": {
+    "message": "Choose a file that was exported by OpenWorkspaces."
+  },
+  "chooseFile": {
+    "message": "Choose file…"
+  },
+  "projectPage": {
+    "message": "Project page and help"
+  },
+  "taskbarTitle": {
+    "message": "Workspaces in the Windows taskbar"
+  },
+  "taskbarIntro": {
+    "message": "See the name and icon of each workspace when you point at your browser in the taskbar or press Alt+Tab."
+  },
+  "taskbarBefore": {
+    "message": "Without"
+  },
+  "taskbarAfter": {
+    "message": "With"
+  },
+  "taskbarPreviewAlt": {
+    "message": "Without the app, both previews only show the page title. With it, they start with the workspace: Work and Travel."
+  },
+  "taskbarSampleWork": {
+    "message": "Work"
+  },
+  "taskbarSampleTravel": {
+    "message": "Travel"
+  },
+  "taskbarSamplePage1": {
+    "message": "Inbox"
+  },
+  "taskbarSamplePage2": {
+    "message": "Maps"
+  },
+  "taskbarWhy": {
+    "message": "This needs OpenWorkspaces Companion, a small free app for Windows. Browsers do not let an extension change window titles, so the app does it."
+  },
+  "taskbarStepInstall": {
+    "message": "Install the app"
+  },
+  "taskbarStepInstallHelp": {
+    "message": "Download the file, open it and follow the setup. It installs for your Windows user only and needs no administrator."
+  },
+  "taskbarWarningTitle": {
+    "message": "Does Windows show a warning?"
+  },
+  "taskbarStepConnect": {
+    "message": "Connect this browser"
+  },
+  "taskbarStepConnectHelp": {
+    "message": "Your browser asks whether the extension may talk to the app. Choose to allow it. This page may close and open again by itself."
+  },
+  "taskbarConnect": {
+    "message": "Connect"
+  },
+  "taskbarWaiting": {
+    "message": "Waiting for the app. This page connects by itself as soon as it is installed."
+  },
+  "taskbarBadgeOff": {
+    "message": "Not set up"
+  },
+  "taskbarBadgeConnecting": {
+    "message": "Connecting…"
+  },
+  "taskbarBadgeConnected": {
+    "message": "Connected"
+  },
+  "taskbarBadgeWaiting": {
+    "message": "App not installed"
+  },
+  "taskbarBadgeProblem": {
+    "message": "Needs attention"
+  },
+  "taskbarConnectedHelp": {
+    "message": "The blue icon near the Windows clock shows that the app is running. If you do not see it, click the arrow next to the clock."
+  },
+  "taskbarTurnOff": {
+    "message": "Turn off"
+  },
+  "taskbarReason": {
+    "message": "Details: $REASON$",
+    "placeholders": {
+      "reason": {
+        "content": "$1"
+      }
+    }
+  },
+  "taskbarPrivacyTitle": {
+    "message": "Privacy and removal"
+  },
+  "taskbarRemoval": {
+    "message": "To remove it, open Windows Settings > Apps > Installed apps and uninstall OpenWorkspaces Companion."
+  },
+  "syncMoreOptions": {
+    "message": "More options"
+  },
+  "taskbarStepConnectDone": {
+    "message": "Allowed. There is nothing else to do here."
   }
 }

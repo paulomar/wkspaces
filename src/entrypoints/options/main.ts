@@ -1,5 +1,6 @@
 import { mount } from 'svelte';
 import '../../ui/theme.css';
+import '../../ui/settings.css';
 import { chromeApi } from '../../ui/api';
 import Settings from '../../ui/Settings.svelte';
 

@@ -65,41 +65,43 @@
     });
 </script>
 
-<section class="card" data-testid="backups">
-  <header>
-    <span>
-      <strong>{t('backupsTitle')}</strong>
-      <small>{t('backupsHelp')}</small>
-    </span>
-    <button type="button" onclick={create} data-testid="create-backup">{t('createBackup')}</button>
+<section class="group" data-testid="backups">
+  <header class="line stack">
+    <div>
+      <h2>{t('backupsTitle')}</h2>
+      <p class="muted">{t('backupsHelp')}</p>
+    </div>
+    <button type="button" class="btn" onclick={create} data-testid="create-backup">
+      {t('createBackup')}
+    </button>
   </header>
   <p class="note" data-testid="backup-location">{t('backupLocation')}</p>
-  <small class="muted" data-testid="backup-usage">
+  <p class="muted" data-testid="backup-usage">
     {t(
       'backupUsage',
       formatBytes(bytesInUse),
       String(MAX_AUTO_SNAPSHOTS),
       String(MAX_MANUAL_SNAPSHOTS),
     )}
-  </small>
+  </p>
   {#if backups.length === 0}
     <p class="muted" data-testid="no-backups">{t('noBackups')}</p>
   {:else}
     <ul>
       {#each backups as backup (backup.id)}
-        <li data-testid="backup">
-          <span class="info">
+        <li class="line" data-testid="backup">
+          <span>
             <span>{new Date(backup.createdAt).toLocaleString()}</span>
-            <small>
+            <span class="muted info">
               {t(REASONS[backup.reason])} · {t('backupWorkspaces', String(backup.workspaceCount))}
-            </small>
+            </span>
           </span>
           {#if confirming === backup.id}
-            <span class="confirm">
+            <span class="row">
               <small>{t('restoreConfirm')}</small>
               <button
                 type="button"
-                class="danger"
+                class="btn danger"
                 onclick={() => restore(backup.id)}
                 data-testid="confirm-restore"
               >
@@ -107,6 +109,7 @@
               </button>
               <button
                 type="button"
+                class="btn"
                 onclick={() => (confirming = null)}
                 data-testid="cancel-restore"
               >
@@ -116,6 +119,7 @@
           {:else}
             <button
               type="button"
+              class="btn"
               onclick={() => (confirming = backup.id)}
               data-testid="restore-backup"
             >
@@ -131,66 +135,21 @@
 </section>
 
 <style>
-  .card {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    border-top: 1px solid var(--border);
-    padding-top: 12px;
-  }
-  header,
-  li {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-  }
-  header span,
-  .info {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
   ul {
     list-style: none;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    max-height: 260px;
+    max-height: 300px;
     overflow-y: auto;
-  }
-  .note {
-    margin: 0;
-    padding: 8px 10px;
-    border-left: 3px solid var(--accent);
-    background: var(--surface-hover);
-    border-radius: 4px;
-  }
-  .confirm {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-  small,
-  .muted {
-    color: var(--text-muted);
-  }
-  button {
     border: 1px solid var(--border);
-    background: transparent;
-    color: var(--text);
-    border-radius: 6px;
-    padding: 4px 10px;
-    cursor: pointer;
-    white-space: nowrap;
+    border-radius: 8px;
   }
-  .danger {
-    color: var(--danger);
+  li {
+    padding: 8px 12px;
+    flex-wrap: wrap;
   }
-  .ok {
-    color: var(--current-text);
+  li + li {
+    border-top: 1px solid var(--border);
   }
-  .error {
-    color: var(--danger);
+  .info {
+    display: block;
   }
 </style>

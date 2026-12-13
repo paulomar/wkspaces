@@ -7,6 +7,8 @@ export const COMPANION_PROTOCOL = 1;
 /** Companion release offered by this version of the extension. */
 export const COMPANION_VERSION = '1.0.0';
 
+export const PROJECT_URL = 'https://github.com/paulomar/wkspaces';
+
 export const COMPANION_DOWNLOAD_URL =
-  `https://github.com/paulomar/wkspaces/releases/download/companion-v${COMPANION_VERSION}/` +
+  `${PROJECT_URL}/releases/download/companion-v${COMPANION_VERSION}/` +
   `openworkspaces-companion-${COMPANION_VERSION}-setup.exe`;

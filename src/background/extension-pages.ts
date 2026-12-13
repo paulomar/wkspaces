@@ -1,7 +1,8 @@
 import type { BrowserPorts } from '../ports/browser';
 
 export const IMPORT_PAGE = 'import.html';
-export const SETTINGS_PAGE = 'options.html';
+/** Opened for the companion app: shows its section. */
+export const SETTINGS_PAGE = 'options.html#taskbar';
 
 /** Focuses an open tab of an extension page, or opens it in `windowId` (default: focused window). */
 async function openPage(ports: BrowserPorts, page: string, windowId?: number): Promise<void> {
@@ -10,7 +11,7 @@ async function openPage(ports: BrowserPorts, page: string, windowId?: number): P
   const all = await windows.getAll(true);
   const existing = all
     .flatMap((w) => w.tabs ?? [])
-    .find((t) => (t.url || t.pendingUrl || '').startsWith(url));
+    .find((t) => (t.url || t.pendingUrl || '').startsWith(url.split('#')[0] as string));
   if (existing) {
     await tabs.update(existing.id, { active: true });
     await windows.focus(existing.windowId);
