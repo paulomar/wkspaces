@@ -92,6 +92,15 @@ jobs:
         env:
           OW_BROWSER: ${{ matrix.browser }}
 
+      - name: Chrome Web Store package loads and starts
+        run: |
+          node scripts/release-store.mjs
+          pnpm e2e:only smoke launcher
+        env:
+          OW_BROWSER: ${{ matrix.browser }}
+          OW_EXTENSION_PATH: .output/store
+          OW_STORE_PACKAGE: '1'
+
       - name: Upload Playwright report
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
