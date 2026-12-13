@@ -155,7 +155,7 @@ test.describe('taskbar companion', () => {
 
     const from = Date.now();
     await test.step('names stay while pages and tabs change', async () => {
-      for (let round = 1; round <= 20; round++) {
+      for (let round = 1; round <= 26; round++) {
         for (let i = 0; i < NAMES.length; i++) {
           await navigate(i, `w${i}-${round}`);
           await pause(150);
