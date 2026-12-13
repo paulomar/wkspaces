@@ -67,9 +67,12 @@ Open the extension's settings, section **Workspaces in the Windows taskbar**:
    Other browsers only need this step.
 
 A blue icon near the Windows clock shows that the app is running (Windows may hide it behind the arrow).
-Click it for the connected browsers and the settings; it is grey while no browser is connected.
+Click it for the connected browsers and the settings; it is grey while no browser is connected or while
+the app is turned off. Right-click it to **turn off** the names and icons in all browsers, to turn them on
+again, or to **quit** the app; after that it only runs again when you open it from the Start menu.
 
-Two windows with the same page in the same place stay without a name until you focus one of them. The
+Windows with the same page in the same place can stay without a name until you click them once; the status
+tells how many. The
 name becomes part of the window title, so other programs and screen sharing can show it. To remove
 the app: Windows Settings -> Apps. See also the [code signing policy](docs/CODE_SIGNING.md) and
 [companion/](companion/README.md).

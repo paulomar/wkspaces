@@ -59,11 +59,12 @@ src/
 | `ow.meta`                  | `{ schemaVersion, deviceId }`                                                                               | no             |
 | `ow.workspaces`            | `{ [id]: Workspace }` (below)                                                                               | yes (future)   |
 | `ow.device`                | `{ bindings: { [windowId]: workspaceId }, settings: { showLauncherTab, workspaceSort, taskbarCompanion } }` | no             |
-| `ow.sync`                  | engine state: last merged document (base), revision, last sync/error                                        | no             |
+| `ow.sync`                  | engine state: last merged document (base), revision, last sync/error, saved icons                           | no             |
 | `ow.snapshots`             | backups `{ id, createdAt, reason, workspaceCount, workspaces }`                                             | no             |
 | session `ow.tabIdMap`      | live tab id -> stable saved tab id                                                                          | no             |
 | session `ow.groupIdMap`    | live group id -> stable saved group id                                                                      | no             |
 | session `ow.lastActiveTab` | window id -> last non-launcher tab                                                                          | no             |
+| session `ow.windowOrder`   | window ids, used last first (companion)                                                                     | no             |
 
 ```
 Workspace  = { id, name, color, icon?, sortKey, tabs: SavedTab[], groups: SavedGroup[], createdAt, updatedAt }
@@ -78,7 +79,8 @@ SavedGroup = { id, title, color: grey|blue|red|yellow|green|pink|purple|cyan|ora
   never wins; a reset to the app icon is stored as an explicit `app`.
 - The sync document carries `writer: { version, at }` (ignored by comparisons). A document changed
   by another device without it was written by an older version: the engine records
-  `olderWriterSeenAt` and settings warn for 24 hours. The launcher tab sets
+  `olderWriterSeenAt` and settings warn for 24 hours; a current document ends the warning only when the
+  last sighting is 10 minutes old, because both devices may write in turns. The launcher tab sets
   its own `document.title` and favicon from the window's workspace (`ui/tab-identity.ts`).
 - IDs are UUIDs; saved tab and group IDs stay stable across navigation, close/reopen and browser
   restarts (live tabs are matched to saved tabs by URL, in order: `matchTabs`).
@@ -137,6 +139,13 @@ non-empty window. `import.html` is a static guide (`ImportGuide`), opened or foc
   again"). `GoogleDriveProvider` stores one JSON file in the `OpenWorkspaces` folder; the Drive
   file `version` is the revision (checked right before each upload; a lost race is merged on the
   next cycle).
+- **Icon copy:** versions before icons drop them when they rewrite the document, so `openworkspaces-icons.json`
+  keeps `{ [workspaceId]: icon }` in the same folder. It is written when icons changed, and read when the
+  document has no writer stamp or at a first sync, for icons that neither document nor base know. Its
+  failures never fail a sync.
+- **Sign-in:** the silent renewal sends the connected account as `login_hint`; after a failure it is tried
+  again every 10 minutes. Meanwhile the toolbar button has a "!" (`ToolbarPort`) and the launcher a notice.
+  `ExtensionRestarter` carries the token through its own restart in `ow.carriedToken`.
 - **Latency/cost:** push = 2 s debounce + metadata + upload (~1-2 s). Pull = alarm every 30 s,
   browser startup, window focus (throttled to 10 s): one metadata request, a full sync only when
   the version changed. Idle cost ~2 small requests per minute per browser.
@@ -154,9 +163,11 @@ device setting `taskbarCompanion` is on. Extensions cannot change window titles 
                                    <---   hello {protocols: [1], version}
    icon {key, png}                 --->   once per distinct icon and connection
    windows [{id, title, bounds,    --->   match, label, restore
-     state, focused, name, iconKey}]
+     state, focused, name, iconKey,
+     recent?}]
                                    <---   error {code}
                                    <---   open-settings {}
+                                   <---   mode {mode: on | off | quit}
 ```
 
 - A context that was running when `nativeMessaging` was granted cannot use it. After the first permission
@@ -164,12 +175,17 @@ device setting `taskbarCompanion` is on. Extensions cannot change window titles 
   that only hold pages of the extension get a temporary tab first, because the browser closes those pages.
 - The browser starts one copy per profile and ends it by closing the connection; the app then restores
   titles and icons. After an unexpected end the extension starts it again after 1, 2 and 4 s.
-- `Matcher` pairs the extension's window ids with window handles by title, then position, then settled
-  focus. It never guesses, and a new pair must hold for 200 ms. A window property marks the windows
+- `Matcher` pairs the extension's window ids with window handles by title, then position, then settled focus,
+  then the order of last use (`recent` against the z-order, for complete groups of equal windows). A new
+  pair must hold for 200 ms, and focus held for 1.5 s corrects a wrong one. `Labeler.Tick` compares again
+  every second, so that late titles and replaced icons need no event. A window property marks the windows
   labeled by a running copy, so that another profile of the same browser leaves them alone.
 - The browser's own title changes are caught by a window event hook and get the name back at once.
 - Registration under `HKCU` for Chrome (also read by Brave), Edge and Chromium, only for this extension's
   ID. `nativeMessaging` is an optional permission, requested when the user connects.
+- `ModeStore` (`HKCU\Software\OpenWorkspaces Companion`) holds the user's choice for all browsers. `off`: copies
+  stay connected and restore the windows. `quit`: all copies end, and copies started later end at once;
+  the extension then tries again when the browser is used, at most every 10 s. Opening the app ends `quit`.
 - The icon near the clock is a separate copy (`--tray`), one per Windows user, started by the setup or by
   any browser's copy. Browser copies report browser and window counts to it with `WM_COPYDATA`, never
   titles or names. Setup and status use the Windows task dialog (`Dialogs`, `Setup`, `Texts`).
