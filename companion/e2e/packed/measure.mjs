@@ -88,6 +88,45 @@ for (let i = 0; i < 40 && !ok; i++) {
   if (!ok) await new Promise((r) => setTimeout(r, 1000));
 }
 console.log('installed:', ok, ctx.browser()?.version());
+if (!ok) {
+  console.log(
+    'goto:',
+    await page.goto(`chrome-extension://${id}/page.html`).catch((e) => e.message),
+  );
+  console.log(
+    'expected id:',
+    id,
+    'workers:',
+    ctx.serviceWorkers().map((w) => w.url()),
+  );
+  const admin = await ctx.newPage();
+  await admin.goto('chrome://extensions');
+  console.log(
+    JSON.stringify(
+      await admin.evaluate(() =>
+        chrome.developerPrivate.getExtensionsInfo({ includeDisabled: true }),
+      ),
+    ).slice(0, 3000),
+  );
+  await admin.goto('chrome://policy');
+  await admin.waitForTimeout(1500);
+  console.log(
+    await admin.evaluate(() => {
+      const text = (n) =>
+        (n.shadowRoot ? text(n.shadowRoot) : '') +
+        [...n.childNodes]
+          .map((c) =>
+            c.nodeType === 3
+              ? c.data.trim() + ' '
+              : ['STYLE', 'SCRIPT'].includes(c.nodeName)
+                ? ''
+                : text(c),
+          )
+          .join('');
+      return text(document.body).replace(/\s+/g, ' ').slice(0, 2500);
+    }),
+  );
+}
 if (ok) {
   console.log('location:', await page.evaluate(() => chrome.runtime.getManifest().version));
   await page.evaluate(() => chrome.storage.local.set({ reopen: Date.now() }));
