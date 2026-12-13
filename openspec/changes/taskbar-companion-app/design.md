@@ -87,7 +87,7 @@ cannot give windows the focus, that part runs locally after telling the user.
 ### D8. Windows' own dialogs for setup and status
 
 Setup, removal and status use the Windows task dialog (`TaskDialogIndirect`): native look, keyboard and
-screen reader support, dark text scaling and links, without a UI framework. Each dialog has a title that
+screen reader support, text scaling and links, without a UI framework. Each dialog has a title that
 says what happens, a short text, named buttons instead of Yes/No, and expandable details.
 The last setup page waits for the browser and changes to "Connected" by itself.
 Rejected: own windows (much code for the same result), WinUI or a web view (large download).

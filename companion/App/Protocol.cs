@@ -15,11 +15,13 @@ internal sealed record Incoming(string? Type, int? Protocol, string? Key, string
 
 internal sealed record HelloReply(string Type, int[] Protocols, string Version);
 internal sealed record ErrorReply(string Type, string Code);
+internal sealed record SimpleReply(string Type);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(Incoming))]
 [JsonSerializable(typeof(HelloReply))]
 [JsonSerializable(typeof(ErrorReply))]
+[JsonSerializable(typeof(SimpleReply))]
 [JsonSerializable(typeof(HostManifest))]
 internal sealed partial class Json : JsonSerializerContext;
 
@@ -77,6 +79,10 @@ internal static class Wire
 
     public static byte[] Hello(string version) => JsonSerializer.SerializeToUtf8Bytes(
         new HelloReply("hello", [Session.Protocol], version), Json.Default.HelloReply);
+
+    /// <summary>Asks the extension to show its settings page.</summary>
+    public static byte[] OpenSettings() =>
+        JsonSerializer.SerializeToUtf8Bytes(new SimpleReply("open-settings"), Json.Default.SimpleReply);
 
     public static byte[] Error(string code) =>
         JsonSerializer.SerializeToUtf8Bytes(new ErrorReply("error", code), Json.Default.ErrorReply);

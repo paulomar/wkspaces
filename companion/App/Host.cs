@@ -22,6 +22,20 @@ internal static class Host
         var work = new ConcurrentQueue<Incoming>();
         using var labeler = new Labeler(new WindowSystem((uint)browser.Id));
         var session = new Session(version, json => Wire.Write(output, json), labeler);
+        var kind = Browsers.Of(browser.ProcessName)!.Value;
+        Report? reported = null;
+        var reportedAt = 0L;
+        // Repeated now and then, because the icon may have started later.
+        void ReportState()
+        {
+            if (!session.IsConnected) return;
+            var report = new Report(Environment.ProcessId, (int)thread, browser.Id, kind, session.NamedWindows);
+            if (report == reported && Environment.TickCount64 - reportedAt < 1000) return;
+            Tray.Send(report);
+            (reported, reportedAt) = (report, Environment.TickCount64);
+        }
+        try { Installer.ForUser(version).StartIcon(welcome: false); }
+        catch (System.ComponentModel.Win32Exception) { } // Works without the icon too.
 
         Win32.WinEventProc onEvent = (_, ev, hwnd, idObject, idChild, _, _) =>
         {
@@ -61,7 +75,12 @@ internal static class Host
         {
             while (Win32.GetMessageW(out var message, 0, 0, 0) > 0)
             {
-                if (message.Message == Win32.WM_TIMER) { if (labeler.HasUnsettledWork) labeler.Refresh(); }
+                if (message.Message == Win32.WM_TIMER)
+                {
+                    if (labeler.HasUnsettledWork) labeler.Refresh();
+                    ReportState();
+                }
+                else if (message.Message == Tray.OpenSettingsMessage) Wire.Write(output, Wire.OpenSettings());
                 else if (message.Message == Win32.WM_APP) { while (work.TryDequeue(out var next)) session.Handle(next); }
                 else Win32.DispatchMessageW(ref message);
             }
@@ -87,7 +106,7 @@ internal static class Host
             var parent = Win32.ParentOf(process);
             if (parent == 0) return null;
             try { process = Process.GetProcessById(parent); } catch (ArgumentException) { return null; }
-            if (process.ProcessName.ToLowerInvariant() is "brave" or "chrome" or "msedge" or "chromium") return process;
+            if (Browsers.Of(process.ProcessName) is not null) return process;
         }
         return null;
     }

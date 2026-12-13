@@ -43,6 +43,18 @@ public class SessionTests
     }
 
     [Fact]
+    public void CountsTheWindowsThatHaveAWorkspace()
+    {
+        var session = new Session("1", _ => { }, new Target());
+        Assert.False(session.IsConnected);
+        session.Handle(Wire.Read(Frame("""{"type":"hello","protocol":1}"""))!);
+        Assert.True(session.IsConnected);
+        var unnamed = Window.Replace("\"name\":\"W\"", "\"name\":null");
+        session.Handle(Wire.Read(Frame($$"""{"type":"windows","windows":[{{Window}},{{unnamed}},{{Window}}]}"""))!);
+        Assert.Equal(2, session.NamedWindows);
+    }
+
+    [Fact]
     public void LabelsNothingWithAnotherProtocol()
     {
         var (calls, replies) = Run("""{"type":"hello","protocol":2}""", $$"""{"type":"windows","windows":[{{Window}}]}""");

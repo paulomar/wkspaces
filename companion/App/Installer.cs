@@ -11,7 +11,7 @@ internal sealed record HostManifest(
     [property: JsonPropertyName("allowed_origins")] string[] AllowedOrigins);
 
 /// <summary>Installs for the current user only. Paths and registry root are replaceable for tests.</summary>
-internal sealed class Installer(RegistryKey root, string folder, string version)
+internal sealed class Installer(RegistryKey root, string folder, string menuFolder, string version)
 {
     public const string HostName = "io.openworkspaces.companion";
     public const string ExeName = "openworkspaces-companion.exe";
@@ -21,8 +21,24 @@ internal sealed class Installer(RegistryKey root, string folder, string version)
     private static readonly string[] HostKeys =
         [@"Software\Google\Chrome\NativeMessagingHosts", @"Software\Microsoft\Edge\NativeMessagingHosts", @"Software\Chromium\NativeMessagingHosts"];
 
-    public static string DefaultFolder => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "OpenWorkspaces Companion");
+    public static Installer ForUser(string version) => new(
+        Registry.CurrentUser,
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "OpenWorkspaces Companion"),
+        Environment.GetFolderPath(Environment.SpecialFolder.Programs),
+        version);
+
+    public string Folder => folder;
+    private string MenuEntry => Path.Combine(menuFolder, "OpenWorkspaces Companion.lnk");
+
+    /// <summary>Version that is installed for this user, or null.</summary>
+    public string? InstalledVersion
+    {
+        get
+        {
+            using var entry = root.OpenSubKey(UninstallKey);
+            return File.Exists(Exe) ? entry?.GetValue("DisplayVersion") as string : null;
+        }
+    }
 
     private string Exe => Path.Combine(folder, ExeName);
     private string Manifest => Path.Combine(folder, HostName + ".json");
@@ -38,6 +54,8 @@ internal sealed class Installer(RegistryKey root, string folder, string version)
             using var key = root.CreateSubKey($@"{parent}\{HostName}");
             key.SetValue(null, Manifest);
         }
+        Directory.CreateDirectory(menuFolder);
+        Shortcut.Create(MenuEntry, Exe, "OpenWorkspaces Companion");
         using var entry = root.CreateSubKey(UninstallKey);
         entry.SetValue("DisplayName", "OpenWorkspaces Companion");
         entry.SetValue("DisplayVersion", version);
@@ -46,7 +64,7 @@ internal sealed class Installer(RegistryKey root, string folder, string version)
         entry.SetValue("InstallLocation", folder);
         entry.SetValue("UninstallString", $"\"{Exe}\" --uninstall");
         entry.SetValue("QuietUninstallString", $"\"{Exe}\" --uninstall --quiet");
-        entry.SetValue("URLInfoAbout", "https://github.com/paulomar/wkspaces");
+        entry.SetValue("URLInfoAbout", Texts.ProjectUrl);
         entry.SetValue("EstimatedSize", (int)(new FileInfo(Exe).Length / 1024), RegistryValueKind.DWord);
         entry.SetValue("NoModify", 1, RegistryValueKind.DWord);
         entry.SetValue("NoRepair", 1, RegistryValueKind.DWord);
@@ -79,6 +97,7 @@ internal sealed class Installer(RegistryKey root, string folder, string version)
             key?.DeleteSubKeyTree(HostName, throwOnMissingSubKey: false);
         }
         root.DeleteSubKeyTree(UninstallKey, throwOnMissingSubKey: false);
+        if (File.Exists(MenuEntry)) File.Delete(MenuEntry);
         if (!Directory.Exists(folder)) return true;
         File.Delete(Manifest);
         try { File.Delete(Exe); }
@@ -87,7 +106,15 @@ internal sealed class Installer(RegistryKey root, string folder, string version)
         return true;
     }
 
-    /// <summary>Ends the installed copies that browsers started; they restore the titles first.</summary>
+    /// <summary>Shows the icon near the clock, unless it is already there.</summary>
+    public void StartIcon(bool welcome)
+    {
+        if (Tray.IsRunning || !File.Exists(Exe)) return;
+        // Through the shell: the new process must not keep the browser's connection open.
+        Process.Start(new ProcessStartInfo(Exe, welcome ? "--tray --welcome" : "--tray") { UseShellExecute = true })?.Dispose();
+    }
+
+    /// <summary>Ends all installed copies; those that browsers started restore the titles first.</summary>
     public void StopRunning()
     {
         using var exit = ExitSignal.Open();
@@ -106,9 +133,11 @@ internal sealed class Installer(RegistryKey root, string folder, string version)
         finally { exit.Reset(); }
     }
 
+    public bool IsInstalledCopy(string? path) => string.Equals(path, Exe, StringComparison.OrdinalIgnoreCase);
+
     private bool IsInstalledCopy(Process process)
     {
-        try { return string.Equals(process.MainModule?.FileName, Exe, StringComparison.OrdinalIgnoreCase); }
+        try { return IsInstalledCopy(process.MainModule?.FileName); }
         catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception) { return false; }
     }
 

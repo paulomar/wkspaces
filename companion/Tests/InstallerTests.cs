@@ -13,6 +13,7 @@ public sealed class InstallerTests : IDisposable
     private readonly RegistryKey root;
     private readonly string source;
     private readonly string folder;
+    private readonly string menu;
 
     public InstallerTests()
     {
@@ -21,6 +22,7 @@ public sealed class InstallerTests : IDisposable
         source = Path.Combine(temp, "download (1).exe");
         File.WriteAllText(source, "v1");
         folder = Path.Combine(temp, "With space", "Companion");
+        menu = Path.Combine(temp, "Start Menu");
     }
 
     public void Dispose()
@@ -30,7 +32,7 @@ public sealed class InstallerTests : IDisposable
         Directory.Delete(temp, recursive: true);
     }
 
-    private Installer Create(string version = "1.0.0") => new(root, folder, version);
+    private Installer Create(string version = "1.0.0") => new(root, folder, menu, version);
 
     private string? Value(string path, string? name = null)
     {
@@ -92,6 +94,27 @@ public sealed class InstallerTests : IDisposable
         Assert.Null(Value(UninstallEntry, "DisplayName"));
         Assert.Equal("other.json", Value($@"{ChromeHosts}\com.example.other"));
         Assert.True(Create().Uninstall()); // Repeating it is harmless.
+    }
+
+    [Fact]
+    public void AddsAStartMenuEntryAndRemovesIt()
+    {
+        Create().Install(source);
+        var entry = Path.Combine(menu, "OpenWorkspaces Companion.lnk");
+        dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell")!)!;
+        Assert.Equal(Path.Combine(folder, Installer.ExeName), (string)shell.CreateShortcut(entry).TargetPath, ignoreCase: true);
+        Create().Uninstall();
+        Assert.Empty(Directory.EnumerateFileSystemEntries(menu));
+    }
+
+    [Fact]
+    public void KnowsTheInstalledVersion()
+    {
+        Assert.Null(Create().InstalledVersion);
+        Create("1.1.0").Install(source);
+        Assert.Equal("1.1.0", Create("1.2.0").InstalledVersion);
+        File.Delete(Path.Combine(folder, Installer.ExeName)); // Deleted by hand: not installed.
+        Assert.Null(Create().InstalledVersion);
     }
 
     [Fact]

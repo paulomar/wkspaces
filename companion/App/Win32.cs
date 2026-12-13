@@ -7,8 +7,12 @@ internal static class Win32
 {
     public const uint WM_SETTEXT = 0x000C, WM_QUIT = 0x0012, WM_GETICON = 0x007F, WM_SETICON = 0x0080, WM_TIMER = 0x0113, WM_APP = 0x8000;
     public const uint EVENT_SYSTEM_FOREGROUND = 0x0003, EVENT_OBJECT_NAMECHANGE = 0x800C;
-    public const uint MB_OK = 0, MB_YESNO = 4, MB_ICONERROR = 0x10, MB_ICONQUESTION = 0x20, MB_ICONINFORMATION = 0x40, MB_SETFOREGROUND = 0x10000;
-    public const int IDYES = 6;
+    public const uint WM_CLOSE = 0x0010, WM_COPYDATA = 0x004A, WM_CONTEXTMENU = 0x007B;
+    public const uint NIN_SELECT = 0x0400, NIN_KEYSELECT = 0x0401;
+    public const uint NIM_ADD = 0, NIM_MODIFY = 1, NIM_DELETE = 2, NIM_SETVERSION = 4;
+    public const uint NIF_MESSAGE = 1, NIF_ICON = 2, NIF_TIP = 4, NIF_INFO = 0x10, NIF_SHOWTIP = 0x80;
+    public const uint MF_GRAYED = 1, MF_SEPARATOR = 0x800, TPM_RIGHTBUTTON = 2, TPM_RETURNCMD = 0x100;
+    public const int SM_CXICON = 11, SM_CXSMICON = 49;
     private const uint SMTO_ABORTIFHUNG = 2;
     private const int GWL_EXSTYLE = -20, WS_EX_TOOLWINDOW = 0x80, GW_OWNER = 4;
 
@@ -17,6 +21,36 @@ internal static class Win32
     [StructLayout(LayoutKind.Sequential)]
     private struct PROCESS_BASIC_INFORMATION { public nint ExitStatus, Peb, Affinity, Priority, Pid, ParentPid; }
 
+    [StructLayout(LayoutKind.Sequential)] public struct COPYDATASTRUCT { public nint Type; public int Length; public nint Data; }
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    public struct WNDCLASSEX
+    {
+        public int Size, Style;
+        public nint Procedure;
+        public int ClassExtra, WindowExtra;
+        public nint Instance, Icon, Cursor, Background;
+        public string? MenuName;
+        public string ClassName;
+        public nint SmallIcon;
+    }
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    public struct NOTIFYICONDATA
+    {
+        public int Size;
+        public nint Window;
+        public uint Id, Flags, Message;
+        public nint Icon;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string Tip;
+        public uint State, StateMask;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 256)] public string Info;
+        public uint Version;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 64)] public string InfoTitle;
+        public uint InfoFlags;
+        public Guid Item;
+        public nint BalloonIcon;
+    }
+
+    public delegate nint WindowProc(nint hwnd, uint message, nint w, nint l);
     public delegate bool EnumProc(nint hwnd, nint param);
     public delegate void WinEventProc(nint hook, uint ev, nint hwnd, int idObject, int idChild, uint thread, uint time);
 
@@ -51,7 +85,20 @@ internal static class Win32
     [DllImport("user32.dll")] public static extern nint DispatchMessageW(ref MSG message);
     [DllImport("user32.dll")] public static extern bool PostThreadMessageW(uint thread, uint message, nint w, nint l);
     [DllImport("user32.dll")] public static extern nuint SetTimer(nint hwnd, nuint id, uint milliseconds, nint callback);
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int MessageBoxW(nint hwnd, string text, string caption, uint type);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern ushort RegisterClassExW(ref WNDCLASSEX type);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    public static extern nint CreateWindowExW(uint exStyle, string type, string title, uint style, int x, int y, int width, int height, nint parent, nint menu, nint instance, nint param);
+    [DllImport("user32.dll")] public static extern nint DefWindowProcW(nint hwnd, uint message, nint w, nint l);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern nint FindWindowW(string type, string? title);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern uint RegisterWindowMessageW(string name);
+    [DllImport("user32.dll")] public static extern bool PostMessageW(nint hwnd, uint message, nint w, nint l);
+    [DllImport("user32.dll")] public static extern bool SetForegroundWindow(nint hwnd);
+    [DllImport("user32.dll")] public static extern bool AllowSetForegroundWindow(uint pid);
+    [DllImport("user32.dll")] public static extern nint CreatePopupMenu();
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern bool AppendMenuW(nint menu, uint flags, nint id, string? text);
+    [DllImport("user32.dll")] public static extern int TrackPopupMenu(nint menu, uint flags, int x, int y, int reserved, nint hwnd, nint rect);
+    [DllImport("user32.dll")] public static extern bool DestroyMenu(nint menu);
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)] public static extern bool Shell_NotifyIconW(uint message, ref NOTIFYICONDATA data);
     [DllImport("kernel32.dll")] public static extern uint GetCurrentThreadId();
     [DllImport("kernel32.dll")] public static extern ushort GetUserDefaultUILanguage();
     [DllImport("ntdll.dll")]
@@ -69,6 +116,13 @@ internal static class Win32
     {
         SendPtr(hwnd, msg, w, l, SMTO_ABORTIFHUNG, 500, out var result);
         return result;
+    }
+
+    /// <summary>Copies a small value to a window of another process.</summary>
+    public static unsafe void SendData<T>(nint hwnd, T value) where T : unmanaged
+    {
+        var header = new COPYDATASTRUCT { Type = 1, Length = sizeof(T), Data = (nint)(&value) };
+        Send(hwnd, WM_COPYDATA, 0, (nint)(&header));
     }
 
     /// <summary>Visible top-level browser windows of a process (no tool, owned or untitled windows).</summary>
@@ -98,7 +152,6 @@ internal static class Win32
 internal sealed class WindowSystem(uint browserPid) : IWindowSystem
 {
     private const string ClaimProperty = "OpenWorkspaces.Companion";
-    private const int SM_CXICON = 11, SM_CXSMICON = 49;
     private readonly nint self = Environment.ProcessId;
 
     public long Now => Environment.TickCount64;
@@ -119,7 +172,7 @@ internal sealed class WindowSystem(uint browserPid) : IWindowSystem
 
     public nint CreateIcon(byte[] png, int kind)
     {
-        var size = Win32.GetSystemMetrics(kind == 0 ? SM_CXSMICON : SM_CXICON);
+        var size = Win32.GetSystemMetrics(kind == 0 ? Win32.SM_CXSMICON : Win32.SM_CXICON);
         return Win32.CreateIconFromResourceEx(png, (uint)png.Length, true, 0x00030000, size, size, 0);
     }
 

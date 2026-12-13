@@ -1,61 +1,82 @@
-import { spawnSync } from 'node:child_process';
-import { test } from '../../e2e/support/fixtures';
+/** What a user does the first time, with the browser's real question. Uses the normal build. */
+import type { Page } from '@playwright/test';
+import { expect, test } from '../../e2e/support/fixtures';
+import {
+  browserPid,
+  installQuietly,
+  picture,
+  pidsOf,
+  press,
+  refuseIfInstalled,
+  removeLeftovers,
+  screenPicture,
+  start,
+} from './support';
 
-test('diagnosis: permission granted while the worker runs', async ({ world }) => {
-  const session = await world.context.browser()!.newBrowserCDPSession();
-  const { processInfo } = await session.send('SystemInfo.getProcessInfo');
-  const pid = processInfo.find((p) => p.type === 'browser')!.id;
-  const page = await world.openExtensionPage('options.html', await world.firstWindowId());
-  const probe = () => {
-    try {
-      chrome.runtime.connectNative('io.none').disconnect();
-      return 'ok';
-    } catch (e) {
-      return `throws: ${(e as Error).message}`;
-    }
-  };
-  const report = async (label: string) =>
-    console.error(label, {
-      granted: await world.sw.evaluate(() =>
-        chrome.permissions.contains({ permissions: ['nativeMessaging'] }),
-      ),
-      worker: await world.sw.evaluate(probe),
-      page: await page.evaluate(probe),
-      state: await page
-        .getByTestId('taskbar-state')
-        .getAttribute('data-state', { timeout: 500 })
-        .catch(() => '-'),
-    });
-  await report('before');
-  await page.getByTestId('toggle-taskbar').click({ noWaitAfter: true });
-  const out = spawnSync(
-    'pwsh',
-    ['-NoProfile', '-File', 'companion/e2e/accept-prompt.ps1', '-BrowserPid', String(pid)],
-    { encoding: 'utf8' },
+test.beforeAll(refuseIfInstalled);
+test.afterAll(removeLeftovers);
+
+test('connecting for the first time works without reloading anything', async ({ world }) => {
+  // Browsers turn off unpacked extensions that restart, unless the developer mode is on.
+  const admin = await world.context.newPage();
+  await admin.goto('chrome://extensions');
+  await admin.evaluate(() =>
+    (
+      chrome as unknown as {
+        developerPrivate: { updateProfileConfiguration(c: object): Promise<void> };
+      }
+    ).developerPrivate.updateProfileConfiguration({ inDeveloperMode: true }),
   );
-  console.error('prompt:', out.stdout, out.stderr);
-  await new Promise((r) => setTimeout(r, 1000));
-  await report('after the grant');
+  await admin.close();
 
-  const fresh = await world.context.newPage();
-  await fresh.goto(page.url());
-  console.error('new page:', await fresh.evaluate(probe));
+  installQuietly();
+  const first = await world.firstWindowId();
+  const settings = await world.openExtensionPage('options.html', first);
+  const created = await world.command(settings, 'workspace.create', {
+    name: 'Alpha',
+    windowId: first,
+  });
+  expect(created).toMatchObject({ ok: true });
+  // A window with nothing but a page of the extension must survive the restart too.
+  const lonely = await world.sw.evaluate(
+    async (url) => (await chrome.windows.create({ url }))!.id!,
+    settings.url(),
+  );
+  await expect(settings.getByTestId('taskbar-connect')).toBeEnabled();
+  await settings.getByTestId('taskbar-connect').click({ noWaitAfter: true });
 
-  const tabs = () => world.context.pages().map((p) => p.url());
-  const cdp = await world.context.newCDPSession(fresh);
-  await cdp.send('ServiceWorker.enable').catch((e) => console.error('enable:', String(e)));
-  await cdp.send('ServiceWorker.stopAllWorkers').catch((e) => console.error('stop:', String(e)));
-  await new Promise((r) => setTimeout(r, 1500));
-  await fresh.evaluate(() => chrome.runtime.sendMessage({ type: 'wake' }).catch(() => null));
-  await new Promise((r) => setTimeout(r, 1500));
-  for (const sw of world.context.serviceWorkers())
-    console.error('worker after stop:', await sw.evaluate(probe).catch((e) => String(e)));
+  const reopened = world.context.waitForEvent('page', {
+    predicate: (page: Page) => page.url().includes('options.html') || page.url() === '',
+    timeout: 30_000,
+  });
+  press('Allow', await browserPid(world));
+  const accepted = Date.now();
+  await reopened;
+  const page = await test.step('the settings page comes back connected', async () => {
+    const find = () =>
+      world.context.pages().findLast((p) => !p.isClosed() && p.url().endsWith('#taskbar'));
+    await expect.poll(() => Boolean(find())).toBe(true);
+    const back = find()!;
+    await expect(back.getByTestId('taskbar-state')).toHaveAttribute('data-state', 'connected');
+    return back;
+  });
+  console.error(`connected ${Date.now() - accepted} ms after the permission`);
+  expect(Date.now() - accepted).toBeLessThan(10_000);
 
-  console.error('tabs before reload:', tabs());
-  const next = world.context.waitForEvent('serviceworker', { timeout: 15_000 }).catch(() => null);
-  await fresh.evaluate(() => chrome.runtime.reload()).catch(() => null);
-  const sw = await next;
-  await new Promise((r) => setTimeout(r, 3000));
-  console.error('worker after reload:', sw ? await sw.evaluate(probe).catch(String) : 'none');
-  console.error('tabs after reload:', tabs());
+  const state = await page.evaluate(async () => ({
+    windows: (await chrome.windows.getAll()).map((w) => w.id),
+    device: (await chrome.storage.local.get('ow.device'))['ow.device'] as {
+      bindings: Record<string, string>;
+    },
+  }));
+  expect(state.windows).toEqual(expect.arrayContaining([first, lonely]));
+  expect(Object.keys(state.device.bindings)).toContain(String(first));
+  expect(pidsOf('browser')).toHaveLength(1);
+  expect(pidsOf('icon')).toHaveLength(1);
+
+  await page.setViewportSize({ width: 900, height: 900 });
+  start('installed', 'pt');
+  picture('status-connected');
+  screenPicture('screen-connected');
+  press('Close');
 });

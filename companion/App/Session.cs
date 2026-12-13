@@ -13,6 +13,11 @@ internal sealed class Session(string version, Action<byte[]> reply, ISessionTarg
     public const int Protocol = 1;
     private bool? compatible;
 
+    /// <summary>Extension and app understand each other.</summary>
+    public bool IsConnected => compatible == true;
+    /// <summary>Windows with a workspace in the last update.</summary>
+    public int NamedWindows { get; private set; }
+
     public void Handle(Incoming message)
     {
         if (message.Type == "hello")
@@ -30,7 +35,11 @@ internal sealed class Session(string version, Action<byte[]> reply, ISessionTarg
                 throw new ProtocolException("invalid-icon");
             target.OnIcon(message.Key!, png[..length]);
         }
-        else if (message.Type == "windows") target.OnWindows(message.Windows!);
+        else if (message.Type == "windows")
+        {
+            NamedWindows = message.Windows!.Count(w => w.Name is not null);
+            target.OnWindows(message.Windows!);
+        }
     }
 
     private static bool IsPng(ReadOnlySpan<byte> data) =>

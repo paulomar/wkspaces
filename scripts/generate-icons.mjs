@@ -1,9 +1,13 @@
-// Generates the extension icons (2x2 workspace grid) as PNGs without external dependencies.
+// Generates the icons of the extension (PNG) and of the companion app (ICO), a 2x2 workspace grid,
+// without external dependencies.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
 
 const SIZES = [16, 32, 48, 128];
 const COLOR = [0x00, 0x78, 0xd4];
+const ICO_SIZES = [16, 20, 24, 32, 40, 48, 64, 256];
+/** Icon near the clock while no browser is connected. */
+const IDLE_COLOR = [0x8a, 0x8a, 0x8a];
 const OPACITY = [1, 0.75, 0.75, 0.5];
 
 const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
@@ -31,7 +35,7 @@ function insideRoundedRect(x, y, rx, ry, w, h, r) {
   return (x - cx) ** 2 + (y - cy) ** 2 <= r * r;
 }
 
-function render(size) {
+function render(size, color = COLOR) {
   const unit = size / 24;
   const squares = [
     [3, 3],
@@ -54,9 +58,9 @@ function render(size) {
           });
         }
       const o = y * (size * 4 + 1) + 1 + x * 4;
-      raw[o] = COLOR[0];
-      raw[o + 1] = COLOR[1];
-      raw[o + 2] = COLOR[2];
+      raw[o] = color[0];
+      raw[o + 1] = color[1];
+      raw[o + 2] = color[2];
       raw[o + 3] = Math.round(Math.min(alpha, 1) * 255);
     }
   }
@@ -73,6 +77,26 @@ function render(size) {
   ]);
 }
 
+function ico(color) {
+  const images = ICO_SIZES.map((size) => render(size, color));
+  const header = Buffer.alloc(6 + images.length * 16);
+  header.writeUInt16LE(1, 2);
+  header.writeUInt16LE(images.length, 4);
+  let offset = header.length;
+  images.forEach((image, i) => {
+    const at = 6 + i * 16;
+    header[at] = header[at + 1] = ICO_SIZES[i] % 256; // 0 means 256
+    header.writeUInt16LE(1, at + 4);
+    header.writeUInt16LE(32, at + 6);
+    header.writeUInt32LE(image.length, at + 8);
+    header.writeUInt32LE(offset, at + 12);
+    offset += image.length;
+  });
+  return Buffer.concat([header, ...images]);
+}
+
 mkdirSync('public/icon', { recursive: true });
 for (const size of SIZES) writeFileSync(`public/icon/${size}.png`, render(size));
+writeFileSync('companion/App/app.ico', ico(COLOR));
+writeFileSync('companion/App/idle.ico', ico(IDLE_COLOR));
 process.stdout.write(`Generated icons: ${SIZES.join(', ')}\n`);

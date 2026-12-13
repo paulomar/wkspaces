@@ -3,7 +3,11 @@ import base from '../../playwright.config';
 
 // The taskbar only knows real windows: this suite always shows the browser.
 process.env.OW_HEADLESS = '0';
-process.env.OW_EXTENSION_PATH ??= '.output/companion-test';
+// The first connection is tested with the normal build, everything else with prepare.mjs's copy.
+process.env.OW_EXTENSION_PATH ??=
+  process.env.npm_lifecycle_event === 'e2e:companion-first'
+    ? '.output/chrome-mv3'
+    : '.output/companion-test';
 
 /** The companion app with a real browser (`pnpm e2e:companion`, Windows only). */
 export default defineConfig({

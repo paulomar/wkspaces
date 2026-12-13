@@ -63,22 +63,26 @@ jobs:
       - name: Install Playwright browsers
         run: pnpm exec playwright install chromium msedge
 
-      - name: Permission prompt (Edge)
-        run: pnpm exec playwright test -c companion/e2e permission
+      - name: First connection (Edge)
+        run: pnpm e2e:companion-first
         env:
           OW_BROWSER: msedge
-          OW_EXTENSION_PATH: .output/chrome-mv3
-
-      - name: Permission prompt (Chromium)
-        run: pnpm exec playwright test -c companion/e2e permission
-        env:
-          OW_BROWSER: chromium
-          OW_EXTENSION_PATH: .output/chrome-mv3
+          OW_COMPANION_SETUP: companion-build/openworkspaces-companion.exe
+          OW_COMPANION_PROBE: probe-build/window-probe.exe
 
       - name: E2E (Edge)
+        if: ${{ !cancelled() }}
         run: pnpm e2e:companion
         env:
           OW_BROWSER: msedge
+          OW_COMPANION_SETUP: companion-build/openworkspaces-companion.exe
+          OW_COMPANION_PROBE: probe-build/window-probe.exe
+
+      - name: First connection (Chromium)
+        if: ${{ !cancelled() }}
+        run: pnpm e2e:companion-first
+        env:
+          OW_BROWSER: chromium
           OW_COMPANION_SETUP: companion-build/openworkspaces-companion.exe
           OW_COMPANION_PROBE: probe-build/window-probe.exe
 
@@ -89,3 +93,12 @@ jobs:
           OW_BROWSER: chromium
           OW_COMPANION_SETUP: companion-build/openworkspaces-companion.exe
           OW_COMPANION_PROBE: probe-build/window-probe.exe
+
+      # For reviewing the look of the setup, the icon and the status window.
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: ${{ !cancelled() }}
+        with:
+          name: companion-images
+          path: .output/companion-images/
+          include-hidden-files: true
+          retention-days: 7

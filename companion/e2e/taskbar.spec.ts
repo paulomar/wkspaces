@@ -5,19 +5,24 @@
  * Needs OW_COMPANION_SETUP (the installer) and OW_COMPANION_PROBE (companion/Probe).
  */
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
-import { existsSync } from 'node:fs';
-import path from 'node:path';
 import type { Page } from '@playwright/test';
 import { expect, test, type WorldType as World } from '../../e2e/support/fixtures';
+import {
+  browserPid,
+  expectNothingLeft,
+  installQuietly,
+  pause,
+  pidsOf,
+  refuseIfInstalled,
+  removeLeftovers,
+  required,
+  uninstallQuietly,
+} from './support';
 
 const SEPARATOR = ' · ';
 const NAMES = ['Alpha', 'Beta', 'Gamma'];
 /** Window 3 has no workspace. */
 const UNBOUND = NAMES.length;
-const INSTALLED = path.join(
-  process.env.LOCALAPPDATA ?? '',
-  'Programs/OpenWorkspaces Companion/openworkspaces-companion.exe',
-);
 
 interface Sample {
   t: number;
@@ -26,16 +31,9 @@ interface Sample {
   icon: number;
 }
 
-const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const named = (title: string) => title.includes(SEPARATOR);
 const pageTitle = (title: string) =>
   named(title) ? title.slice(title.indexOf(SEPARATOR) + SEPARATOR.length) : title;
-
-function required(name: string): string {
-  const value = process.env[name];
-  if (!value || !existsSync(value)) throw new Error(`${name} must be an existing file: ${value}`);
-  return path.resolve(value);
-}
 
 /** Records every title and icon change of the browser's windows. */
 class Recorder {
@@ -64,21 +62,6 @@ class Recorder {
   }
 }
 
-function companionPids(): number[] {
-  const csv = execFileSync(
-    'tasklist',
-    ['/FI', 'IMAGENAME eq openworkspaces-companion.exe', '/FO', 'CSV', '/NH'],
-    { encoding: 'utf8' },
-  );
-  return [...csv.matchAll(/^"openworkspaces-companion\.exe","(\d+)"/gm)].map((m) => Number(m[1]));
-}
-
-async function browserPid(world: World): Promise<number> {
-  const session = await world.context.browser()!.newBrowserCDPSession();
-  const { processInfo } = await session.send('SystemInfo.getProcessInfo');
-  return processInfo.find((p) => p.type === 'browser')!.id;
-}
-
 async function openWindows(world: World): Promise<number[]> {
   const same = { left: 60, top: 60, width: 800, height: 600 };
   const places = [same, same, { ...same, left: 160, top: 100 }, { ...same, left: 220, top: 40 }];
@@ -101,16 +84,9 @@ async function openWindows(world: World): Promise<number[]> {
   return ids;
 }
 
-const install = () => execFileSync(required('OW_COMPANION_SETUP'), ['--quiet']);
-const uninstall = () => execFileSync(INSTALLED, ['--uninstall', '--quiet']);
-
 test.describe('taskbar companion', () => {
-  test.beforeAll(() => {
-    if (existsSync(INSTALLED)) throw new Error('The companion is installed: uninstall it first');
-  });
-  test.afterAll(() => {
-    if (existsSync(INSTALLED)) uninstall();
-  });
+  test.beforeAll(refuseIfInstalled);
+  test.afterAll(removeLeftovers);
 
   test('installs, names windows, recovers and uninstalls', async ({ world }) => {
     const ids = await openWindows(world);
@@ -133,10 +109,10 @@ test.describe('taskbar companion', () => {
       ] as const);
 
     await test.step('the page connects by itself after the installation', async () => {
-      await settings.getByTestId('toggle-taskbar').click();
+      await settings.getByTestId('taskbar-connect').click();
       await expect(state(settings)).toHaveAttribute('data-state', 'not-found');
       await expect(settings.getByTestId('taskbar-get')).toBeVisible();
-      install();
+      installQuietly();
       await expect(state(settings)).toHaveAttribute('data-state', 'connected');
       await expect(state(settings)).toContainText('1.0.0');
     });
@@ -196,19 +172,19 @@ test.describe('taskbar companion', () => {
     });
 
     await test.step('turning it off restores every window and ends the app', async () => {
-      await settings.getByTestId('toggle-taskbar').click();
+      await settings.getByTestId('taskbar-off').click();
       await expect.poll(() => recorder.namedCount()).toBe(0);
       await expect.poll(() => new Set(recorder.current().map((s) => s.icon)).size).toBe(1);
-      await expect.poll(companionPids).toEqual([]);
-      await settings.getByTestId('toggle-taskbar').click();
+      await expect.poll(() => pidsOf('browser')).toEqual([]);
+      await settings.getByTestId('taskbar-connect').click();
       await expect.poll(() => recorder.namedCount()).toBe(NAMES.length);
     });
 
     await test.step('a killed app starts again without repeating names', async () => {
-      const [pid] = companionPids();
+      const [pid] = pidsOf('browser');
       execFileSync('taskkill', ['/PID', String(pid), '/F']);
-      await expect.poll(companionPids).not.toContain(pid);
-      await expect.poll(() => companionPids().length).toBe(1);
+      await expect.poll(() => pidsOf('browser')).not.toContain(pid);
+      await expect.poll(() => pidsOf('browser').length).toBe(1);
       await navigate(0, 'w0-after');
       await expect
         .poll(() => recorder.current().some((s) => s.title.startsWith('Alpha · Page w0-after')))
@@ -218,16 +194,16 @@ test.describe('taskbar companion', () => {
     });
 
     await test.step('updating the app keeps the connection working', async () => {
-      install();
+      installQuietly();
       await expect(state(settings)).toHaveAttribute('data-state', 'connected');
       await expect.poll(() => recorder.namedCount()).toBe(NAMES.length);
     });
 
     await test.step('uninstalling restores the titles and offers the download again', async () => {
-      uninstall();
+      uninstallQuietly();
       await expect.poll(() => recorder.namedCount()).toBe(0);
       await expect(state(settings)).toHaveAttribute('data-state', 'not-found');
-      await expect.poll(() => existsSync(path.dirname(INSTALLED))).toBe(false);
+      await expectNothingLeft();
     });
 
     recorder.stop();
