@@ -44,12 +44,12 @@
 
 ## 7. Second revision after the user's installation
 
-- [ ] 7.1 Labels: comparison every second and on any title change, order of last use, correction by focus, waiting windows; unit tests
-- [ ] 7.2 App: `off`/`quit` mode, menu and status buttons, browsers in the background, version 1.1.0; unit tests
-- [ ] 7.3 Extension: order of last use, app modes, quiet reconnection after quit, settings page states; tests
-- [ ] 7.4 Icons file on Drive, restore after an older device, steadier and clearer warning; unit and integration tests
-- [ ] 7.5 Google sign-in: account in the renewal, kept during the own restart, visible when lost; tests
-- [ ] 7.6 Windows CI: late titles, equal windows, off/on, quit and open again, with pictures; all suites, coverage, docs
+- [x] 7.1 Labels: comparison every second and on any title change, order of last use, correction by focus, waiting windows; unit tests
+- [x] 7.2 App: `off`/`quit` mode, menu and status buttons, browsers in the background, version 1.1.0; unit tests
+- [x] 7.3 Extension: order of last use, app modes, quiet reconnection after quit, settings page states; tests
+- [x] 7.4 Icons file on Drive, restore after an older device, steadier and clearer warning; unit and integration tests
+- [x] 7.5 Google sign-in: account in the renewal, kept during the own restart, visible when lost; tests
+- [x] 7.6 Windows CI: late titles, equal windows, off/on, quit and open again, with pictures; all suites, coverage, docs
 
 ## 8. Release
 
