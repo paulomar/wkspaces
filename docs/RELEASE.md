@@ -18,6 +18,22 @@
    `gh workflow run release.yml --ref vx.y.z`. If the screens changed, regenerate the images with
    `pnpm store:images` and replace them in the dashboard.
 
+## Companion app
+
+The Windows app has its own version, changelog (`companion/CHANGELOG.md`) and tags.
+
+1. Set the same version in `companion/App/App.csproj` and in `COMPANION_VERSION`
+   (`src/shared/companion.ts`, the release that the extension offers; a test compares both).
+2. After the merge: `git tag -a companion-vx.y.z -m "..."` and push the tag. The `Companion release`
+   workflow tests, builds and publishes the installer, its checksum and a build attestation. It never
+   becomes the repository's "latest" release and nothing goes to the Chrome Web Store.
+3. Publish the companion **before** an extension version that offers it.
+4. Download the installer in a browser and check: Windows warning, installation, the browser's permission
+   question, names and icons in the preview and Alt+Tab, removal in Windows Settings.
+
+A new protocol number (`COMPANION_PROTOCOL`, `Session.Protocol`) is only needed when old and new versions
+cannot work together. Signing: [CODE_SIGNING.md](CODE_SIGNING.md).
+
 ## Manual checklist
 
 Automated tests cover everything with a fake Drive; these need real browsers and a real

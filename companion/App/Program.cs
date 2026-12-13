@@ -60,9 +60,9 @@ internal sealed record Texts(string ConfirmInstall, string Installed, string Con
         "The operation could not be completed.");
 
     public static readonly Texts Portuguese = new(
-        "Instalar o OpenWorkspaces Companion para o seu usuário do Windows?\n\nEle mostra o nome e o ícone de cada workspace na barra de tarefas e no Alt+Tab. Você pode removê-lo em Configurações do Windows > Aplicativos.",
+        "Instalar o OpenWorkspaces Companion para o seu usuário do Windows?\n\nEle mostra o nome e o ícone de cada espaço de trabalho na barra de tarefas e no Alt+Tab. Você pode removê-lo em Configurações do Windows > Aplicativos.",
         "Instalado. Volte ao navegador: a página de configurações do OpenWorkspaces se conecta sozinha.",
-        "Remover o OpenWorkspaces Companion?\n\nSeus workspaces não são afetados.",
+        "Remover o OpenWorkspaces Companion?\n\nSeus espaços de trabalho não são afetados.",
         "O OpenWorkspaces Companion foi removido.",
         "Não foi possível concluir a operação.");
 

@@ -64,6 +64,14 @@ public sealed class InstallerTests : IDisposable
     }
 
     [Fact]
+    public void TheInstalledFileIsNotMarkedAsADownload()
+    {
+        File.WriteAllText(source + ":Zone.Identifier", "[ZoneTransfer]\r\nZoneId=3");
+        Create().Install(source);
+        Assert.False(File.Exists(Path.Combine(folder, Installer.ExeName) + ":Zone.Identifier"));
+    }
+
+    [Fact]
     public void UpdatesAnOlderVersion()
     {
         Create().Install(source);

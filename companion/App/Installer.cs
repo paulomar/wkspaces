@@ -59,7 +59,8 @@ internal sealed class Installer(RegistryKey root, string folder, string version)
         {
             try
             {
-                File.Copy(source, Exe, overwrite: true);
+                // A new file, like any installer writes: File.Copy would also copy the download mark.
+                File.WriteAllBytes(Exe, File.ReadAllBytes(source));
                 return;
             }
             catch (Exception e) when (e is (IOException or UnauthorizedAccessException) && attempt < 20) { Thread.Sleep(100); }

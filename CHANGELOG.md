@@ -2,6 +2,14 @@
 
 All notable changes to OpenWorkspaces. Versions follow [Semantic Versioning](https://semver.org).
 
+## [1.6.0] - 2026-12-13
+
+### Added
+
+- Windows: the taskbar preview and Alt+Tab can show each workspace's name and icon. Turn it on in
+  Settings -> Advanced; it needs the small OpenWorkspaces Companion app, offered there. It is off by
+  default, and the new browser permission is requested only when you turn it on.
+
 ## [1.5.0] - 2026-12-13
 
 ### Added

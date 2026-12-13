@@ -3,7 +3,7 @@
 ## 1. Foundations
 
 - [x] 1.1 Verify that Chrome, Edge and Brave accept `nativeMessaging` as an optional permission; pause if one does not
-- [ ] 1.2 `companion/` solution with Native AOT build and tests; Windows CI job; verify that the runner can open and focus browser windows
+- [x] 1.2 `companion/` solution with Native AOT build and tests; Windows CI job; verify that the runner can open and focus browser windows
 
 ## 2. Companion app
 
@@ -21,14 +21,14 @@
 
 ## 4. End-to-end
 
-- [ ] 4.1 Windows scenario in CI on Edge and Chromium: install, label, title changes, turn off, kill and recover, uninstall
+- [x] 4.1 Windows scenario in CI on Edge and Chromium: install, label, title changes, turn off, kill and recover, uninstall
 - [ ] 4.2 The same scenario locally on Brave and Chrome, after telling the user that windows will open
 
 ## 5. Release preparation
 
-- [ ] 5.1 `companion-v*` release workflow: tests, installer, checksum, attestation, not marked as latest
-- [ ] 5.2 Update README, `docs/PRODUCT.md`, `docs/ARCHITECTURE.md`, `docs/RELEASE.md`, the privacy policy and the store texts
-- [ ] 5.3 Code signing policy and ready-to-send SignPath Foundation request for the user
+- [x] 5.1 `companion-v*` release workflow: tests, installer, checksum, attestation, not marked as latest
+- [x] 5.2 Update README, `docs/PRODUCT.md`, `docs/ARCHITECTURE.md`, `docs/RELEASE.md`, the privacy policy and the store texts
+- [x] 5.3 Code signing policy and ready-to-send SignPath Foundation request for the user
 
 ## 6. Release
 

@@ -12,11 +12,11 @@ src/
   sync/google/ Google auth (launchWebAuthFlow), Drive REST client, GoogleDriveProvider
   background/  service-worker services: WindowBinder, LauncherTabManager, SessionRestorer,
                ContextMenuManager, SnapshotStore, StateApplier,
-               SyncEngine, SyncController, router, view
-  shared/      message contracts, i18n, clock/id generators
+               SyncEngine, SyncController, TaskbarCompanion, router, view
+  shared/      message contracts, i18n, clock/id generators; glyph.ts draws workspace icons as
+               SVG data URLs (lists, launcher tab favicon) or on a canvas (taskbar)
   ui/          Svelte components (Launcher, ManageWorkspaces, IconPicker, TabEditor, ImportGuide,
-               LauncherTab, Settings) + UiApi client; glyph.ts draws workspace icons as SVG
-               data URLs (list images and the launcher tab favicon)
+               LauncherTab, Settings) + UiApi client
   entrypoints/ WXT entrypoints: background, launcher and import (unlisted pages), popup, options
 ```
 
@@ -34,6 +34,7 @@ src/
  |    |-- StateApplier ------- external changes -> storage + open windows  |
  |    |-- SyncEngine --------- read/merge/apply/write via SyncProvider     |
  |    |-- SyncController ----- Drive connection, wizard, alarms/focus checks|
+ |    |-- TaskbarCompanion --- windows and icons -> Windows companion app   |
  |    '-- Repository -------- FIFO mutex: read -> pure op -> write diff  |
  +----------------------------------|------------------------------------+
                                     v
@@ -53,16 +54,16 @@ src/
 
 ## Data model (schema v2)
 
-| Key                        | Content                                                                                   | Shared by sync |
-| -------------------------- | ----------------------------------------------------------------------------------------- | -------------- |
-| `ow.meta`                  | `{ schemaVersion, deviceId }`                                                             | no             |
-| `ow.workspaces`            | `{ [id]: Workspace }` (below)                                                             | yes (future)   |
-| `ow.device`                | `{ bindings: { [windowId]: workspaceId }, settings: { showLauncherTab, workspaceSort } }` | no             |
-| `ow.sync`                  | engine state: last merged document (base), revision, last sync/error                      | no             |
-| `ow.snapshots`             | backups `{ id, createdAt, reason, workspaceCount, workspaces }`                           | no             |
-| session `ow.tabIdMap`      | live tab id -> stable saved tab id                                                        | no             |
-| session `ow.groupIdMap`    | live group id -> stable saved group id                                                    | no             |
-| session `ow.lastActiveTab` | window id -> last non-launcher tab                                                        | no             |
+| Key                        | Content                                                                                                     | Shared by sync |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------- | -------------- |
+| `ow.meta`                  | `{ schemaVersion, deviceId }`                                                                               | no             |
+| `ow.workspaces`            | `{ [id]: Workspace }` (below)                                                                               | yes (future)   |
+| `ow.device`                | `{ bindings: { [windowId]: workspaceId }, settings: { showLauncherTab, workspaceSort, taskbarCompanion } }` | no             |
+| `ow.sync`                  | engine state: last merged document (base), revision, last sync/error                                        | no             |
+| `ow.snapshots`             | backups `{ id, createdAt, reason, workspaceCount, workspaces }`                                             | no             |
+| session `ow.tabIdMap`      | live tab id -> stable saved tab id                                                                          | no             |
+| session `ow.groupIdMap`    | live group id -> stable saved group id                                                                      | no             |
+| session `ow.lastActiveTab` | window id -> last non-launcher tab                                                                          | no             |
 
 ```
 Workspace  = { id, name, color, icon?, sortKey, tabs: SavedTab[], groups: SavedGroup[], createdAt, updatedAt }
@@ -142,6 +143,30 @@ non-empty window. `import.html` is a static guide (`ImportGuide`), opened or foc
 - **Test endpoint:** `ow.syncConfig.endpoint` may point the Drive client at a loopback fake Drive
   (static token, no Google sign-in); non-loopback URLs are rejected.
 
+## Windows companion app
+
+`TaskbarCompanion` (extension) talks to `companion/` (C#, Native AOT) through Native Messaging while the
+device setting `taskbarCompanion` is on. Extensions cannot change window titles or icons; the app can.
+
+```
+ extension                                companion
+   hello {protocol: 1, extension}  --->
+                                   <---   hello {protocols: [1], version}
+   icon {key, png}                 --->   once per distinct icon and connection
+   windows [{id, title, bounds,    --->   match, label, restore
+     state, focused, name, iconKey}]
+                                   <---   error {code}
+```
+
+- The browser starts one copy per profile and ends it by closing the connection; the app then restores
+  titles and icons. After an unexpected end the extension starts it again after 1, 2 and 4 s.
+- `Matcher` pairs the extension's window ids with window handles by title, then position, then settled
+  focus. It never guesses, and a new pair must hold for 200 ms. A window property marks the windows
+  labeled by a running copy, so that another profile of the same browser leaves them alone.
+- The browser's own title changes are caught by a window event hook and get the name back at once.
+- Registration under `HKCU` for Chrome (also read by Brave), Edge and Chromium, only for this extension's
+  ID. `nativeMessaging` is an optional permission, requested when the setting is turned on.
+
 ## Testing
 
 | Level       | Tooling                                                  | Location            |
@@ -150,6 +175,7 @@ non-empty window. `import.html` is a static guide (`ImportGuide`), opened or foc
 | Integration | Vitest + fake browser (+ in-memory provider, fake Drive) | `tests/integration` |
 | Component   | Vitest + jsdom + Testing Library                         | `tests/component`   |
 | E2E         | Playwright loading the real unpacked build               | `e2e/`              |
+| Companion   | xUnit; Playwright with real windows on Windows           | `companion/`        |
 
 - Coverage gate: 85% lines/branches/functions/statements on domain, storage, background, shared, sync.
 - E2E browser: `OW_BROWSER=chromium|msedge|brave` (headless by default; `OW_HEADLESS=0` shows
@@ -161,6 +187,9 @@ non-empty window. `import.html` is a static guide (`ImportGuide`), opened or foc
 - CI (GitHub Actions): lint, typecheck, unit/integration/component with coverage, build, E2E on
   Chromium and Edge, and a gitleaks scan of the whole history (exceptions in `.gitleaks.toml`).
   Third-party actions are pinned by commit and updated by Dependabot.
+- The `Companion` workflow tests the Windows app on every change and weekly, with real windows on Edge
+  and Chromium. Its test build has `nativeMessaging` granted, because automation cannot answer the
+  browser's permission question.
 - Releases: one build per tag. `scripts/release-zip.mjs` zips it for GitHub; `scripts/release-store.mjs`
   derives the Chrome Web Store package from it (no manifest `key`, forbidden files rejected) and
   `scripts/submit-store.mjs` submits it through the store API v2 with a service account.

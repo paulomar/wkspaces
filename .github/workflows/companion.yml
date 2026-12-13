@@ -38,6 +38,15 @@ jobs:
       - name: Build the window probe
         run: dotnet publish companion/Probe -c Release -o probe-build
 
+      # For trying a change on a real computer before it is released.
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: companion-unreleased
+          path: |
+            companion-build/openworkspaces-companion.exe
+            probe-build/
+          retention-days: 7
+
       - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0

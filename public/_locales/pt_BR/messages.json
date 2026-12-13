@@ -561,13 +561,13 @@
     "message": "Avançado"
   },
   "settingTaskbar": {
-    "message": "Mostrar os workspaces na barra de tarefas do Windows"
+    "message": "Mostrar os espaços de trabalho na barra de tarefas do Windows"
   },
   "settingTaskbarHelp": {
-    "message": "Coloca o nome e o ícone do workspace na janela dele, para você diferenciar as janelas na prévia da barra de tarefas e no Alt+Tab. Precisa de um pequeno aplicativo auxiliar."
+    "message": "Coloca o nome e o ícone do espaço de trabalho na janela dele, para você diferenciar as janelas na prévia da barra de tarefas e no Alt+Tab. Precisa de um pequeno aplicativo auxiliar."
   },
   "settingTaskbarPrivacy": {
-    "message": "O aplicativo funciona só neste computador, não usa a rede e não salva títulos. O nome do workspace passa a fazer parte do título da janela, então outros programas e o compartilhamento de tela podem mostrá-lo."
+    "message": "O aplicativo funciona só neste computador, não usa a rede e não salva títulos. O nome do espaço de trabalho passa a fazer parte do título da janela, então outros programas e o compartilhamento de tela podem mostrá-lo."
   },
   "taskbarPermissionNeeded": {
     "message": "É preciso a permissão do navegador para conversar com o aplicativo auxiliar. Ligue a opção de novo para permitir."
