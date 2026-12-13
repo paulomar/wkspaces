@@ -178,9 +178,9 @@ device setting `taskbarCompanion` is on. Extensions cannot change window titles 
 | Companion   | xUnit; Playwright with real windows on Windows           | `companion/`        |
 
 - Coverage gate: 85% lines/branches/functions/statements on domain, storage, background, shared, sync.
-- E2E browser: `OW_BROWSER=chromium|msedge|brave` (headless by default; `OW_HEADLESS=0` shows
-  windows). Branded Google Chrome (137+) ignores `--load-extension`, so Chrome coverage comes from
-  Playwright Chromium. The E2E profile disables browser close-confirmation prompts; restart
+- E2E browser: `OW_BROWSER=chromium|msedge|brave|chrome` (headless by default; `OW_HEADLESS=0` shows
+  windows). CI covers Chrome through Playwright Chromium. Branded Google Chrome (`chrome`) ignores
+  `--load-extension`, so the fixtures load the extension through CDP there. The E2E profile disables browser close-confirmation prompts; restart
   scenarios relaunch the same profile with `--restore-last-session`. Multi-device scenarios start
   a second profile (`newDevice` fixture) and sync through the fake Drive served by
   `e2e/support/server.mjs` (`/drive-api/<namespace>`, shared with unit tests).
