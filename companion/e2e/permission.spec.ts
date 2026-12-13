@@ -1,5 +1,4 @@
 /** What a user does the first time, with the browser's real question. Uses the normal build. */
-import type { Page } from '@playwright/test';
 import { expect, test } from '../../e2e/support/fixtures';
 import {
   browserPid,
@@ -45,17 +44,29 @@ test('connecting for the first time works without reloading anything', async ({ 
   await expect(settings.getByTestId('taskbar-connect')).toBeEnabled();
   await settings.getByTestId('taskbar-connect').click({ noWaitAfter: true });
 
-  const reopened = world.context.waitForEvent('page', {
-    predicate: (page: Page) => page.url().includes('options.html') || page.url() === '',
-    timeout: 30_000,
-  });
   press('Allow', await browserPid(world));
   const accepted = Date.now();
-  await reopened;
+  const find = () =>
+    world.context.pages().findLast((p) => !p.isClosed() && p.url().endsWith('#taskbar'));
   const page = await test.step('the settings page comes back connected', async () => {
-    const find = () =>
-      world.context.pages().findLast((p) => !p.isClosed() && p.url().endsWith('#taskbar'));
-    await expect.poll(() => Boolean(find())).toBe(true);
+    try {
+      await expect.poll(() => Boolean(find()), { timeout: 15_000 }).toBe(true);
+    } catch (e) {
+      screenPicture('failed-first-connection');
+      console.error(
+        'pages:',
+        world.context.pages().map((p) => p.url()),
+      );
+      if (!settings.isClosed())
+        console.error(
+          'state:',
+          await settings.getByTestId('taskbar').innerText(),
+          await settings.evaluate(() =>
+            chrome.permissions.contains({ permissions: ['nativeMessaging'] }),
+          ),
+        );
+      throw e;
+    }
     const back = find()!;
     await expect(back.getByTestId('taskbar-state')).toHaveAttribute('data-state', 'connected');
     return back;
