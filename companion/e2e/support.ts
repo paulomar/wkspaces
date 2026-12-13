@@ -36,8 +36,11 @@ export async function removeLeftovers(): Promise<void> {
   // The program file is deleted shortly after the removal has ended.
   await expect.poll(isInstalled).toBe(false);
 }
-export async function expectNothingLeft(): Promise<void> {
+export async function expectNothingInstalledOnDisk(): Promise<void> {
   await expect.poll(() => existsSync(path.dirname(INSTALLED))).toBe(false);
+}
+export async function expectNothingLeft(): Promise<void> {
+  await expectNothingInstalledOnDisk();
   expect(existsSync(MENU_ENTRY)).toBe(false);
   await expect.poll(() => companions()).toEqual([]);
 }

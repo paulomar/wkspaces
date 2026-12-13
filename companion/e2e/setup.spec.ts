@@ -2,6 +2,7 @@
 import { expect, test } from '../../e2e/support/fixtures';
 import {
   expectInstalled,
+  expectNothingInstalledOnDisk,
   expectNothingLeft,
   iconMenu,
   pause,
@@ -97,6 +98,8 @@ for (const language of ['en', 'pt'] as const) {
       picture(`setup-${language}-6-remove`);
       press(texts.remove);
       await expectNothingLeftButTheDialog();
+      // Before the dialog is closed: an error would leave the folder.
+      await expectNothingInstalledOnDisk();
       picture(`setup-${language}-7-removed`);
       press('Close');
       await expectNothingLeft();

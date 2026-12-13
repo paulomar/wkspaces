@@ -117,6 +117,30 @@ public sealed class InstallerTests : IDisposable
         Assert.Null(Create().InstalledVersion);
     }
 
+    [Theory]
+    [InlineData(2, true)] // About a second: waits for it.
+    [InlineData(30, false)] // Left for the command that runs after the app has ended.
+    public void UninstallToleratesAFolderInUse(int pings, bool removed)
+    {
+        Create().Install(source);
+        using var holder = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ping.exe", $"-n {pings} 127.0.0.1")
+        {
+            WorkingDirectory = folder,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+        })!;
+        try
+        {
+            Assert.Equal(removed, Create().Uninstall());
+            Assert.Equal(!removed, Directory.Exists(folder));
+        }
+        finally
+        {
+            if (!holder.HasExited) holder.Kill();
+            holder.WaitForExit();
+        }
+    }
+
     [Fact]
     public void UninstallKeepsFilesItDidNotWrite()
     {

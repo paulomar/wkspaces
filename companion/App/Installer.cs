@@ -86,8 +86,8 @@ internal sealed class Installer(RegistryKey root, string folder, string menuFold
     }
 
     /// <summary>
-    /// Removes only what Install wrote. Returns false when the program file is still in use (it cannot
-    /// delete itself while it runs).
+    /// Removes only what Install wrote. Returns false when the program file or the folder is still in use
+    /// (the app cannot delete itself while it runs).
     /// </summary>
     public bool Uninstall()
     {
@@ -102,8 +102,25 @@ internal sealed class Installer(RegistryKey root, string folder, string menuFold
         File.Delete(Manifest);
         try { File.Delete(Exe); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
-        if (!Directory.EnumerateFileSystemEntries(folder).Any()) Directory.Delete(folder);
-        return true;
+        return Directory.EnumerateFileSystemEntries(folder).Any() || DeleteFolder();
+    }
+
+    /// <summary>Browsers start the app through a command interpreter that holds the folder a little longer.</summary>
+    private bool DeleteFolder()
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                Directory.Delete(folder);
+                return true;
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                if (attempt == 20) return false;
+                Thread.Sleep(100);
+            }
+        }
     }
 
     /// <summary>Shows the icon near the clock, unless it is already there.</summary>
@@ -111,7 +128,11 @@ internal sealed class Installer(RegistryKey root, string folder, string menuFold
     {
         if (Tray.IsRunning || !File.Exists(Exe)) return;
         // Through the shell: the new process must not keep the browser's connection open.
-        Process.Start(new ProcessStartInfo(Exe, $"--tray{(welcome ? " --welcome" : "")} {arguments}") { UseShellExecute = true })?.Dispose();
+        Process.Start(new ProcessStartInfo(Exe, $"--tray{(welcome ? " --welcome" : "")} {arguments}")
+        {
+            UseShellExecute = true,
+            WorkingDirectory = Environment.SystemDirectory, // Not the folder of the app, which would then be in use.
+        })?.Dispose();
     }
 
     /// <summary>Ends all installed copies; those that browsers started restore the titles first.</summary>
